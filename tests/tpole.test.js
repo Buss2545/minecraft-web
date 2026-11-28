@@ -8,4 +8,8 @@ const {boot,ok,done}=require('./lib.js');
  ok(await g.E("tpoleNight()>.5"),'ค่ำมีแสงโคมไฟ');
  await g.E("S.min=12*60");await g.p.waitForTimeout(400);
  ok(await g.E("tpoleNight()===0"),'กลางวันไม่เรืองแสง');
+ /* สายไฟเชื่อมทุกเสาเป็นโครงข่ายเดียวต่อพื้นที่ (ไม่มีเสาลอย) */
+ ok(await g.E("(()=>{const ps=PROPS.filter(p=>p.t==='lamp').map(p=>({px:p.x*TS,py:p.y*TS})),n=tpNet(ps),par=ps.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));n.links.forEach(([a,b])=>par[f(a)]=f(b));const roots=new Set(ps.map((_,i)=>f(i)));return roots.size<=3})()"),'เสาหมู่บ้านต่อกันเป็นโครงข่ายเดียว (เหลือแยกได้เฉพาะโซนไร่/ถนนเหนือ)');
+ await g.E("S.day=SL*2+8;S.htSeen=1;toScene('i','hometown')");await g.p.waitForTimeout(600);
+ ok(await g.E("curInt.all.filter(f=>f.t==='tpole').length>=15&&curInt.all.filter(f=>f.t==='lamp').length===0"),'สารใจมีเสาไฟฟ้าแทนโคมเดิม');
  await done(g,'tpole')})();
