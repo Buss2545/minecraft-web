@@ -1854,7 +1854,7 @@ function mkInt(id){
     furn:[
     F('box',5,7,3,1,1,'🌾'),F('box',11,7,3,1,1,'🐟'),F('box',22,7,3,1,1,'🧺'),F('box',28,7,3,1,1,'🍜'),F('box',17,7,3,1,1,'🛵'),
     F('fountain',17,10,2,2,1),F('bench',13,10,2,1,1),F('bench',21,10,2,1,1),F('bench',13,16,2,1,1),F('bench',21,16,2,1,1),
-    F('lamp',8,4),F('lamp',14,4),F('lamp',21,4),F('lamp',27,4),F('lamp',33,4),F('lamp',41,4),F('bench',37,10,2,1,1),F('bench',37,16,2,1,1),F('otree',39,18,2,2,1),F('lamp',35,20),F('lamp',11,20),F('lamp',24,20),
+    F('tpole',8,4),F('tpole',14,4,1,1,1,1),F('tpole',21,4),F('tpole',27,4),F('tpole',33,4,1,1,1,1),F('tpole',41,4),F('bench',37,10,2,1,1),F('bench',37,16,2,1,1),F('otree',39,18,2,2,1),F('tpole',35,20),F('tpole',11,20,1,1,1,1),F('tpole',24,20),
     F('otree',4,18,2,2,1),F('otree',30,18,2,2,1),F('otree',2,12,2,2,1),F('otree',32,12,2,2,1),F('hedge',7,12,5,1,1),F('hedge',24,12,5,1,1),F('mystall',6,15,4,1,1)]};
   }else if(id==='bathbed'){/* 🛏️ ห้องนอนของป้าสมหมาย (หลังโรงอาบน้ำ) */
     o={w:8,h:7,pat:'plank',floor:'#d8b98a',wall:'#e7d6c8',dado:'#8a5a3a',trim:'#c9892b',ex:3,furn:[F('window',1,0,2,1,0),F('window',5,0,2,1,0),F('bed',5,2,2,2,1),F('wardrobe',1,1,2,2,1),F('rug',2,3,3,2,0),F('lantern',4,1,1,1,0),F('shelf',3,1,1,1,1),F('box',1,5,1,1,1,'🧶'),F('box',6,5,1,1,1,'📔'),F('doormat',3,6,2,1,0)]};
@@ -3403,8 +3403,47 @@ function drawOutdoor(o){const L=intLayout(),vw=W/DPR,vh=H/DPR,WW=o.w*TS,R=(x,y,w
    g.fillStyle='#2f7a3a';g.beginPath();g.arc(cx,cy-30,18+sd,0,7);g.fill();g.fillStyle='#3d9148';g.beginPath();g.arc(cx-8,cy-24,12,0,7);g.arc(cx+9,cy-26,11,0,7);g.fill();g.fillStyle='#58b35a';g.beginPath();g.arc(cx-4,cy-36,6,0,7);g.fill()}}}
 const HT_OLD=19,HT_DOOR=[47,35]; /* บ้านเก่าของผู้เล่น = บ้านลำดับที่ 19 ใน HT_HOUSES (ประตูอยู่กึ่งกลางหน้าบ้าน) */
 const BDH=[['#f1e8d2','#b5472a'],['#e8f0f4','#3a6ea5'],['#f6e3b4','#2f7f7a'],['#efe0e0','#8f3b4a'],['#e4ebd4','#6b8f3a'],['#f4efe3','#7a5a3a']];
+/* ⚡ เสาไฟฟ้าแบบไทย: เสาคอนกรีตสีเทา มีคานขวางพร้อมลูกถ้วย 3 ลูก สายไฟพาดระหว่างเสา + แขนโคมไฟถนน (บางต้นมีหม้อแปลง f.e=1)
+   ตอนกลางคืนโคมไฟสว่างมีแสงเรืองกับวงแสงตกบนพื้น (ดู tpoleNight) */
+const TP_HX=36,TP_HY=-30;
+function tpoleNight(){const hr=(S.min/60)%24;return hr>=18?Math.min(1,(hr-18)/1.5):hr<6.5?Math.min(1,(6.5-hr)/1.5):0}
+function drawTPole(f,X,Y){const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},n=tpoleNight();
+ g.fillStyle='rgba(0,0,0,.24)';g.beginPath();g.ellipse(X+17,Y+30,11,4,0,0,7);g.fill();
+ /* ฐานคอนกรีต + ตัวเสา (ใหญ่ล่างเล็กบน) */
+ R(X+11,Y+26,12,4,'#a9a498');R(X+11,Y+26,12,1,'#cfcabd');
+ g.fillStyle='#bdb8ac';g.beginPath();g.moveTo(X+13,Y+27);g.lineTo(X+21,Y+27);g.lineTo(X+19.5,Y-46);g.lineTo(X+14.5,Y-46);g.closePath();g.fill();
+ g.fillStyle='#9d988c';g.beginPath();g.moveTo(X+18,Y+27);g.lineTo(X+21,Y+27);g.lineTo(X+19.5,Y-46);g.lineTo(X+17.6,Y-46);g.closePath();g.fill();
+ g.fillStyle='rgba(255,255,255,.28)';g.fillRect(X+14,Y-44,1,70);
+ for(let k=0;k<5;k++)R(X+13.4+k*.1,Y+20-k*14,7-k*.35,1,'rgba(0,0,0,.16)');
+ R(X+12.4,Y+4,9,4,'#f2c14e');R(X+12.4,Y+5,9,1,'#8a6a1a');/* แถบป้ายเหลืองกันรถชน */
+ /* คานขวาง + ลูกถ้วย */
+ R(X+3,Y-41,28,3,'#6f6454');R(X+3,Y-41,28,1,'#8f8372');
+ g.strokeStyle='#6f6454';g.lineWidth=1.5;g.beginPath();g.moveTo(X+17,Y-34);g.lineTo(X+8,Y-38);g.moveTo(X+17,Y-34);g.lineTo(X+26,Y-38);g.stroke();
+ [6,17,28].forEach(ix=>{R(X+ix-1.5,Y-46,3,5,'#e9e3d1');R(X+ix-2,Y-46,4,1.5,'#7a4a2a');R(X+ix-1.5,Y-44.5,3,1,'#c9c2ac');R(X+ix-.5,Y-47,1,1,'#222')});
+ /* หม้อแปลง */
+ if(f.e===1){R(X+20,Y-31,7,15,'#8e99a1');R(X+20,Y-31,7,2,'#6c767e');R(X+20,Y-29,2,13,'rgba(255,255,255,.25)');R(X+19,Y-33,9,2,'#5d666d');R(X+21.5,Y-35,2,2,'#222');R(X+4,Y-24,7,2,'#6f6454');R(X+5,Y-22,2,5,'#d9d2c0');R(X+8,Y-22,2,5,'#d9d2c0');
+  g.strokeStyle='#222';g.lineWidth=1;g.beginPath();g.moveTo(X+9,Y-24);g.lineTo(X+20,Y-27);g.stroke()}
+ /* แขนโคมไฟถนน */
+ g.strokeStyle='#3a3f46';g.lineWidth=2;g.beginPath();g.moveTo(X+19,Y-27);g.quadraticCurveTo(X+27,Y-35,X+TP_HX-3,Y-33);g.stroke();
+ g.fillStyle='#4a4f58';g.beginPath();g.moveTo(X+TP_HX-8,Y-33);g.lineTo(X+TP_HX+7,Y-33);g.lineTo(X+TP_HX+4,Y-37);g.lineTo(X+TP_HX-5,Y-37);g.closePath();g.fill();
+ g.fillStyle=n>0?'rgb(255,'+Math.round(226+20*n)+','+Math.round(150+40*n)+')':'#dfe6e8';g.beginPath();g.ellipse(X+TP_HX-.5,Y-32.5,6,2.4,0,0,7);g.fill();
+ if(n>0){g.fillStyle='rgba(255,255,255,'+(.8*n)+')';g.beginPath();g.ellipse(X+TP_HX-.5,Y-32.8,3,1.2,0,0,7);g.fill()}}
+/* สายไฟพาดระหว่างเสาแถวเดียวกัน (ห้อยเป็นโค้ง 3 เส้น) — วาดทับตัวละคร */
+function tpoleWires(o){const ps=(o.all||[]).filter(f=>f.t==='tpole'),rows={};ps.forEach(f=>{(rows[f.y]=rows[f.y]||[]).push(f)});
+ g.save();g.lineCap='round';
+ Object.values(rows).forEach(r=>{r.sort((a,b)=>a.x-b.x);for(let i=0;i<r.length-1;i++){const a=r[i],b=r[i+1];if(b.x-a.x>16)continue;
+  [6,17,28].forEach((ix,k)=>{const x1=a.x*TS+ix,x2=b.x*TS+ix,y1=a.y*TS-45,y2=b.y*TS-45,sag=9+k*1.5;g.strokeStyle='rgba(30,30,34,.9)';g.lineWidth=1.2;g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+sag*2,x2,y2);g.stroke()})}});
+ g.restore()}
+/* กลางคืน: ฉากมืดลงเล็กน้อย + โคมไฟแต่ละต้นเรืองแสง (เฉพาะฉากที่มีเสาไฟฟ้า) */
+function tpoleGlow(o){const n=tpoleNight();if(n<=0)return;const ps=(o.all||[]).filter(f=>f.t==='tpole');if(!ps.length)return;
+ g.save();g.fillStyle='rgba(12,18,52,'+(.32*n)+')';g.fillRect(0,0,o.w*TS,o.h*TS);g.globalCompositeOperation='lighter';
+ ps.forEach(f=>{const hx=f.x*TS+TP_HX,hy=f.y*TS+TP_HY;
+  let gr=g.createRadialGradient(hx,hy,2,hx,hy,92);gr.addColorStop(0,'rgba(255,214,130,'+(.55*n)+')');gr.addColorStop(.35,'rgba(255,190,100,'+(.24*n)+')');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.beginPath();g.arc(hx,hy,92,0,7);g.fill();
+  g.save();g.translate(hx,f.y*TS+30);g.scale(1,.38);gr=g.createRadialGradient(0,0,2,0,0,66);gr.addColorStop(0,'rgba(255,214,130,'+(.4*n)+')');gr.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,66,0,7);g.fill();g.restore()});
+ g.restore()}
 function drawFurnOut(f,X,Y,w,hh){const R=(x,y,ww,h2,c)=>{g.fillStyle=c;g.fillRect(x,y,ww,h2)};
  switch(f.t){
+  case 'tpole':{drawTPole(f,X,Y);return true}
   case 'bdhouse':{/* ใช้โมเดลบ้านเดียวกับบ้านในหมู่บ้าน (drawBuilding + ดอกไม้/โคมไฟหน้าบ้าน) */
    const pl=BDH[(f.e|0)%BDH.length],x1=f.x,x2=f.x+f.w-1,y1=f.y,y2=f.y+f.h-1,old=(f.e|0)===HT_OLD;
    drawBuilding({id:'ht'+(f.e|0),type:'house',x1,x2,y1,y2,d:x1+Math.floor((f.w-1)/2),roof:pl[1],wall:pl[0],label:old?'🏠 บ้านเก่าของคุณ':(HT_HLBL[f.e|0]||'')});return true}
@@ -13562,6 +13601,7 @@ function drawFaint(){
  if(el>TL+.08){g.lineJoin='round';for(let i=0;i<3;i++){const t=((el-TL-.08)*.55+i/3)%1;g.globalAlpha=Math.sin(Math.min(1,t)*Math.PI)*.9;g.font='bold '+(9+t*8).toFixed(0)+'px Mali,sans-serif';g.lineWidth=3;g.strokeStyle='#33508a';const zx=hx+8+t*14+Math.sin(t*7+i)*2.5,zy=hy-8-t*26;g.strokeText('Z',zx,zy);g.fillStyle='#fff';g.fillText('Z',zx,zy)}}
  g.restore();return true}
 function cityDraw(o,list,g){try{stallDraw(o,list,g)}catch(e){console.error(e)}
+ try{if(o.outdoor&&o.all&&o.all.some(f=>f.t==='tpole')){list.push([1e8,()=>tpoleWires(o)]);list.push([1e9-5,()=>tpoleGlow(o)])}}catch(e){console.error(e)}
  if(o.id==='hometown')try{htDraw(list,g)}catch(e){console.error(e)}if(o.id&&o.id.startsWith('hth_'))try{htRoomDraw(o,list,g)}catch(e){console.error(e)}try{ctRoomDraw(o,list,g)}catch(e){console.error(e)}
  if(o.id==='bath'&&!bathBreak())list.push([4.6*TS,()=>{const cx=5.5*TS;person(g,cx,4.6*TS,BATH_LOOK,'d',0,2);g.font='10px Mali,sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.textAlign='center';g.strokeText('ป้าสมหมาย',cx,4.6*TS-50);g.fillText('ป้าสมหมาย',cx,4.6*TS-50);g.textAlign='left'}]);
  if(o.id==='bath'&&bathBreak())list.push([5.4*TS,()=>{const cx=5.5*TS,cy=5.2*TS;g.fillStyle='#7a4a22';g.fillRect(cx-30,cy-26,60,22);g.fillStyle='#f6e7c1';g.fillRect(cx-28,cy-24,56,18);g.fillStyle='#5a3a1a';g.font='bold 9px Mali,sans-serif';g.textAlign='center';g.fillText('🍚 พักเที่ยง',cx,cy-15);g.font='8px Mali,sans-serif';g.fillText('12:00–13:00',cx,cy-7);g.textAlign='left'}]);
