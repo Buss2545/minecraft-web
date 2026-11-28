@@ -3432,16 +3432,16 @@ function drawTPole(f,X,Y){const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h
 const TP_NET=new Map();
 function tpNet(poles){const key=poles.map(p=>p.px+','+p.py).join(';');let n=TP_NET.get(key);if(n)return n;
  const rg=p=>p.px>=NX0*TS?1:0,E=[];
- for(let i=0;i<poles.length;i++)for(let j=i+1;j<poles.length;j++){const a=poles[i],b=poles[j];if(rg(a)!==rg(b))continue;const d=Math.hypot(a.px-b.px,a.py-b.py)/TS;if(d<=44)E.push([d,i,j])}
+ for(let i=0;i<poles.length;i++)for(let j=i+1;j<poles.length;j++){const a=poles[i],b=poles[j];if(rg(a)!==rg(b))continue;const dx=Math.abs(a.px-b.px)/TS,dy=Math.abs(a.py-b.py)/TS,d=Math.hypot(dx,dy);if(d<=44)E.push([d+.8*Math.min(dx,dy),i,j,dx,dy])}
  E.sort((p,q)=>p[0]-q[0]);const par=poles.map((_,i)=>i),find=x=>par[x]===x?x:(par[x]=find(par[x])),deg=poles.map(()=>0),links=[];
- E.forEach(([d,i,j])=>{const a=find(i),b=find(j);if(a!==b){par[a]=b;links.push([i,j]);deg[i]++;deg[j]++}else if(d<=9&&deg[i]<3&&deg[j]<3){links.push([i,j]);deg[i]++;deg[j]++}});
+ E.forEach(([d,i,j,dx,dy])=>{const a=find(i),b=find(j);if(a!==b){par[a]=b;links.push([i,j]);deg[i]++;deg[j]++}else if(d<=9&&Math.min(dx,dy)<=1&&deg[i]<3&&deg[j]<3){links.push([i,j]);deg[i]++;deg[j]++}});
  n={links};TP_NET.set(key,n);return n}
 function tpSag(x1,y1,x2,y2,k){const d=Math.hypot(x2-x1,y2-y1),sg=(4+d*.05+(k||0)*1.2)*2;g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+sg,x2,y2);g.stroke()}
 /* สายไฟต่อไปจนสุดขอบฉาก (ไม่ขาดกลางอากาศ): เสาปลายแถวชิดขอบแมพ → ลากสายออกไปนอกขอบ • รอยต่อหมู่บ้าน↔ไร่กาฟิวใช้ความสูงเดียวกันทั้งสองฝั่ง (sE/sW) ตอนตัดฉากสายจึงตรงกัน */
-function tpStubs(poles,nt,Bs){const deg=poles.map(()=>0);nt.links.forEach(([i,j])=>{deg[i]++;deg[j]++});const rg=p=>p.px>=NX0*TS?1:0;
+function tpStubs(poles,nt,Bs){const adj=poles.map(()=>[]);nt.links.forEach(([i,j])=>{adj[i].push(j);adj[j].push(i)});const rg=p=>p.px>=NX0*TS?1:0;
  poles.forEach((p,i)=>{const B=Bs[Bs.length>1?rg(p):0];if(!B)return;const tx=p.px/TS,ty=p.py/TS,oth=poles.filter((q,j)=>j!==i&&(Bs.length<2||rg(q)===rg(p)));
   [['W',tx-B.x0/TS,q=>q.px<p.px&&Math.abs(q.py-p.py)<=4*TS],['E',B.x1/TS-tx,q=>q.px>p.px&&Math.abs(q.py-p.py)<=4*TS],['N',ty-B.y0/TS,q=>q.py<p.py&&Math.abs(q.px-p.px)<=4*TS],['S',B.y1/TS-ty,q=>q.py>p.py&&Math.abs(q.px-p.px)<=4*TS]].forEach(([d,dist,ahead])=>{
-   if(dist>14||oth.some(ahead))return;
+   if(dist>14||oth.some(ahead))return;const opp={W:q=>q.px>p.px&&Math.abs(q.py-p.py)<=4*TS,E:q=>q.px<p.px&&Math.abs(q.py-p.py)<=4*TS,N:q=>q.py>p.py&&Math.abs(q.px-p.px)<=4*TS,S:q=>q.py<p.py&&Math.abs(q.px-p.px)<=4*TS}[d];if(!adj[i].some(j=>opp(poles[j])))return;
    [6,17,28].forEach((ix,k)=>{const x1=p.px+ix,y1=p.py-45;let x2,y2;
     if(d==='W'){x2=B.x0-24;y2=(B.sW!=null&&Math.abs(p.py-13.5*TS)<4*TS?B.sW:y1+14)+k*3}else if(d==='E'){x2=B.x1+24;y2=(B.sE!=null&&Math.abs(p.py-13.5*TS)<4*TS?B.sE:y1+14)+k*3}else if(d==='N'){x2=x1;y2=B.y0-24}else{x2=x1;y2=B.y1+24}
     tpSag(x1,y1,x2,y2,k)})})})}
@@ -3867,6 +3867,7 @@ function renderInt(){
  sklDraw(g);
  if(!paused){const t=target();g.strokeStyle='#fff9';g.lineWidth=2;g.strokeRect(t.x*TS+2,t.y*TS+2,TS-4,TS-4)}
  g.setTransform(DPR,0,0,DPR,0,0);
+ if(townOut()){try{drawWeatherFx()}catch(e){console.error(e)}}/* ฝน/หมอกเหมือนในหมู่บ้าน */
 }
 
 /* ---------- mine ---------- */
@@ -4183,7 +4184,7 @@ function drawPersonShadows(x0,x1,y0,y1){if(scene!=='w'||OPT.saver)return;const s
  RFL.forEach(o=>cast(o[0],o[1],o[2]))}
 /* เอฟเฟกต์ลอยเหนือภาพ (พิกัดหน้าจอ) เรียกหลัง drawLighting */
 function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save();
- const dayk=!S.rain&&hr>=6.5&&hr<17.5?ssm((hr-6.5)/1.5)*ssm((17.5-hr)/1.5):0;
+ const dayk=!S.rain&&!townOut()&&hr>=6.5&&hr<17.5?ssm((hr-6.5)/1.5)*ssm((17.5-hr)/1.5):0;
  if(dayk>.02&&!OPT.saver){
   /* เงาเมฆลอยผ่านพื้น (สมจริง): ลอยตามลม ความเข้มหายใจเข้าออก เงาเล็กลอยตามเป็นกลุ่ม ฤดูฝนเมฆเยอะ/เข้มกว่า */
   cloudShadowSprites();const nC=season()===1?9:season()===2?5:7,dens=(season()===1?1.25:1)*(.8+.2*Math.sin(time*.05));
