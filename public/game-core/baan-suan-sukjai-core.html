@@ -2526,7 +2526,7 @@ function windTick(dt){
  WIND.lx+=(WIND.vx*95+ux*8)*dt;WIND.ly+=(WIND.vy*95+uy*8)*dt;
  /* ชื่อทิศ = ทิศที่ลมพัด "มาจาก" */
  const fromB=((Math.atan2(-WIND.vx,WIND.vy)*180/Math.PI)+360)%360;WIND.fi=Math.round(fromB/45)%8;WIND.from=WDIR8[WIND.fi];WIND.lvl=windLvl(WIND.s);WIND.kmh=Math.round(WIND.s*50);
- WIND._h-=dt;if(WIND._h<=0){WIND._h=.4;try{TEMPC=tempNow();tempWarn()}catch(e){}try{const e=document.getElementById('hdWind');if(e){const on=scene==='w';e.style.display=on?'':'none';if(on){e.innerHTML='<i style="display:inline-block;transform:rotate('+Math.round(Math.atan2(WIND.vy,WIND.vx)*180/Math.PI)+'deg)">➤</i>'+WIND.kmh+' • '+(TEMPC?TEMPC.t:'')+'°';e.title='ลม'+WIND.from+' '+WIND.kmh+' กม./ชม. ('+WIND.lvl+')';e.onclick=()=>toast((TEMPC?'🌡️ '+TEMPC.t+'° (รู้สึกเหมือน '+TEMPC.f+'°) ความชื้น '+TEMPC.hum+'% • '+tempLvl(TEMPC.f)+'\n':'')+'🌬️ ลม'+WIND.from+' • '+WIND.lvl+' '+WIND.kmh+' กม./ชม. (พัดไปทาง'+WDIR8[(WIND.fi+4)%8]+')')}}}catch(e){}}}
+ WIND._h-=dt;if(WIND._h<=0){WIND._h=.4;try{TEMPC=tempNow();tempWarn()}catch(e){}try{const e=document.getElementById('hdWind');if(e){const on=scene==='w'||townOut();e.style.display=on?'':'none';if(on){e.innerHTML='<i style="display:inline-block;transform:rotate('+Math.round(Math.atan2(WIND.vy,WIND.vx)*180/Math.PI)+'deg)">➤</i>'+WIND.kmh+' • '+(TEMPC?TEMPC.t:'')+'°';e.title='ลม'+WIND.from+' '+WIND.kmh+' กม./ชม. ('+WIND.lvl+')';e.onclick=()=>toast((TEMPC?'🌡️ '+TEMPC.t+'° (รู้สึกเหมือน '+TEMPC.f+'°) ความชื้น '+TEMPC.hum+'% • '+tempLvl(TEMPC.f)+'\n':'')+'🌬️ ลม'+WIND.from+' • '+WIND.lvl+' '+WIND.kmh+' กม./ชม. (พัดไปทาง'+WDIR8[(WIND.fi+4)%8]+')')}}}catch(e){}}}
 /* ===== 🌡️ อุณหภูมิ/ความชื้น/ความรู้สึกร้อน-หนาว =====
    ฤดูร้อน 28–38° (คลื่นความร้อนวันที่ 8–14) • ฤดูฝน 25–31° ชื้นมาก • ฤดูหนาว 15–27° (อากาศเย็นลงวันที่ 10–15) • ฝนตกเย็นลง ~3.5° • วันหิมะ ~6°
    "รู้สึกเหมือน" = ดัชนีความร้อน (ชื้น+ร้อน) หรือลมหนาว (ลมแรง+เย็น) • ร้อนจัด/หนาวจัดกลางแจ้ง = เหนื่อยเร็วขึ้น • มีหมอกเช้า/ไอแดดเลือนๆ ช่วงเที่ยง
@@ -17575,12 +17575,15 @@ function pickTool(i){if(!S||paused)return;if(TOOLS[i].id==='hand'&&S.hotbar===i)
 function gclk(){const m=(S&&S.min)||0;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60/10)*10).padStart(2,'0')}
 function gclkSync(){try{const t=gclk();document.querySelectorAll('.gclk').forEach(e=>{if(e.textContent!==t)e.textContent=t})}catch(e){}}
 setInterval(()=>{if(typeof S==='object'&&S)gclkSync()},500);
+/* 🏙️ ถนนเมืองกลางแจ้ง (มหานคร/สารใจ) ใช้ HUD เหมือนโลกกลางแจ้ง: มีลม/อุณหภูมิ ไม่ขึ้นว่า "ในอาคาร" ไม่มี ⏸ เพราะเวลาเดินปกติ */
+const townOut=()=>scene==='i'&&!!curInt&&(curInt.id==='city'||curInt.id==='hometown');
+const timeFrozen=()=>scene==='i'&&!townOut()&&!inCity()&&!(curInt&&String(curInt.id).startsWith('hth_'));
 function hud(){if(!S)return;try{eyeFx()}catch(e){}gclkSync();const hr=Math.floor(S.min/60)%24,mn=Math.floor(S.min%60/10)*10;
  {const tp=hr>=5&&hr<8?['🌅','เช้าตรู่']:hr>=8&&hr<16?['☀️','กลางวัน']:hr>=16&&hr<19?['🌇','เย็น']:['🌙','กลางคืน'],mnn=String(mn).padStart(2,'0');
   $('#hdDate').textContent=SIC[season()]+' '+DAYN[dow()]+' '+dayIn();
-  $('#hdClock').textContent=(S.rain&&scene==='w'&&hr>=5?'🌧':tp[0])+' '+String(hr).padStart(2,'0')+':'+mnn+(scene==='i'?' ⏸':'');
+  $('#hdClock').textContent=(S.rain&&(scene==='w'||townOut())&&hr>=5?'🌧':tp[0])+' '+String(hr).padStart(2,'0')+':'+mnn+(timeFrozen()?' ⏸':'');
   $('#hdMoney').textContent=Math.floor(S.money).toLocaleString('en-US');
-  $('#hdPlace').textContent=scene==='m'?'⛏ ชั้น '+MINE.fl:scene==='i'?'🏠 ในอาคาร':'';
+  $('#hdPlace').textContent=scene==='m'?'⛏ ชั้น '+MINE.fl:townOut()?(curInt.id==='city'?'🏙️ มหานคร':'🏘️ สารใจ'):scene==='i'?'🏠 ในอาคาร':'';
   $('#hpTx').textContent=Math.round(S.hp)+'/'+Math.round(maxHp());$('#enTx').textContent=Math.round(S.energy)+'/'+Math.round(maxEn());$('#fdTx').textContent=Math.round(S.full||0)+'/100';
   $('#hbHp').classList.toggle('low',S.hp/maxHp()<.25);$('#hbEn').classList.toggle('low',S.energy<30);$('#fdMini').classList.toggle('low',(S.full||0)<15);
   const up=[];if(S.buff)up.push('✨ บัฟ เหลือ '+Math.max(0,Math.ceil((S.buff.until-nowMin())/60))+' ชม.');if(S.blessed)up.push('🙏 โชคดี');if(S.ill)up.push(DIS[S.ill.k].ic+' '+DIS[S.ill.k].n+' เหลือ '+S.ill.d+' วัน');if(bagUsed()>=bagCap())up.push('🎒 เต็ม '+bagUsed()+'/'+bagCap()+((S.over&&Object.keys(S.over).some(k=>S.over[k]>0))?' (มีของล้น)':''));
