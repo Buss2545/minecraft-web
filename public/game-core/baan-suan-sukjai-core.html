@@ -2929,12 +2929,22 @@ function drawProp(p){const X=p.x*TS,Y=p.y*TS;
  else if(p.t==='shrine'){g.fillStyle='#8a5a30';g.fillRect(X+13,Y+20,6,40);g.fillStyle='#fbf3df';g.fillRect(X+4,Y+4,24,18);g.fillStyle='#d4a017';g.beginPath();g.moveTo(X,Y+6);g.lineTo(X+16,Y-12);g.lineTo(X+32,Y+6);g.closePath();g.fill();g.fillStyle='#b5261e';g.fillRect(X+10,Y+8,12,10);g.fillStyle='#f2c14e';g.fillRect(X+14,Y+10,4,6);g.fillStyle='#ff7aa0';g.fillRect(X+2,Y+44,6,4);g.fillStyle='#fff';g.fillRect(X+22,Y+44,6,4)}
 }
 /* 💡 ไฟบ้านตามกิจวัตรจริงของคนในบ้าน: เห็นจากข้างนอก — มีคนอยู่บ้านและยังไม่นอน = เปิดไฟ • ไม่อยู่/หลับแล้ว = ปิดไฟ (มืดหรือฝนตกเท่านั้นที่เห็นไฟ) */
-let WL_B=null,HOME_OWN=null;
+let WL_B=null,HOME_OWN=null;/* บ้านที่มีเจ้าของ: NPC หมู่บ้าน/ยูริ (หอพักครู)/ยายสี/กุฏิพระ/ชาวสารใจ */
 function houseOn(b){
- if(!b||b.type!=='house'||b.id==='player'||typeof NPCS==='undefined'||!S||!S.npcR)return null;
- if(!HOME_OWN){HOME_OWN={};NPCS.forEach(n=>{const x=NX[n.id];if(x&&x.home)(HOME_OWN[x.home]=HOME_OWN[x.home]||[]).push(n.id)})}
+ if(!b||!S)return null;
+ const hr=S.min/60,dark=hr>=17.5||hr<7||S.rain;
+ if(b.htE!==undefined){/* สารใจ: 07–19 อยู่ข้างนอก (เที่ยง 12–13 กลับบ้าน) • 19–22 อยู่บ้าน • 22–06:30 หลับ */
+  if(typeof HTR==='undefined')return null;const n=HTR.find(q=>q.hs===b.htE);if(!n)return false;
+  return dark&&hr>=6.5&&hr<22&&htIn(n)}
+ if(b.id==='kuti'||b.id==='kuti2'){/* กุฏิ: พระอยู่กุฏิช่วง 19–21 (จำวัดหลัง 21 ก่อนตี 5 = ปิดไฟ) */
+  if(typeof SK==='undefined')return null;if(b.id==='kuti2'&&!tantoHere())return false;
+  if(!dark||hr>=21||hr<5)return false;const rooms=b.id==='kuti'?['kutisuk','kutijai']:['kuti2'];
+  return SK.some(k=>k.t==='monk'&&rooms.includes(skRoom(k)))}
+ if(b.id==='yaisee')return dark&&hr>=6&&hr<22&&ysHome();/* ยายสีอยู่ร้านตอน 08–18 */
+ if(b.type!=='house'||b.id==='player'||typeof NPCS==='undefined'||!S.npcR)return null;
+ if(!HOME_OWN){HOME_OWN={yuridorm:['yuri']};NPCS.forEach(n=>{const x=NX[n.id];if(x&&x.home)(HOME_OWN[x.home]=HOME_OWN[x.home]||[]).push(n.id)})}
  if(!HOME_OWN[b.id])return null;
- const hr=S.min/60;if(!(hr>=17.5||hr<7||S.rain))return false;
+ if(!dark)return false;
  if(hr>=22||hr<6)return false;
  return NPCS.some(n=>{const r=S.npcR[n.id];return r&&r.inside===b.id})}
 function winLit(){const hr=S.min/60;if(WL_B){const v=houseOn(WL_B);if(v!==null)return v}return hr>=17.5||S.rain}
@@ -3473,13 +3483,16 @@ function tpoleGlow(o){const n=tpoleNight();if(n<=0)return;const ps=(o.all||[]).f
  ps.forEach(f=>{const hx=f.x*TS+TP_HX,hy=f.y*TS+TP_HY;
   let gr=g.createRadialGradient(hx,hy,2,hx,hy,92);gr.addColorStop(0,'rgba(255,214,130,'+(.55*n)+')');gr.addColorStop(.35,'rgba(255,190,100,'+(.24*n)+')');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.beginPath();g.arc(hx,hy,92,0,7);g.fill();
   g.save();g.translate(hx,f.y*TS+30);g.scale(1,.38);gr=g.createRadialGradient(0,0,2,0,0,66);gr.addColorStop(0,'rgba(255,214,130,'+(.4*n)+')');gr.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,66,0,7);g.fill();g.restore()});
+ /* บ้านที่เจ้าของอยู่และยังไม่นอน: หน้าต่างเรืองแสง */
+ try{(o.all||[]).forEach(f=>{if(f.t!=='bdhouse')return;if(houseOn({htE:f.e|0,type:'house'})!==true)return;const X=f.x*TS,Wd=f.w*TS,wy=f.y*TS+TS*1.8+9;
+  [X+21,X+Wd-21].forEach(wx=>{const gr=g.createRadialGradient(wx,wy,2,wx,wy,52);gr.addColorStop(0,'rgba(255,196,96,'+(.5*n)+')');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.beginPath();g.arc(wx,wy,52,0,7);g.fill()})})}catch(e){}
  g.restore()}
 function drawFurnOut(f,X,Y,w,hh){const R=(x,y,ww,h2,c)=>{g.fillStyle=c;g.fillRect(x,y,ww,h2)};
  switch(f.t){
   case 'tpole':{drawTPole(f,X,Y);return true}
   case 'bdhouse':{/* ใช้โมเดลบ้านเดียวกับบ้านในหมู่บ้าน (drawBuilding + ดอกไม้/โคมไฟหน้าบ้าน) */
    const pl=BDH[(f.e|0)%BDH.length],x1=f.x,x2=f.x+f.w-1,y1=f.y,y2=f.y+f.h-1,old=(f.e|0)===HT_OLD;
-   drawBuilding({id:'ht'+(f.e|0),type:'house',x1,x2,y1,y2,d:x1+Math.floor((f.w-1)/2),roof:pl[1],wall:pl[0],label:old?'🏠 บ้านเก่าของคุณ':(HT_HLBL[f.e|0]||'')});return true}
+   {const hb={id:'ht'+(f.e|0),htE:f.e|0,type:'house',x1,x2,y1,y2,d:x1+Math.floor((f.w-1)/2),roof:pl[1],wall:pl[0],label:old?'🏠 บ้านเก่าของคุณ':(HT_HLBL[f.e|0]||'')};WL_B=hb;try{drawBuilding(hb)}finally{WL_B=null}}return true}
   case 'otree':{const cx=X+w/2;g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(cx,Y+hh-4,w*.42,7,0,0,7);g.fill();R(cx-5,Y+hh-28,10,26,'#6b4423');R(cx-5,Y+hh-28,3,26,'#85572d');
    g.fillStyle='#2f7a3a';g.beginPath();g.arc(cx,Y+hh-54,28,0,7);g.fill();g.fillStyle='#3d9148';g.beginPath();g.arc(cx-15,Y+hh-44,19,0,7);g.arc(cx+15,Y+hh-46,18,0,7);g.fill();g.fillStyle='#58b35a';g.beginPath();g.arc(cx-6,Y+hh-62,9,0,7);g.arc(cx+10,Y+hh-56,6,0,7);g.fill();return true}
   case 'hedge':{R(X+1,Y+hh-6,w-2,6,'rgba(0,0,0,.18)');R(X+1,Y+8,w-2,hh-12,'#2f7a3a');R(X+1,Y+8,w-2,7,'#46a04f');for(let i=0;i<w-6;i+=9)R(X+4+i,Y+16+(i%18?2:0),3,3,'#6bc46a');return true}
@@ -4016,7 +4029,7 @@ function drawShadows(x0,x1,y0,y1){
  // (เงาเมฆย้ายไปวาดที่ drawWeatherFx แบบสมจริงแล้ว)
 }
 function lightSources(){const st=SHD,hr=st.hr,out=[];if(st.n<.04&&!S.rain)return out;
- BLD.forEach(b=>{if(b.type==='decor'||b.type==='cave'||b.type==='wc')return;const X=b.x1*TS,Y=b.y1*TS,Wd=(b.x2-b.x1+1)*TS;
+ BLD.forEach(b=>{if((b.type==='decor'&&b.id!=='kuti'&&b.id!=='kuti2')||b.type==='cave'||b.type==='wc')return;const X=b.x1*TS,Y=b.y1*TS,Wd=(b.x2-b.x1+1)*TS;
   let on;if(b.id==='player')on=hr>=17.5||hr<6.3;else if(b.type==='shop')on=hr>=17.5&&hr<((b.open&&b.open[1])||18)+3;else if(b.type==='temple')on=hr>=17.5&&hr<21.5;else{const ho=houseOn(b);on=ho!==null?ho:((hr>=17.5&&hr<21.8)||(hr>=5&&hr<6.6))}
   if(!on)return;const wy=Y+TS*1.8+9;out.push([X+21,wy,52,[255,196,96],.5],[X+Wd-21,wy,52,[255,196,96],.5],[b.d*TS+TS+16,(b.y2+1)*TS-2,44,[255,214,120],.42])});
  const fe=festToday();if(fe&&fe.k==='loy'&&festOn(fe))for(let i=0;i<12;i++)out.push([7.05*TS,(21.6+i*.95)*TS-6,30,[255,170,80],.5]);
