@@ -1640,12 +1640,12 @@ function farmRectAt(x,y){if(inRect(FARM,x,y))return FARM;if(x<IX0)return null;co
  [[113,5],[135,5],[113,21],[135,21]].forEach(([cx,cy])=>{for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++)if(Math.hypot(x-cx,y-cy)<=2.2&&R3()<.6)put(x,y)});
 })();
 /* ===== 🏝️ เกาะชนสิน (แบบง่าย) — ลงเรือที่ปลายท่าเรือชายหาด (x30-31) → เฟดไปเกาะ x=160..187 • กลับ: เดินไปสุดท่าเรือฝั่งตะวันตกของเกาะ ===== */
-const IX0=160,IX1=187,IY0=0,IY1=26;
-/* ===== 🏝️ เกาะชนสิน: ที่ดินให้เช่าปลูกผัก 6 แปลง (A–F แปลงละ 3×4 ช่อง) • เช่า 7/14 วัน ต่อสัญญาได้ (รวมไม่เกิน 28 วัน)
+const IX0=160,IX1=187,IY0=-12,IY1=26;
+/* ===== 🏝️ เกาะชนสิน: ที่ดินให้เช่าปลูกผัก 12 แปลง (A–L แปลงละ 3×4 ช่อง) • เช่า 7/14 วัน ต่อสัญญาได้ (รวมไม่เกิน 28 วัน)
    เช่าแล้วขุด/ปลูก/รดน้ำ/วางสปริงเกลอร์ได้ในกรอบเส้นประสีแดง • หมดสัญญา = แปลงและพืชในแปลงถูกเก็บคืน (ของที่วางไว้คืนเข้ากระเป๋า) ===== */
-const ISL_LOTS=[];(()=>{const xs=[[171,173],[175,177],[179,181]],ys=[[9,12],[14,17]];let i=0;for(const [y1,y2] of ys)for(const [x1,x2] of xs){const id='ABCDEF'[i++];ISL_LOTS.push({id:id,n:'แปลง '+id,r:{x1:x1,y1:y1,x2:x2,y2:y2}})}})();
-const ISL_RENT=[[7,250],[14,450]],ISL_MAXD=28,ISL_AREA={x1:170,y1:8,x2:182,y2:18},ISL_WELL={x1:173,y1:19,x2:175,y2:20};
-function islInRent(x,y){return inRect(ISL_AREA,x,y)||inRect({x1:ISL_WELL.x1-1,y1:ISL_WELL.y1,x2:ISL_WELL.x2+1,y2:ISL_WELL.y2+1},x,y)}
+const ISL_LOTS=[];(()=>{const xs=[[171,173],[175,177],[179,181]],ys=[[9,12],[14,17],[4,7],[-1,2]];let i=0;for(const [y1,y2] of ys)for(const [x1,x2] of xs){const id='ABCDEFGHIJKL'[i++];ISL_LOTS.push({id:id,n:'แปลง '+id,r:{x1:x1,y1:y1,x2:x2,y2:y2}})}})();
+const ISL_RENT=[[7,250],[14,450]],ISL_MAXD=28,ISL_AREA={x1:170,y1:-2,x2:182,y2:18},ISL_WELLS=[{x1:173,y1:19,x2:175,y2:20},{x1:173,y1:-5,x2:175,y2:-4}];
+function islInRent(x,y){return inRect(ISL_AREA,x,y)||ISL_WELLS.some(w=>inRect({x1:w.x1-1,y1:w.y1-1,x2:w.x2+1,y2:w.y2+1},x,y))}
 function islLotAt(x,y){for(const L of ISL_LOTS)if(inRect(L.r,x,y))return L;return null}
 function islS(){if(!S.isl||typeof S.isl!=='object'||!S.isl.l)S.isl={l:{}};return S.isl}
 function islLeft(L){const q=(typeof S!=='undefined'&&S&&S.isl&&S.isl.l)?S.isl.l[L.id]:null;return q&&q.u>=S.day?q.u-S.day+1:0}
@@ -1672,7 +1672,7 @@ function islLotMenu(L){const left=islLeft(L);
 function islMenu(){
  const items=ISL_LOTS.map(L=>{const left=islLeft(L);return{t:'🌱 '+L.n+' • '+(left?'เช่าอยู่ เหลือ '+left+' วัน':'ว่าง ให้เช่า'),fn:()=>islLotMenu(L)}});
  items.push({t:'ปิด',alt:true,fn:closeM});
- card('🏝️ ที่ดินให้เช่า เกาะชนสิน','ที่ดินว่างสำหรับทำไร่ผัก 6 แปลง (แปลงละ 3×4 ช่อง)\nเช่า 7 วัน ฿250 • 14 วัน ฿450 (ต่อสัญญาได้ รวมไม่เกิน 28 วัน)\nหมดสัญญา = แปลงและพืชถูกเก็บคืน เก็บเกี่ยวก่อนนะ\nบ่อน้ำอยู่ใต้แปลง • เมล็ดซื้อที่ร้านป้าแดง',items)}
+ card('🏝️ ที่ดินให้เช่า เกาะชนสิน','ที่ดินว่างสำหรับทำไร่ผัก '+ISL_LOTS.length+' แปลง (แปลงละ 3×4 ช่อง)\nเช่า 7 วัน ฿250 • 14 วัน ฿450 (ต่อสัญญาได้ รวมไม่เกิน 28 วัน)\nหมดสัญญา = แปลงและพืชถูกเก็บคืน เก็บเกี่ยวก่อนนะ\nบ่อน้ำอยู่ท้ายแถวแปลง (เหนือและใต้) • เมล็ดซื้อที่ร้านป้าแดง',items)}
 /* ตรวจสัญญาเช่าตอนขึ้นวันใหม่ (เรียกหลัง S.day++) */
 function islDaily(){if(!S.isl||!S.isl.l)return;const out=[],last=[];
  for(const L of ISL_LOTS){const q=S.isl.l[L.id];if(!q)continue;
@@ -1684,7 +1684,7 @@ function islDaily(){if(!S.isl||!S.isl.l)return;const out=[],last=[];
  const R4=rng(777);
  for(let y=WY0;y<=WY1;y++)for(let x=NX1+1;x<=IX1;x++){ground[y][x]=9;solid[y][x]=1}
  WX1=IX1;
- for(let y=IY0;y<=IY1;y++)for(let x=IX0;x<=IX1;x++){const e=Math.pow((x-174)/11,2)+Math.pow((y-13)/10,2);
+ for(let y=IY0;y<=IY1;y++)for(let x=IX0;x<=IX1;x++){const e=Math.pow((x-175)/12.5,2)+Math.pow((y-7)/19,2);
   if(e<=.62){ground[y][x]=0;solid[y][x]=0}else if(e<=1){ground[y][x]=7;solid[y][x]=0}}
  for(let x=IX0;x<=IX0+6;x++)for(const y of [13,14]){ground[y][x]=4;solid[y][x]=0} /* สะพานไม้เกาะ: ยาวถึงขอบแผนที่ด้านซ้าย */
  for(let y=44;y<=MH-1;y++)for(const x of [30,31]){ground[y][x]=4;solid[y][x]=0} /* ท่าเรือชายหาด: ยาวถึงขอบแผนที่ด้านล่าง */
@@ -1695,7 +1695,7 @@ function islDaily(){if(!S.isl||!S.isl.l)return;const out=[],last=[];
   const r=R4();if(islInRent(x,y))continue;if(g===7){if(r<.1)put(x,y,1)}else if(r<.09)put(x,y,0);else if(r<.12){ROCKS[x+','+y]={x,y,k:0};solid[y][x]=1}}
  PROPS.push({t:'post',x:IX0+8,y:12,txt:['🏝️ เกาะชนสิน','← ท่าเรือ กลับหมู่บ้านสุขใจ']});solid[12][IX0+8]=1;
   PROPS.push({t:'rentboard',x:IX0+10,y:12});solid[12][IX0+10]=1; /* ป้ายให้เช่าที่ดิน */
-  for(let y=ISL_WELL.y1;y<=ISL_WELL.y2;y++)for(let x=ISL_WELL.x1;x<=ISL_WELL.x2;x++){ground[y][x]=2;solid[y][x]=1} /* บ่อน้ำใต้แปลงเช่า เติมบัวรดน้ำได้ */
+  ISL_WELLS.forEach(W=>{for(let y=W.y1;y<=W.y2;y++)for(let x=W.x1;x<=W.x2;x++){ground[y][x]=2;solid[y][x]=1}}) /* บ่อน้ำใต้แปลงเช่า เติมบัวรดน้ำได้ */
  PROPS.push({t:'post',x:29,y:43,txt:['⛵ เรือไปเกาะชนสิน','เดินไปสุดท่าเรือ ↓ เพื่อลงเรือ']});solid[43][29]=1;
 })();
 // ===== สุสานวัดสุขใจ (หลังวัด ฝั่งเหนือ) — เพิ่มหลังสุ่มต้นไม้/หิน เพื่อไม่ให้ตำแหน่งต้นไม้ในเซฟเก่าเลื่อน =====
