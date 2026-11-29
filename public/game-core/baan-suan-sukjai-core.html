@@ -4229,8 +4229,8 @@ function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save(
    g.globalAlpha=Math.min(1,.55*f*(.7+.3*Math.sin(time*.3+i)));g.drawImage(FOGS,x-w/2-cam.x*.15%60,y-h2/2,w,h2)}}
  g.globalAlpha=1;
  /* วันหิมะตก: เกล็ดหิมะ 3 ชั้น + หมอกเย็น + แสงขาวนวลทั้งฉาก (ปีละวันเดียว) */
- if(snowDay()){const hz=g.createLinearGradient(0,0,0,hh);hz.addColorStop(0,'rgba(215,230,248,.26)');hz.addColorStop(1,'rgba(236,244,255,.34)');g.fillStyle=hz;g.fillRect(0,0,ww,hh);
-  [[46,26,2.2,.9],[34,40,3.2,.8],[22,58,4.6,.95]].forEach(([n,sp,r,al],L)=>{g.fillStyle='rgba(255,255,255,'+al+')';for(let i=0;i<(OPT.saver?n>>1:n);i++){const yy=((i*61.3+L*37)+time*sp)%(hh+30)-15,xx=((((i*113.7+L*71+Math.sin(time*.7+i*1.3+L)*18)%ww)+ww)%ww);g.beginPath();g.arc(xx,yy,r,0,7);g.fill()}})}
+ if(snowDay()){const sn=1-.7*((SHD||skyState()).n||0),ssl=Math.max(-.5,Math.min(.5,-WIND.vx*.35));/* กลางคืนลดแสงขาวไม่ให้ฉากซีด • เกล็ดหิมะลอยเอียงตามลม */const hz=g.createLinearGradient(0,0,0,hh);hz.addColorStop(0,'rgba(215,230,248,'+(.26*sn).toFixed(3)+')');hz.addColorStop(1,'rgba(236,244,255,'+(.34*sn).toFixed(3)+')');g.fillStyle=hz;g.fillRect(0,0,ww,hh);
+  [[46,26,2.2,.9],[34,40,3.2,.8],[22,58,4.6,.95]].forEach(([n,sp,r,al],L)=>{g.fillStyle='rgba(255,255,255,'+al+')';for(let i=0;i<(OPT.saver?n>>1:n);i++){const yy=((i*61.3+L*37)+time*sp)%(hh+30)-15,xx=((((i*113.7+L*71+Math.sin(time*.7+i*1.3+L)*18-yy*ssl)%ww)+ww)%ww);g.beginPath();g.arc(xx,yy,r,0,7);g.fill()}})}
  /* ฝนตก: 3 ชั้นความลึก + วงน้ำกระเซ็นบนพื้น + ม่านฝนจางๆ */
  if(S.rain){const stg=SHD||skyState(),gk=(1-(stg.n||0))*(OPT.saver?.7:1);if(gk>.02){const gm=g.createLinearGradient(0,0,0,hh);gm.addColorStop(0,'rgba(22,30,50,'+(.44*gk).toFixed(3)+')');gm.addColorStop(1,'rgba(30,40,62,'+(.28*gk).toFixed(3)+')');g.fillStyle=gm;g.fillRect(0,0,ww,hh);
   if(!OPT.saver){cloudShadowSprites();for(let i=0;i<8;i++){const sp=.7+(i%4)*.1,wx=((((i*811+WIND.cx*sp)%(MW*TS+1200))+(MW*TS+1200))%(MW*TS+1200))-600,wy=(((i*431+WIND.cy*sp)%(MH*TS+400))+(MH*TS+400))%(MH*TS+400)-200,sc=1.5+(i%3)*.5,sw=384*sc,sh=224*sc,sx=(wx-cam.x)*Z,sy=(wy-cam.y)*Z;if(sx<-sw*Z*.6||sx>ww+sw*Z*.6||sy<-sh*Z*.6||sy>hh+sh*Z*.6)continue;g.globalAlpha=.3*gk*(.75+.25*Math.sin(time*.13+i));g.drawImage(CSHD[i%6],sx-sw*Z/2,sy-sh*Z/2,sw*Z,sh*Z)}g.globalAlpha=1}}}
@@ -13865,6 +13865,7 @@ function rideDrawAll(c,VW,VH,st,leg,R_){
   o.lamps.forEach(([lx,ly])=>{const g2=c.createRadialGradient(lx,ly,1,lx,ly+14,46);g2.addColorStop(0,'rgba(255,236,150,'+(.6*dark).toFixed(2)+')');g2.addColorStop(1,'rgba(255,236,150,0)');c.fillStyle=g2;c.fillRect(lx-48,ly-34,96,96)})}
  /* ฝน/หมอกระหว่างเดินทาง (เหมือนในเกม) */
  try{if(S&&S.rain){c.fillStyle='rgba(30,40,62,.2)';c.fillRect(0,0,VW,VH);c.strokeStyle='rgba(214,234,255,.45)';c.lineWidth=1;c.beginPath();for(let i=0;i<46;i++){const yy=((i*37.1+t*330)%(VH+30))-15,xx=((i*83.7-yy*.25)%VW+VW)%VW;c.moveTo(xx,yy);c.lineTo(xx-3,yy+9)}c.stroke()}
+  if(snowDay()){c.fillStyle='rgba(236,244,255,.22)';c.fillRect(0,0,VW,VH);c.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<60;i++){const yy=((i*41.3+t*60*(1+i%3*.4))%(VH+20))-10,xx=((i*97.7+Math.sin(t+i)*14)%VW+VW)%VW;c.beginPath();c.arc(xx,yy,1.6+(i%3),0,7);c.fill()}}
   const fgl=fogLevel();if(fgl>.01){c.fillStyle='rgba(232,238,246,'+(.3*fgl).toFixed(3)+')';c.fillRect(0,0,VW,VH)}}catch(e){}
  /* ป้ายข้อความ */
  const T=leg===0?RIDE_T0:RIDE_T1;let bn='',ba=0;
@@ -17618,7 +17619,7 @@ const timeFrozen=()=>scene==='i'&&!townOut()&&!inCity()&&!(curInt&&String(curInt
 function hud(){if(!S)return;try{eyeFx()}catch(e){}gclkSync();const hr=Math.floor(S.min/60)%24,mn=Math.floor(S.min%60/10)*10;
  {const tp=hr>=5&&hr<8?['🌅','เช้าตรู่']:hr>=8&&hr<16?['☀️','กลางวัน']:hr>=16&&hr<19?['🌇','เย็น']:['🌙','กลางคืน'],mnn=String(mn).padStart(2,'0');
   $('#hdDate').textContent=SIC[season()]+' '+DAYN[dow()]+' '+dayIn();
-  $('#hdClock').textContent=(S.rain&&(scene==='w'||townOut())&&hr>=5?'🌧':tp[0])+' '+String(hr).padStart(2,'0')+':'+mnn+(timeFrozen()?' ⏸':'');
+  $('#hdClock').textContent=(S.rain&&(scene==='w'||townOut())&&hr>=5?'🌧':snowDay()&&(scene==='w'||townOut())&&hr>=5?'🌨':tp[0])+' '+String(hr).padStart(2,'0')+':'+mnn+(timeFrozen()?' ⏸':'');
   $('#hdMoney').textContent=Math.floor(S.money).toLocaleString('en-US');
   $('#hdPlace').textContent=scene==='m'?'⛏ ชั้น '+MINE.fl:townOut()?(curInt.id==='city'?'🏙️ มหานคร':'🏘️ สารใจ'):scene==='i'?'🏠 ในอาคาร':'';
   $('#hpTx').textContent=Math.round(S.hp)+'/'+Math.round(maxHp());$('#enTx').textContent=Math.round(S.energy)+'/'+Math.round(maxEn());$('#fdTx').textContent=Math.round(S.full||0)+'/100';
