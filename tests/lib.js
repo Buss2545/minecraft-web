@@ -14,6 +14,7 @@ async function boot(opts={}){
  await p.click('#startBtn');await p.waitForTimeout(1300);
  for(let i=0;i<4;i++){await p.click('text=ข้าม',{timeout:700}).catch(()=>{});await p.waitForTimeout(250)}
  const E=s=>p.evaluate(x=>__ev(x),s);
+ if(!opts.freshPet)await E("(()=>{if(S.petW){const q=Object.assign({x:P.x,y:P.y,tx:P.x,ty:P.y,fed:false,fl:1},S.petW);S.pet=q;S.petW=null;S.petCome=1;try{placePetNear(q)}catch(e){}}})()"); // สัตว์เลี้ยงมาถึงวันที่ 4 ในเกมจริง — ชุดทดสอบเดิมให้มีสัตว์เลี้ยงตั้งแต่ต้น ยกเว้น freshPet
  return {b,p,E,errs,modal:()=>p.evaluate(()=>(document.getElementById('modal')||{innerText:''}).innerText||'')};
 }
 let fails=0;
