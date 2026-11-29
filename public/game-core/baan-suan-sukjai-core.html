@@ -2928,7 +2928,16 @@ function drawProp(p){const X=p.x*TS,Y=p.y*TS;
  else if(p.t==='bin'){g.fillStyle='rgba(0,0,0,.2)';g.fillRect(X+2,Y+26,30,6);g.fillStyle='#8a5a30';g.fillRect(X+2,Y+10,28,20);g.fillStyle='#a8743d';g.fillRect(X,Y+6,32,8);g.fillStyle='#f2c14e';g.fillRect(X+13,Y+16,6,5);if(S&&S.bin.length){g.font='12px sans-serif';g.fillText('📦',X+8,Y+4)}}
  else if(p.t==='shrine'){g.fillStyle='#8a5a30';g.fillRect(X+13,Y+20,6,40);g.fillStyle='#fbf3df';g.fillRect(X+4,Y+4,24,18);g.fillStyle='#d4a017';g.beginPath();g.moveTo(X,Y+6);g.lineTo(X+16,Y-12);g.lineTo(X+32,Y+6);g.closePath();g.fill();g.fillStyle='#b5261e';g.fillRect(X+10,Y+8,12,10);g.fillStyle='#f2c14e';g.fillRect(X+14,Y+10,4,6);g.fillStyle='#ff7aa0';g.fillRect(X+2,Y+44,6,4);g.fillStyle='#fff';g.fillRect(X+22,Y+44,6,4)}
 }
-function winLit(){const hr=S.min/60;return hr>=17.5||S.rain}
+/* 💡 ไฟบ้านตามกิจวัตรจริงของคนในบ้าน: เห็นจากข้างนอก — มีคนอยู่บ้านและยังไม่นอน = เปิดไฟ • ไม่อยู่/หลับแล้ว = ปิดไฟ (มืดหรือฝนตกเท่านั้นที่เห็นไฟ) */
+let WL_B=null,HOME_OWN=null;
+function houseOn(b){
+ if(!b||b.type!=='house'||b.id==='player'||typeof NPCS==='undefined'||!S||!S.npcR)return null;
+ if(!HOME_OWN){HOME_OWN={};NPCS.forEach(n=>{const x=NX[n.id];if(x&&x.home)(HOME_OWN[x.home]=HOME_OWN[x.home]||[]).push(n.id)})}
+ if(!HOME_OWN[b.id])return null;
+ const hr=S.min/60;if(!(hr>=17.5||hr<7||S.rain))return false;
+ if(hr>=22||hr<6)return false;
+ return NPCS.some(n=>{const r=S.npcR[n.id];return r&&r.inside===b.id})}
+function winLit(){const hr=S.min/60;if(WL_B){const v=houseOn(WL_B);if(v!==null)return v}return hr>=17.5||S.rain}
 /* ---------- บ้านของผู้เล่น (ภายนอก) ---------- */
 function drawPlayerHouse(b){
  const X=b.x1*TS,Y=b.y1*TS,Wd=(b.x2-b.x1+1)*TS,Hh=(b.y2-b.y1+1)*TS,lit=winLit(),bot=Y+Hh,wy=Y+TS*1.2,cx=X+Wd/2,R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -4008,7 +4017,7 @@ function drawShadows(x0,x1,y0,y1){
 }
 function lightSources(){const st=SHD,hr=st.hr,out=[];if(st.n<.04&&!S.rain)return out;
  BLD.forEach(b=>{if(b.type==='decor'||b.type==='cave'||b.type==='wc')return;const X=b.x1*TS,Y=b.y1*TS,Wd=(b.x2-b.x1+1)*TS;
-  let on;if(b.id==='player')on=hr>=17.5||hr<6.3;else if(b.type==='shop')on=hr>=17.5&&hr<((b.open&&b.open[1])||18)+3;else if(b.type==='temple')on=hr>=17.5&&hr<21.5;else on=(hr>=17.5&&hr<21.8)||(hr>=5&&hr<6.6);
+  let on;if(b.id==='player')on=hr>=17.5||hr<6.3;else if(b.type==='shop')on=hr>=17.5&&hr<((b.open&&b.open[1])||18)+3;else if(b.type==='temple')on=hr>=17.5&&hr<21.5;else{const ho=houseOn(b);on=ho!==null?ho:((hr>=17.5&&hr<21.8)||(hr>=5&&hr<6.6))}
   if(!on)return;const wy=Y+TS*1.8+9;out.push([X+21,wy,52,[255,196,96],.5],[X+Wd-21,wy,52,[255,196,96],.5],[b.d*TS+TS+16,(b.y2+1)*TS-2,44,[255,214,120],.42])});
  const fe=festToday();if(fe&&fe.k==='loy'&&festOn(fe))for(let i=0;i<12;i++)out.push([7.05*TS,(21.6+i*.95)*TS-6,30,[255,170,80],.5]);
  if(fe&&fe.k==='bangfai'&&festOn(fe))for(let i=0;i<9;i++)out.push([(21+i*2.7)*TS,42.2*TS,36,[255,190,100],.4]);
@@ -4067,7 +4076,7 @@ function renderWorld(){
  for(const k in S.placed){if(S.placed[k]==='hive'){const [px,py]=k.split(',').map(Number),hn=(S.hive&&S.hive[k])|0;L.push([(py+1)*TS,()=>{const X=px*TS,Y=py*TS;g.fillStyle='#5a3a1a';g.fillRect(X+6,Y+26,4,6);g.fillRect(X+22,Y+26,4,6);g.fillStyle=hn?'#f2c230':'#d9a441';g.fillRect(X+5,Y+10,22,16);g.fillStyle='#8a5a2b';g.fillRect(X+3,Y+6,26,5);g.fillStyle='#3a2814';g.fillRect(X+13,Y+16,6,6);g.fillRect(X+5,Y+15,22,1);g.fillRect(X+5,Y+20,22,1);if(hn){g.fillStyle='#fff';g.fillRect(X+23,Y+2,5,4);g.fillStyle='#3a2814';g.fillRect(X+24,Y+3,2,2)}}])}}
  for(const k in S.placed){if(S.placed[k]==='scarecrow'){const [px,py]=k.split(',').map(Number);L.push([(py+1)*TS,()=>{const X=px*TS,Y=py*TS;g.fillStyle='#6b4423';g.fillRect(X+14,Y+4,4,28);g.fillRect(X+4,Y+10,24,4);g.fillStyle='#e8c05a';g.beginPath();g.arc(X+16,Y+4,7,0,7);g.fill();g.fillStyle='#d9a441';g.fillRect(X+6,Y-2,20,3);g.fillStyle='#c0392b';g.fillRect(X+8,Y+14,16,10)}])}}
  if(marketOn())STALLS.forEach(st=>L.push([(st.y+1)*TS+2,()=>drawStall(st)]));  if(ysOn())L.push([(YS.y+1)*TS+2,()=>drawStall(YS)]);
- BLD.forEach(b=>L.push([b.type==='temple'||b.type==='cave'?(b.y2+1)*TS-2:(b.y2+1)*TS-2,()=>drawBuilding(b)]));
+ BLD.forEach(b=>L.push([b.type==='temple'||b.type==='cave'?(b.y2+1)*TS-2:(b.y2+1)*TS-2,()=>{WL_B=b;try{drawBuilding(b)}finally{WL_B=null}}]));
  if(scene==='w')CARS.forEach(c=>{if(c.x!==undefined)L.push([c.y*TS+9,()=>drawCarW(c)])});
  if(scene==='w'){if(!WSOCK.length)wsockInit();WSOCK.forEach(w=>{if(vis(w.x,w.y,3))L.push([(w.y+1)*TS,()=>drawWsock(w)])})}
  if(scene==='w')BFLY.forEach(b=>{if(b.a>.03&&vis(b.x/TS,b.y/TS,3))L.push([b.y+30,()=>drawBfly(b)])});
@@ -6442,7 +6451,7 @@ function bakeFacade(b){try{const mx=24,top=56,bot=10,Wd=(b.x2-b.x1+1)*TS,Hh=(b.y
  const s=Math.min(1,src.width/RW,src.height/RH);if(!(s>.3))return null;
  const o=document.createElement('canvas');o.width=Math.ceil(RW*s);o.height=Math.ceil(RH*s);
  g.save();g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,RW,RH);g.translate(mx-b.x1*TS,top-b.y1*TS);
- try{drawBuilding(b)}finally{g.restore()}
+ try{WL_B=b;drawBuilding(b)}finally{WL_B=null;g.restore()}
  const c=o.getContext('2d');c.drawImage(src,0,0,o.width,o.height,0,0,o.width,o.height);
  const F={im:o,mx,top,bot,RW,RH,Wd,Hh,door:null};
  try{/* ตำแหน่ง/ขนาดบานประตูจริงตามที่แต่ละประเภทอาคารวาดไว้ (หน่วยพิกเซลโลก นับจากฐานอาคาร) */
