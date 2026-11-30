@@ -983,34 +983,112 @@ const FORAGE={
  bamboo:{n:'หน่อไม้',ic:'🎋',sell:38},pandan:{n:'ใบเตย',ic:'🌿',sell:22},lemongrass:{n:'ตะไคร้',ic:'🌾',sell:24},galangal:{n:'ข่า',ic:'🫚',sell:30},
  tamarind:{n:'มะขาม',ic:'🫘',sell:36},banana:{n:'กล้วยน้ำว้า',ic:'🍌',sell:42},orchid:{n:'กล้วยไม้ป่า',ic:'🪻',sell:120}
 };
-/* 🌿 ของเก็บตามพื้น: วาดเป็นเวกเตอร์เอง (ไม่พึ่งฟอนต์อีโมจิของเครื่อง — บน PC บางตัวไม่แสดง) + วงเรืองแสง/ขอบเข้ม ให้เห็นชัดทุกพื้นหญ้า */
+/* 🌿 ของเก็บตามพื้น (ของป่า): วาดเป็นเวกเตอร์เอง (ไม่พึ่งฟอนต์อีโมจิของเครื่อง) • ขอบบางสีโทนเดียวกับตัวมันเอง (ไม่ใช้ขอบดำหนา ใบไม้เลยไม่ติดเป็นก้อนดำ) • ทุกชนิดสูง/กว้างพอๆ กัน วางบนพื้นมีเงานุ่มๆ • ใบ/ดอก/ยอดโยกตามลมของเกม (wsw = ทิศลม+แรงลม+ลมกระโชก) */
 function drawForage(g,key,X,Y){
- const t=(performance.now()/1000)%1000,b=0,cx=X+16,cy=Y+18,id=String(key).replace(/^for:/,'');
- g.save();
- /* เงาที่โคน + กอหญ้าเล็กๆ รอบโคน (สไตล์เดียวกับหินและเส้นใย: วางอยู่บนพื้นจริง ไม่ลอย ไม่มีวงเรือง) */
- g.fillStyle='rgba(0,0,0,.24)';g.beginPath();g.ellipse(cx,Y+27,11,3,0,0,6.3);g.fill();
- g.lineCap='round';g.lineWidth=1.2;g.strokeStyle='#4fa33b';for(let i=0;i<5;i++){const sx=X+6+i*5;g.beginPath();g.moveTo(sx,Y+28);g.quadraticCurveTo(sx+(i%2?2:-2),Y+25,sx+(i%2?3:-3),Y+23+(i%3));g.stroke()}
- g.translate(cx,Y+27);g.rotate(Math.sin(t*1.7+X*.15)*.035);g.translate(-cx,-(Y+27));
- if((Math.floor(t*2+X*.3+Y*.2)%9)===0){g.fillStyle='rgba(255,255,255,.9)';const sp=(t*2)%1;g.beginPath();g.arc(X+25,Y+8,1+sp,0,6.3);g.fill()}
- g.lineWidth=1.6;g.strokeStyle='#2b2118';g.lineJoin='round';
- const P=(c,f)=>{g.fillStyle=c;f();g.fill();g.stroke()};
- const E=(x,y,rx,ry,r,c)=>P(c,()=>{g.beginPath();g.ellipse(x,y,rx,ry,r||0,0,6.3)});
- if(id==='mushroom'){P('#f3ead2',()=>g.rect(cx-3,cy,6,8));P('#e53935',()=>{g.beginPath();g.ellipse(cx,cy,9,7,0,Math.PI,0);g.closePath()});g.fillStyle='#fff';[[-4,-3],[2,-4],[5,-1]].forEach(d=>{g.beginPath();g.arc(cx+d[0],cy+d[1],1.5,0,6.3);g.fill()})}
- else if(id==='kut'){for(let i=-1;i<=1;i++){P('#3fae49',()=>{g.beginPath();g.moveTo(cx+i*2,cy+9);g.quadraticCurveTo(cx+i*9,cy-1,cx+i*6,cy-9);g.quadraticCurveTo(cx+i*1,cy,cx+i*2+2,cy+9)})}}
- else if(id==='lotus'){g.fillStyle='#2e9a4a';E(cx,cy+6,11,4,0,'#2e9a4a');for(const a of[-.9,.9,-.45,.45,0]){P('#ff8fc2',()=>{g.beginPath();g.ellipse(cx+Math.sin(a)*5,cy+1-Math.cos(a)*3,3.6,7,a,0,6.3)})}E(cx,cy+2,2.6,2.6,0,'#ffd84a')}
- else if(id==='mango'){P('#f6a21e',()=>{g.beginPath();g.moveTo(cx-8,cy);g.quadraticCurveTo(cx-6,cy-9,cx+3,cy-8);g.quadraticCurveTo(cx+11,cy-2,cx+4,cy+7);g.quadraticCurveTo(cx-6,cy+9,cx-8,cy)});P('#3fae49',()=>{g.beginPath();g.ellipse(cx+2,cy-9,4,2,-.5,0,6.3)})}
- else if(id==='coconut'){E(cx,cy+1,8.5,8.5,0,'#6b4a2b');g.fillStyle='#2b2118';[[-3,-2],[3,-2],[0,2]].forEach(d=>{g.beginPath();g.arc(cx+d[0],cy+d[1],1.3,0,6.3);g.fill()})}
- else if(id==='shell'){P('#ffd6e0',()=>{g.beginPath();g.moveTo(cx,cy+8);g.quadraticCurveTo(cx-12,cy-1,cx-6,cy-7);g.quadraticCurveTo(cx,cy-10,cx+6,cy-7);g.quadraticCurveTo(cx+12,cy-1,cx,cy+8)});g.beginPath();for(let i=-2;i<=2;i++){g.moveTo(cx,cy+7);g.lineTo(cx+i*3.2,cy-7)}g.lineWidth=1;g.stroke()}
- else if(id==='jasmine'){for(let i=0;i<5;i++){const a=i*1.2566;E(cx+Math.sin(a)*5,cy-Math.cos(a)*5,3.6,4.8,a,'#ffffff')}E(cx,cy,2.5,2.5,0,'#ffd84a')}
- else if(id==='bamboo'){P('#c9a86a',()=>{g.beginPath();g.moveTo(cx-6,cy+8);g.quadraticCurveTo(cx-7,cy-2,cx,cy-10);g.quadraticCurveTo(cx+7,cy-2,cx+6,cy+8);g.closePath()});g.strokeStyle='#8a6a34';g.lineWidth=1;for(let i=-1;i<=2;i++){g.beginPath();g.moveTo(cx-6+Math.abs(i)*.6,cy+i*3.4+3);g.quadraticCurveTo(cx,cy+i*3.4+5,cx+6-Math.abs(i)*.6,cy+i*3.4+3);g.stroke()}P('#5fbf4a',()=>{g.beginPath();g.moveTo(cx-1,cy-9);g.quadraticCurveTo(cx+5,cy-14,cx+8,cy-9);g.quadraticCurveTo(cx+3,cy-9,cx-1,cy-9)})}
- else if(id==='pandan'){for(let i=-2;i<=2;i++){P('#2f9a45',()=>{g.beginPath();g.moveTo(cx+i*1.6,cy+9);g.quadraticCurveTo(cx+i*8,cy-1,cx+i*7.5,cy-11);g.quadraticCurveTo(cx+i*2.2,cy-1,cx+i*1.6+2,cy+9)})}g.strokeStyle='#bfe8a0';g.lineWidth=.8;g.beginPath();g.moveTo(cx,cy+8);g.lineTo(cx,cy-8);g.stroke()}
- else if(id==='lemongrass'){for(let i=-2;i<=2;i++){P('#a6c84a',()=>{g.beginPath();g.moveTo(cx+i*1.4,cy+9);g.quadraticCurveTo(cx+i*6,cy-2,cx+i*8,cy-11);g.quadraticCurveTo(cx+i*3,cy,cx+i*1.4+2,cy+9)})}P('#f0e8b0',()=>g.rect(cx-5,cy+4,10,5));g.strokeStyle='#8a8a3a';g.lineWidth=.8;g.beginPath();g.moveTo(cx-5,cy+6.5);g.lineTo(cx+5,cy+6.5);g.stroke()}
- else if(id==='galangal'){E(cx-4,cy+3,6.5,4,.35,'#e8c690');E(cx+4,cy+1,6.5,4,-.3,'#f0d4a4');E(cx,cy+6,7,3.6,0,'#d9b27a');g.strokeStyle='#a77a42';g.lineWidth=.8;[[-6,3],[2,0],[6,2],[-1,6]].forEach(d=>{g.beginPath();g.moveTo(cx+d[0]-1,cy+d[1]);g.lineTo(cx+d[0]+1,cy+d[1]);g.stroke()});P('#d7586e',()=>{g.beginPath();g.ellipse(cx-8,cy-1,1.8,2.2,0,0,6.3)});P('#7fbf5a',()=>{g.beginPath();g.ellipse(cx+2,cy-6,2.2,5,.2,0,6.3)})}
- else if(id==='tamarind'){P('#a9733c',()=>{g.beginPath();g.moveTo(cx-9,cy+4);g.quadraticCurveTo(cx-6,cy-7,cx+1,cy-5);g.quadraticCurveTo(cx+9,cy-3,cx+9,cy+3);g.quadraticCurveTo(cx+2,cy-1,cx-9,cy+4)});P('#8a5a2b',()=>{g.beginPath();g.moveTo(cx-8,cy+7);g.quadraticCurveTo(cx-4,cy-2,cx+3,cy+1);g.quadraticCurveTo(cx+9,cy+3,cx+8,cy+8);g.quadraticCurveTo(cx+1,cy+4,cx-8,cy+7)});g.strokeStyle='#5a3a1a';g.lineWidth=.7;[-4,0,4].forEach(d=>{g.beginPath();g.moveTo(cx+d,cy+1);g.lineTo(cx+d+.5,cy+5);g.stroke()})}
- else if(id==='banana'){for(let i=0;i<3;i++){P('#f6d441',()=>{g.beginPath();g.moveTo(cx-8+i*3,cy+8);g.quadraticCurveTo(cx-10+i*3,cy-6,cx+2+i*2,cy-9);g.quadraticCurveTo(cx-3+i*3,cy-1,cx-4+i*3,cy+8)})}P('#6a8a3a',()=>g.rect(cx-1,cy-11,4,3));g.fillStyle='#6b4a2b';g.fillRect(cx-8,cy+7,8,2)}
- else if(id==='orchid'){for(const a of[-1.1,1.1,0]){P('#c58aff',()=>{g.beginPath();g.ellipse(cx+Math.sin(a)*5,cy-3-Math.cos(a)*3,3.4,6.5,a,0,6.3)})}P('#e9c8ff',()=>{g.beginPath();g.ellipse(cx-5,cy+3,3.6,2.8,-.5,0,6.3)});P('#e9c8ff',()=>{g.beginPath();g.ellipse(cx+5,cy+3,3.6,2.8,.5,0,6.3)});E(cx,cy+2,2.6,3.4,0,'#ffd84a');g.strokeStyle='#3f8a3a';g.lineWidth=1.4;g.beginPath();g.moveTo(cx,cy+6);g.lineTo(cx,cy+10);g.stroke()}
- else{g.fillStyle='#000';g.font='17px sans-serif';g.textAlign='center';g.fillText(info(key).ic,cx,cy+6);g.textAlign='left'}
- g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(cx-3,cy-5,5,2.4,-.5,0,6.3);g.fill();
+ const id=String(key).replace(/^for:/,''),cx=X+16,gy=Y+27,t=(performance.now()/1000)%1000;
+ const sw=(ph,a)=>{const v=wsw(ph+X*.11+Y*.07,a,1.5);return v>6?6:v<-6?-6:v}; /* ระยะที่ปลายยอดถูกลมพัด (px) */
+ const P=(c,e,f,w)=>{g.beginPath();f();g.fillStyle=c;g.fill();if(e){g.strokeStyle=e;g.lineWidth=w||.9;g.stroke()}};
+ const E=(x,y,rx,ry,r,c,e,w)=>P(c,e,()=>g.ellipse(x,y,rx,ry,r||0,0,6.3),w);
+ const S2=(f,w,dk,lt)=>{g.beginPath();f();g.lineWidth=w+1.6;g.strokeStyle=dk;g.stroke();g.beginPath();f();g.lineWidth=w;g.strokeStyle=lt;g.stroke()}; /* เส้น/ก้านมีขอบโทนเข้ม */
+ const B=(x0,y0,x1,y1,w,c,e,mid)=>{ /* ใบ: โคนเรียว กลางป่อง ปลายแหลม */
+  const mx=(x0+x1)/2,my=(y0+y1)/2,dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  P(c,e,()=>{g.moveTo(x0-nx*w*.35,y0-ny*w*.35);g.quadraticCurveTo(mx+nx*w,my+ny*w,x1,y1);g.quadraticCurveTo(mx-nx*w,my-ny*w,x0+nx*w*.35,y0+ny*w*.35);g.closePath()},.8);
+  if(mid){g.strokeStyle=mid;g.lineWidth=.7;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(mx,my,x1-dx*.1,y1-dy*.1);g.stroke()}};
+ g.save();g.lineCap='round';g.lineJoin='round';
+ /* เงานุ่มที่โคน + หญ้าเล็กๆ รอบโคน (โยกตามลม) */
+ g.fillStyle='rgba(20,40,10,.18)';g.beginPath();g.ellipse(cx,gy+.6,10,2.6,0,0,6.3);g.fill();
+ g.lineWidth=1.1;for(let i=0;i<5;i++){const sx=X+6.5+i*4.8,h=3+(i*7%4),d=sw(i*1.3,.8)*.5,r=i%2?1:-1;g.strokeStyle=i%2?'#5cae44':'#3f8f35';g.beginPath();g.moveTo(sx,gy+.6);g.quadraticCurveTo(sx+r+d*.4,gy-h*.5,sx+r*2.5+d,gy-h);g.stroke()}
+ if((Math.floor(t*2+X*.3+Y*.2)%9)===0){g.fillStyle='rgba(255,255,255,.9)';const sp=(t*2)%1;g.beginPath();g.arc(X+25,Y+7,1+sp,0,6.3);g.fill()}
+ if(id==='kut'){ /* ผักกูด: ยอดอ่อนม้วนเป็นก้นหอย 3 ยอด */
+  [[-6,13,-1],[0,18,1],[6,12,-1]].forEach((q,i)=>{const bx=cx+q[0],H=q[1],d=q[2],tp=sw(i*1.7,1.9)*(H/16),tx=bx+d*2+tp,ty=gy-H,c2=tx+d*3.6;
+   S2(()=>{g.moveTo(bx,gy);g.quadraticCurveTo(bx+d*3+tp*.3,gy-H*.55,tx,ty)},1.8,'#2f7a30','#6fbf4a');
+   S2(()=>{for(let u=0,n=0;u<=1.001;u+=.1,n++){const a=(d>0?Math.PI:0)+(d>0?1:-1)*u*5.2,r=3.6*(1-u*.7),px=c2+Math.cos(a)*r,py=ty+Math.sin(a)*r;n?g.lineTo(px,py):g.moveTo(px,py)}},1.7,'#2f7a30','#8fd45a')})}
+ else if(id==='mushroom'){ /* เห็ด 2 ดอก */
+  const m=(x,y,s)=>{
+   P('#f3ebd3','#b9a77f',()=>{g.moveTo(x-2.6*s,y);g.lineTo(x-2*s,y-7*s);g.lineTo(x+2*s,y-7*s);g.lineTo(x+2.6*s,y);g.closePath()});
+   P('rgba(190,170,125,.55)',null,()=>{g.moveTo(x+.7*s,y);g.lineTo(x+.9*s,y-7*s);g.lineTo(x+2*s,y-7*s);g.lineTo(x+2.6*s,y);g.closePath()});
+   E(x,y-7*s,8*s,2*s,0,'#c98a7a','#8f5a4c',.8);
+   P('#e04a3c','#8f2a22',()=>{g.ellipse(x,y-7*s,8*s,7.6*s,0,Math.PI,0);g.closePath()},.9);
+   g.strokeStyle='rgba(255,205,185,.75)';g.lineWidth=1;g.beginPath();g.ellipse(x,y-7*s,6.2*s,5.8*s,0,Math.PI*1.12,Math.PI*1.45);g.stroke();
+   g.fillStyle='#fff7ec';[[-3.8,-11.6,1.3],[.8,-13,1.6],[4.2,-10.2,1.2],[-1,-8.8,.9]].forEach(d=>{g.beginPath();g.ellipse(x+d[0]*s,y+d[1]*s+7*s-7*s,d[2]*s,d[2]*s*.85,0,0,6.3);g.fill()})};
+  m(cx+8,gy-.2,.68);m(cx-3,gy-.6,1.12)}
+ else if(id==='lotus'){ /* ดอกบัวหลวง บนกาบใบ */
+  E(cx,gy-3,11,3.6,0,'#3a9d4f','#22703a');
+  P('#2d8244',null,()=>{g.moveTo(cx,gy-3);g.lineTo(cx+8,gy-5.2);g.lineTo(cx+10,gy-2.6);g.closePath()});
+  const pet=(a,len,w,c,ph)=>{const by=gy-5,s=sw(ph,1);B(cx,by,cx+Math.sin(a)*len*.62+s*.5,by-Math.cos(a)*len,w,c,'#d6609a','#ffd2e8')};
+  [[-1,10],[1,10],[-.52,13],[.52,13]].forEach((p,i)=>pet(p[0],p[1],7,'#ff9fcb',i));
+  pet(0,15,8,'#ffb3d8',8);pet(-.24,11.5,6.4,'#ffc9e4',5);pet(.24,11.5,6.4,'#ffc9e4',6);
+  E(cx,gy-6.5,2.4,1.7,0,'#ffd84a','#c9a020')}
+ else if(id==='mango'){ /* มะม่วงสุก + ใบพลิ้ว */
+  const fy=gy-9,lf=sw(2,1.8);
+  P('#f4b230','#a8601a',()=>{g.moveTo(cx-8,fy+1);g.quadraticCurveTo(cx-7,fy-9,cx+2,fy-9);g.quadraticCurveTo(cx+10,fy-6,cx+7,fy+3);g.quadraticCurveTo(cx+2,fy+9,cx-5,fy+7);g.quadraticCurveTo(cx-8,fy+5,cx-8,fy+1);g.closePath()});
+  E(cx+3,fy+3,5,4,-.3,'rgba(232,110,40,.55)',null);E(cx-3,fy-4,2.6,1.5,-.6,'rgba(255,248,190,.8)',null);
+  g.strokeStyle='#6b4a2b';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-.5,fy-9);g.lineTo(cx-.5+lf*.15,fy-12.5);g.stroke();
+  B(cx-.5+lf*.15,fy-12,cx+9+lf,fy-15.5+lf*.25,5,'#52b046','#2f7a30','#9edb7e')}
+ else if(id==='coconut'){ /* มะพร้าว */
+  const cy=gy-8;
+  E(cx,cy,8.6,8.4,0,'#7b5331','#4a2f18');
+  g.strokeStyle='rgba(176,128,82,.7)';g.lineWidth=.8;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(cx+i*2.6,cy-7);g.quadraticCurveTo(cx+i*3.4,cy,cx+i*2.2,cy+7.5);g.stroke()}
+  [[-2.8,-1],[2.8,-1],[0,2.6]].forEach(d=>E(cx+d[0],cy+d[1]-.5,1.4,1.4,0,'#3b2414',null));
+  E(cx-3.2,cy-4.8,3,1.6,-.6,'rgba(255,230,190,.5)',null)}
+ else if(id==='shell'){ /* หอยเชลล์ */
+  const by=gy-1,ty=gy-16,xs=[0,1,2,3,4,5].map(k=>cx-10+k*4),ys=xs.map(x=>ty+Math.pow((x-cx)/10,2)*8);
+  P('#ffdbe5','#c9809a',()=>{g.moveTo(cx,by);g.lineTo(xs[0],ys[0]);for(let k=0;k<5;k++)g.quadraticCurveTo((xs[k]+xs[k+1])/2,Math.min(ys[k],ys[k+1])-2.6,xs[k+1],ys[k+1]);g.closePath()});
+  g.strokeStyle='#e3a2b9';g.lineWidth=.8;for(let k=0;k<6;k++){g.beginPath();g.moveTo(cx,by-1);g.lineTo(xs[k]*.92+cx*.08,ys[k]+1.2);g.stroke()}
+  E(cx,by-.5,3.4,1.8,0,'#f3b8cb','#c9809a',.7);
+  E(cx-3.5,ty+5,3,1.5,-.6,'rgba(255,255,255,.5)',null)}
+ else if(id==='jasmine'){ /* ดอกมะลิ 3 ดอก */
+  const fl=[[-6,16],[5,18],[-.5,10.5]],pos=fl.map((f,i)=>[cx+f[0]+sw(i*1.9,1.4)*(f[1]/18),gy-f[1]]);
+  B(cx,gy-1,cx-9+sw(1,.9)*.5,gy-9,5,'#4fae45','#2f7a30','#9edb7e');B(cx,gy-1,cx+9+sw(2,.9)*.5,gy-8,5,'#4fae45','#2f7a30','#9edb7e');
+  pos.forEach(p=>S2(()=>{g.moveTo(cx,gy);g.quadraticCurveTo(cx+(p[0]-cx)*.3,gy-6,p[0],p[1]+1)},1.2,'#2f7a30','#6bbd4a'));
+  pos.forEach((p,i)=>{for(let k=0;k<5;k++){const a=k*1.2566+i*.55+sw(i,.1)*.1;E(p[0]+Math.sin(a)*3.3,p[1]-Math.cos(a)*3.3,2.3,3.3,a,'#ffffff','#cfc8b4',.7)}E(p[0],p[1],1.6,1.6,0,'#ffd84a',null)})}
+ else if(id==='bamboo'){ /* หน่อไม้ */
+  const tp=sw(1,1.7),tx=cx+tp,ty=gy-22;
+  P('#dcbf84','#8a6a34',()=>{g.moveTo(cx-7,gy);g.quadraticCurveTo(cx-7.5,gy-10,tx-1,ty);g.quadraticCurveTo(cx+7.5,gy-10,cx+7,gy);g.closePath()});
+  P('rgba(150,110,50,.28)',null,()=>{g.moveTo(cx+1.5,gy);g.quadraticCurveTo(cx+2,gy-10,tx,ty+1);g.quadraticCurveTo(cx+7.5,gy-10,cx+7,gy);g.closePath()});
+  g.strokeStyle='#a98048';g.lineWidth=.9;for(let i=0;i<4;i++){const yy=gy-3.5-i*4.6,wd=6.4-i*1.35,f=(gy-yy)/22,ox=tp*f*f;g.beginPath();g.moveTo(cx-wd+ox,yy);g.quadraticCurveTo(cx+ox,yy+3,cx+wd+ox,yy);g.stroke()}
+  P('#6fbf4a','#3f8a2f',()=>{g.moveTo(tx-2.6,ty+5);g.quadraticCurveTo(tx-2,ty+1,tx+1.2,ty-3.5);g.quadraticCurveTo(tx+2.8,ty+1,tx+2.6,ty+5);g.closePath()})}
+ else if(id==='pandan'){ /* ใบเตย: ใบยาวเรียวพัดออก */
+  const sp=[-13,13,-9,9,-5,5,0],H=[14,14,18,18,21,21,24],cl=[['#217a38','#175a28'],['#217a38','#175a28'],['#2a9040','#1c6d31'],['#2a9040','#1c6d31'],['#37ad52','#217a38'],['#37ad52','#217a38'],['#3fba5a','#217a38']];
+  sp.forEach((s,i)=>B(cx+s*.12,gy,cx+s*.9+sw(i*.9,2.5)*(H[i]/24),gy-H[i],4.4,cl[i][0],cl[i][1],'#a6e0a0'))}
+ else if(id==='lemongrass'){ /* ตะไคร้: กาบโคนสีขาวนวล ใบเรียวยาวสีเขียวมะนาว */
+  const sp=[-13,-8,-4,0,4,8,13],H=[17,21,24,26,24,21,17];
+  sp.forEach((s,i)=>B(cx+s*.16,gy-8,cx+s*.85+sw(i*1.1,2.3)*(H[i]/26),gy-H[i],3,'#a9cc4f','#7c9a32','#dcee90'));
+  P('#f1e7ac','#c0ae60',()=>{g.moveTo(cx-5.2,gy);g.quadraticCurveTo(cx-6.4,gy-6,cx-3.2,gy-9.5);g.lineTo(cx+3.2,gy-9.5);g.quadraticCurveTo(cx+6.4,gy-6,cx+5.2,gy);g.closePath()});
+  g.strokeStyle='#d6c675';g.lineWidth=.7;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(cx+i*1.9,gy-.5);g.lineTo(cx+i*1.6,gy-9);g.stroke()}
+  P('#b08c4c','#7d5f2c',()=>g.rect(cx-5.6,gy-5.6,11.2,2.4),.7)}
+ else if(id==='galangal'){ /* ข่า: หัวใต้ดิน + ยอดใบ */
+  const lf=sw(3,1.7);
+  B(cx+1,gy-6,cx+4+lf,gy-22,5.5,'#7cc653','#3f8a2f','#c2eaa6');
+  E(cx-4,gy-4.6,6.4,3.8,.35,'#e9c895','#a77a42');E(cx+4.5,gy-6,6.4,3.8,-.3,'#f2d9ac','#a77a42');E(cx,gy-3,7.2,3.2,0,'#dcb67e','#a77a42');
+  g.strokeStyle='#b58a52';g.lineWidth=.8;[[-6,-4.4],[-2,-4.6],[3,-6],[7,-6.4],[-2.5,-2.6],[3,-2.6]].forEach(d=>{g.beginPath();g.moveTo(cx+d[0]-1.1,gy+d[1]);g.lineTo(cx+d[0]+1.1,gy+d[1]+.3);g.stroke()});
+  B(cx-5.5,gy-6.5,cx-6.8+sw(6,.5)*.4,gy-12.5,3.4,'#f08aa0','#b4506a',null);B(cx+7,gy-7.5,cx+8.4+sw(7,.5)*.4,gy-13,3,'#f08aa0','#b4506a',null)}
+ else if(id==='tamarind'){ /* มะขาม: ฝักคด เป็นข้อๆ */
+  const lf=sw(4,1.3);
+  const pod=(x0,y0,x1,y1,bd,r0)=>{const qx=(x0+x1)/2,qy=(y0+y1)/2-bd,pts=[];for(let k=0;k<=6;k++){const u=k/6;pts.push([(1-u)*(1-u)*x0+2*u*(1-u)*qx+u*u*x1,(1-u)*(1-u)*y0+2*u*(1-u)*qy+u*u*y1,r0*(1-.45*Math.pow(Math.abs(u-.45)*1.8,2))])}
+   g.fillStyle='#7a4f27';pts.forEach(p=>{g.beginPath();g.ellipse(p[0],p[1],p[2]+.9,p[2]*.92+.9,0,0,6.3);g.fill()});
+   g.fillStyle='#c99560';pts.forEach(p=>{g.beginPath();g.ellipse(p[0],p[1],p[2],p[2]*.92,0,0,6.3);g.fill()});
+   g.fillStyle='rgba(255,226,180,.55)';pts.forEach(p=>{g.beginPath();g.ellipse(p[0]-.6,p[1]-1.1,p[2]*.55,p[2]*.3,0,0,6.3);g.fill()});
+   g.strokeStyle='#7a4f27';g.lineWidth=1.1;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0-2.4,y0-1.6);g.stroke()};
+  B(cx+9,gy-11,cx+15+lf,gy-16,3.4,'#6fbf4a','#3f8a2f',null);B(cx+9,gy-11,cx+10.5+lf,gy-19,3.4,'#6fbf4a','#3f8a2f',null);
+  pod(cx-8,gy-11,cx+8,gy-13,-3.5,2.9);pod(cx-9,gy-4,cx+9,gy-6,-4.5,3.3)}
+ else if(id==='banana'){ /* กล้วยน้ำว้า 1 หวี (สามลูกซ้อนกัน มีก้านหวีอยู่ซ้าย) */
+  const lf=sw(5,1.6),tp=sw(1,.9);
+  B(cx-9,gy-17,cx-14+lf,gy-26,5.2,'#5fb04a','#2f7a30','#a6dd88');
+  [[0,0],[-4.6,.6],[-9.2,1.2]].forEach((q,i)=>{const y=gy-5+q[0],x0=cx-9,x1=cx+9.5+tp*.6;
+   S2(()=>{g.moveTo(x0,y-.5+q[1]*.3);g.quadraticCurveTo(cx+1,y+7,x1,y-6.5+i*.6)},4.4,'#a8861f','#f7d54a');
+   g.strokeStyle='rgba(255,246,170,.8)';g.lineWidth=.9;g.beginPath();g.moveTo(x0+3,y+1.6);g.quadraticCurveTo(cx,y+5,x1-4,y-4);g.stroke();
+   E(x1+.4,y-6.8+i*.6,1.4,1.2,0,'#5a3a1a',null)});
+  P('#76883a','#3f5a1f',()=>{g.moveTo(cx-11.6,gy-6);g.lineTo(cx-11,gy-17);g.lineTo(cx-7.6,gy-17);g.lineTo(cx-7.2,gy-6);g.closePath()},.8);
+  E(cx-9.6,gy-17.5,3.2,1.5,0,'#8aa84a','#3f5a1f',.7)}
+ else if(id==='orchid'){ /* กล้วยไม้ป่า */
+  B(cx,gy,cx-9+sw(1,.9)*.5,gy-8,4.6,'#3f9a3f','#2a6f2a','#8fd48a');B(cx,gy,cx+9+sw(1.5,.9)*.5,gy-8,4.6,'#3f9a3f','#2a6f2a','#8fd48a');
+  const fx=cx+sw(2,2.4),fy=gy-17;
+  S2(()=>{g.moveTo(cx,gy-1);g.quadraticCurveTo(cx+(fx-cx)*.2,gy-9,fx,fy+3)},1.5,'#2a6f2a','#5fb04a');
+  [-1.1,0,1.1].forEach((a,i)=>B(fx,fy,fx+Math.sin(a)*8+sw(i+3,.5)*.4,fy-Math.cos(a)*8,5.4,'#b97cf2','#7a44b8','#d9b3ff'));
+  E(fx-4.6,fy+2.4,3.6,2.8,-.5,'#dcbaff','#9b66d6',.8);E(fx+4.6,fy+2.4,3.6,2.8,.5,'#dcbaff','#9b66d6',.8);
+  E(fx,fy+1.6,2.6,3.4,0,'#ffd84a','#c9a020',.8)}
+ else{g.font='17px sans-serif';g.textAlign='center';g.fillText(info(key).ic,cx,gy-6);g.textAlign='left'}
  g.restore()}
 const MATS={flour:['แป้งสาลีโม่สด','🌾',25],bread:['ขนมปังอบสด','🍞',70],cookie:['คุกกี้เนยหอม','🍪',110],cake:['เค้กนุ่ม','🍰',150],wood:['ไม้','🪵',4],sinjin:['สายสิญจน์จากวัดป่า','🧶',0],bodhi:['ใบโพธิ์แห้งจากวัดป่า','🍃',0],honey:['น้ำผึ้งแท้','🍯',85],stone:['หิน','🪨',3],fiber:['เส้นใยพืช','🧵',2],'ore:copper':['แร่ทองแดง','🟠',20],'ore:iron':['แร่เหล็ก','⚪',32],'ore:gold':['แร่ทอง','🟡',62],'ore:coal':['ถ่านหิน','⚫',14],'ore:silver':['แร่เงิน','🩶',48],'ore:ruby':['ทับทิมดิบ','🔴',150],'ore:diamond':['เพชรดิบ','💎',260],
  egg:['ไข่ไก่','🥚',30],duckegg:['ไข่เป็ด','🥚',42],milk:['นมวัว','🥛',50],bmilk:['นมควาย','🥛',90],wool:['ขนแกะ','🧶',75],
