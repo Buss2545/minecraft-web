@@ -38,11 +38,29 @@ const {boot,ok,done}=require('./lib');
  ok(r1[0].ate===1&&r1[1].ate===2&&r1[2].ate===3,'กินตามจำนวนที่ต้องการพอดี (ไก่ 1 แกะ 2 วัว 3)');
  const after=await E("pastGrass().length");
  ok(before-after===6,'หญ้าโตแล้วในทุ่งลดลง 6 กอ ('+before+' → '+after+')');
- ok(await E("Object.keys(S.gr).filter(k=>inRect(PEN,...k.split(',').map(Number))&&S.gr[k]===3).length===6"),'กอที่ถูกกินกลับเป็นหน่อ (ไม่ได้ถูกถอนทิ้ง)');
+ ok(await E("Object.keys(S.gr).filter(k=>inRect(PEN,...k.split(',').map(Number))).length===6"),'กอที่ถูกกินหายไปเลย ช่องโล่ง (แบบสตาร์ดิว ไม่เหลือหน่อ)');
  ok(await E("S.animals.every(a=>a.hl>=85)"),'อิ่มจากทุ่งได้สุขภาพเพิ่ม');
 
- // ---------- 4) กินแล้วงอกใหม่ วันถัดไป ----------
- ok(await E(`(()=>{const k=Object.keys(S.gr).find(k=>S.gr[k]===3&&inRect(PEN,...k.split(',').map(Number)));const rc=Math.random;Math.random=()=>.999;growGrass();Math.random=rc;return S.gr[k]===4})()`),'ข้ามวัน หน่อที่ถูกกินโตเป็นกอเต็มอีกครั้ง');
+ // ---------- 4) ช่องที่ถูกกินโล่ง รอหญ้าข้างเคียงลามกลับมา + ทุ่งโล่งฟื้นเองช้าๆ ----------
+ const reg=JSON.parse(await E(`(()=>{const rc=Math.random;S.rain=false;const eaten=[];for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++){const k=x+','+y;if(!S.gr[k]&&grPlantOk(x,y))eaten.push([x,y])}
+  const e0=eaten.length;
+  /* หาช่องโล่งที่ติดกับกอโตเต็มที่ปลูก (ลามเข้าได้) */
+  let tgt=null,src=null;for(const [x,y] of eaten){for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){const q=(x+dx)+','+(y+dy);if(S.gr[q]===4){tgt=[x,y];src=[x+dx,y+dy];break}}if(tgt)break}
+  let spread=false;if(tgt){const k=tgt[0]+','+tgt[1],sk=src[0]+','+src[1],snap=S.gr;const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+   const di=dirs.findIndex(d=>src[0]+d[0]===tgt[0]&&src[1]+d[1]===tgt[1]);
+   S.gr={[sk]:4}; /* เหลือกอต้นทางกอเดียว ให้ลำดับสุ่มตรงกับที่ตั้งไว้ */
+   let c=0;Math.random=()=>{c++;return c===1?0:c===2?di/4+.01:.999};
+   growGrass();Math.random=rc;spread=S.gr[k]===3;S.gr=snap}
+  return JSON.stringify({e0,hasTgt:!!tgt,spread})})()`));
+ ok(reg.e0>=6&&reg.hasTgt,'ช่องที่ถูกกินโล่งอยู่ ติดกับกอโตเต็ม');
+ ok(reg.spread,'หญ้าข้างเคียงลามกลับเข้าช่องที่ถูกกินได้ (เป็นหน่อใหม่)');
+ // ทุ่งโล่งหมด ก็ฟื้นเองช้าๆ
+ ok(await E(`(()=>{const rc=Math.random;S.rain=false;for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++)delete S.gr[x+','+y]; /* ล้างทุ่ง */
+  const cnt=()=>{let n=0;for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++)if(S.gr[x+','+y])n++;return n};
+  const z=cnt();Math.random=()=>0.3;growGrass();Math.random=rc;const a=cnt();
+  /* ไม่ฟื้นถ้ายังไม่มีโรงนา */
+  const nb=S.barnB;S.barnB=0;for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++)delete S.gr[x+','+y];Math.random=()=>0.3;growGrass();Math.random=rc;const b=cnt();S.barnB=nb;
+  return z===0&&a>=1&&b===0})()`),'ทุ่งโล่งหมดยังมีหน่อใหม่โผล่เองได้ (มีโรงนาแล้วเท่านั้น)');
 
  // ---------- 5) หน่อยังไม่โต สัตว์ไม่กิน • ไม่มีหญ้า = ไม่อิ่มด้วยเวลา ----------
  await E(clearPen);

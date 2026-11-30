@@ -6850,6 +6850,8 @@ function growGrass(){
   if(pl){if(!grPlantOk(nx,ny)||(farmRectAt(nx,ny)&&!farmRectAt(x,y)))continue;G[nx+','+ny]=3;n++}
   else{if(!grWildOk(nx,ny)||grCount(nx,ny,2)>6)continue;G[nx+','+ny]=1;n++;nw++}}
  for(const k of young)G[k]=G[k]+1;
+ /* ทุ่งข้างโรงนา: ต่อให้โล่งหมดก็ฟื้นเองช้าๆ (หน่อใหม่โผล่เป็นครั้งคราว แล้วลามต่อได้) */
+ if(barnBuilt()&&Math.random()<.4*mul){for(let i=0;i<10;i++){const x=PEN.x1+Math.floor(Math.random()*(PEN.x2-PEN.x1+1)),y=PEN.y1+Math.floor(Math.random()*(PEN.y2-PEN.y1+1));if(grPlantOk(x,y)){G[x+','+y]=3;n++;break}}}
  /* หน่อป่าใหม่โผล่ห่างๆ ตามแมพ (วันละไม่กี่จุด) */
  let want=Math.floor(2*mul+Math.random());
  for(let i=0;i<40&&want>0&&nw<GR_WILD&&n<GR_CAP;i++){
@@ -8222,7 +8224,7 @@ function mkAnimal(t,kid,sx){const B=barnBox(),A=ANIMALS[t],x=B.x1+Math.random()*
 function stepAnimal(a,dt,B){const dx=a.tx-a.x,dy=a.ty-a.y,dd=Math.hypot(dx,dy);
  if(dd<2){a.mv=false;a.wait-=dt;if(a.wait<=0){if(Math.random()<.4){a.gz=1.2+Math.random()*1.8;a.wait=a.gz+.4}else{a.tx=B.x1+Math.random()*(B.x2-B.x1);a.ty=B.y1+Math.random()*(B.y2-B.y1);a.wait=.4+Math.random()*3}}}
  else{const st=Math.min((ASP[a.t]||18)*(a.tr?1.4:1)*dt,dd);a.mv=true;if(Math.abs(dx)>.5)a.fl=dx<0?-1:1;a.x+=dx/dd*st;a.y+=dy/dd*st;a.ph+=st*.28}}
-/* 🌿 หญ้าเป็นอาหารสัตว์ฟาร์ม (ไก่ เป็ด แกะ วัว ควาย — หมา/แมวไม่กิน): สัตว์ที่หิวเดินไปกินหญ้า "ที่โตแล้ว" ในทุ่งข้างโรงนา (PEN) • กินแล้วหญ้ากลับเป็นหน่อ งอกโตใหม่วันถัดไป
+/* 🌿 หญ้าเป็นอาหารสัตว์ฟาร์ม (ไก่ เป็ด แกะ วัว ควาย — หมา/แมวไม่กิน) แบบสตาร์ดิว: สัตว์ที่หิวเดินไปกินหญ้า "ที่โตแล้ว" ในทุ่งข้างโรงนา (PEN) • กินแล้วช่องนั้นโล่งหายไปเลย รอหญ้าข้างเคียงลามกลับมาเอง (+หน่อใหม่โผล่เองช้าๆ)
    ป้อนเองได้ด้วย หญ้าอาหารสัตว์ หรือ กอหญ้า (ใช้หญ้าอาหารสัตว์ก่อน) • ทุ่งว่างไม่มีหญ้า = ปล่อยไปก็ไม่อิ่ม ต้องปลูกหญ้าในทุ่งหรือป้อนเอง */
 const feedHave=()=>(S.inv.feed|0)+(S.inv['place:grass']|0);
 function takeFeed(n){n=n||1;if(feedHave()<n)return false;const f=Math.min(S.inv.feed|0,n);if(f>0)addInv('feed',-f);if(n-f>0)addInv('place:grass',-(n-f));return true}
@@ -8239,7 +8241,7 @@ function pickGrass(a){
  a.gk=best[0];a.tx=clamp(best[1],PAST.x1,PAST.x2);a.ty=clamp(best[2],PAST.y1,PAST.y2);a.wait=0;a.gz=0;return true}
 function eatGrass(a,k){
  const v=S.gr&&S.gr[k];if(v!==2&&v!==4)return;
- S.gr[k]=v-1;a.ate=(a.ate||0)+1;a.ix=1; /* โตเต็ม → กลับเป็นหน่อ (พรุ่งนี้โตใหม่) */
+ delete S.gr[k];a.ate=(a.ate||0)+1;a.ix=1; /* กินแล้วช่องนั้นโล่ง (แบบสตาร์ดิว) รอหญ้าข้างเคียงลามกลับมาเอง */
  if(a.hungry&&!a.sick&&a.ate>=grazeNeed(a)){a.hungry=false;a.fed=true;a.gzFed=1;a.bd=clamp100(a.bd+2);a.hl=clamp100(a.hl+2)}}
 function grazeAI(a,dt){
  if(a.sick){a.gk=null;return}
@@ -16611,7 +16613,7 @@ function barnMenu(){
  const A=S.animals,inB=A.filter(a=>!a.out),hungry=inB.filter(a=>a.hungry).length,ready=inB.filter(a=>a.p).length,outN=A.length-inB.length,sick=A.filter(a=>a.sick).length;
  const c=h('div',{class:'card'});
  c.append(h('h3',{},'🏠 โรงนา'));
- const sub=h('div',{class:'sub'},'สัตว์ '+A.length+'/'+barnCap()+' • ที่ทุ่ง '+outN+' • หิว '+hungry+' • ผลผลิต '+ready+(sick?' • ป่วย '+sick:'')+' • หญ้า '+(S.inv.feed||0)+' • กอหญ้า '+(S.inv['place:grass']||0)+'\n🌿 หญ้าที่โตแล้วในทุ่ง '+pastGrass().length+' กอ (สัตว์ที่หิวเดินไปกินเอง กินแล้วงอกใหม่วันถัดไป)\nแตะตัวสัตว์เพื่อ ให้อาหาร/ลูบหัว/ทำความสะอาด/ปล่อยไปกินหญ้า');sub.style.whiteSpace='pre-line';c.append(sub);
+ const sub=h('div',{class:'sub'},'สัตว์ '+A.length+'/'+barnCap()+' • ที่ทุ่ง '+outN+' • หิว '+hungry+' • ผลผลิต '+ready+(sick?' • ป่วย '+sick:'')+' • หญ้า '+(S.inv.feed||0)+' • กอหญ้า '+(S.inv['place:grass']||0)+'\n🌿 หญ้าที่โตแล้วในทุ่ง '+pastGrass().length+' กอ (สัตว์ที่หิวเดินไปกินเอง กินแล้วช่องนั้นโล่ง รอหญ้าลามกลับมา)\nแตะตัวสัตว์เพื่อ ให้อาหาร/ลูบหัว/ทำความสะอาด/ปล่อยไปกินหญ้า');sub.style.whiteSpace='pre-line';c.append(sub);
  const add=(t,fn,dis,alt)=>{const b=h('button',{class:'b'+(alt?' alt':'')},t);b.disabled=!!dis;b.onclick=fn;c.append(b)};
  add('🌾 ให้อาหารสัตว์ในโรงนาทุกตัว',()=>{feedAllBarn();barnMenu()},!hungry);
  add('🧺 เก็บผลผลิตทั้งหมด (ในโรงนา)',()=>{collectAll();barnMenu()},!ready);
