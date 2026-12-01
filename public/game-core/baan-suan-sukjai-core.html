@@ -180,6 +180,12 @@ html.spl #mpTop{transform:scale(.8);transform-origin:top left;top:60px}
 .slot.lift{opacity:.3}
 .slot.dov{outline:3px dashed #ffe48a;outline-offset:-3px;z-index:2;background:#b4b4b4}
 .slot.hold{outline:3px solid #5ec8ff;outline-offset:-3px;z-index:2}
+#tools{touch-action:none;-webkit-user-select:none;user-select:none}
+#tools button.lift{opacity:.35}
+#tools button.dov{outline:3px dashed #fff;outline-offset:-3px;z-index:2}
+.hbGhost{position:fixed;z-index:99999;pointer-events:none;width:52px;height:52px;box-sizing:border-box;border:2px solid #8a5222;border-radius:6px;background:linear-gradient(#f6d9a4,#ecc283);display:flex;align-items:center;justify-content:center;font-size:22px;color:#4a2a10;box-shadow:0 8px 16px #000a;transform:translate(-50%,-62%) scale(1.15)}
+.hbGhost b{font-size:22px;font-weight:400;display:flex;align-items:center;justify-content:center;max-width:90%;max-height:90%}.hbGhost b canvas{max-width:100%;max-height:100%;display:block}
+.hbGhost .hc{position:absolute;right:2px;bottom:0;font:800 11px 'Mali',sans-serif;color:#fff;text-shadow:1px 1px 0 #4a2a10,-1px 1px 0 #4a2a10,1px -1px 0 #4a2a10,-1px -1px 0 #4a2a10}
 .mcg.mv .slot{outline:1px dashed #ffffff55;outline-offset:-3px}
 .mcg.mv .slot:not(.emp){cursor:pointer}
 .slot.bagGhost{position:fixed;z-index:99999;pointer-events:none;margin:0;opacity:.96;box-shadow:0 8px 16px #000a;transform:translate(-50%,-58%) scale(1.14);cursor:grabbing}
@@ -17522,7 +17528,7 @@ function relProfile(n,hr){
    ช่องว่าง = ย้ายไปวาง • ช่องที่มีของ = สลับที่กัน • ตำแหน่งเก็บใน S.bagLay (ของใหม่ลงช่องว่างช่องแรก ของที่หายไปเหลือช่องว่างไว้) */
 let _bagNoClk=0;
 const bagMvOn=()=>M.dataset.bmv==='1',BAG_CATS=['วัตถุดิบ','ของใช้','อื่นๆ'];
-function bagToks(){const o=[];TOOLS.forEach(t=>{if(t.id!=='seed'&&t.id!=='hand')o.push('t:'+t.id)});if(MP.jbShow())o.push('r');Object.keys(S.inv).filter(k=>S.inv[k]>0).sort().forEach(k=>o.push('i:'+k));((strGet().pb)||[]).forEach(()=>o.push('p'));return o}
+function bagToks(){const o=[];TOOLS.forEach(t=>o.push('t:'+t.id));if(MP.jbShow())o.push('r');Object.keys(S.inv).filter(k=>S.inv[k]>0).sort().forEach(k=>o.push('i:'+k));((strGet().pb)||[]).forEach(()=>o.push('p'));return o}
 function bagTokCat(t){return t[0]==='t'?'เครื่องมือ':t==='r'?'ของใช้':t==='p'?'อะไหล่คอม':(info(t.slice(2)).cat||'อื่นๆ')}
 function bagLayout(reset){
  let want=bagToks();const cnt={};want.forEach(t=>cnt[t]=(cnt[t]||0)+1);
@@ -17530,14 +17536,16 @@ function bagLayout(reset){
   want=want.map((t,i)=>({t,i,r:rk(t)})).sort((a,b)=>a.r-b.r||(a.r>=2&&a.r<9?(a.t<b.t?-1:a.t>b.t?1:0):a.i-b.i)).map(o=>o.t)}
  const seen={};let lay=(Array.isArray(S.bagLay)&&!reset?S.bagLay:[]).map(t=>{if(typeof t!=='string'||!cnt[t])return null;seen[t]=(seen[t]||0)+1;return seen[t]>cnt[t]?null:t});
  const have={};lay.forEach(t=>{if(t)have[t]=(have[t]||0)+1});
- for(const t of want){if(have[t]>0){have[t]--;continue}const k=lay.indexOf(null);if(k<0)lay.push(t);else lay[k]=t}
+ let lt=-1;lay.forEach((x,i)=>{if(x&&x[0]==='t')lt=i}); /* ช่องเครื่องมือใหม่ (เซฟเก่าที่ยังไม่มีช่องเมล็ด/มือ) ลงถัดจากเครื่องมือตัวท้ายสุด ลำดับแถบเดิมไม่เพี้ยน */
+ for(const t of want){if(have[t]>0){have[t]--;continue}let k=t[0]==='t'&&lt>=0?lay.indexOf(null,lt+1):-1;if(k<0)k=lay.indexOf(null);if(k<0){lay.push(t);k=lay.length-1}else lay[k]=t;if(t[0]==='t')lt=Math.max(lt,k)}
  let last=-1;lay.forEach((t,i)=>{if(t!=null)last=i});
- const base=TOOLS.filter(t=>t.id!=='seed'&&t.id!=='hand').length+(MP.jbShow()?1:0)+bagCap(),N=Math.ceil(Math.max(base,last+1)/6)*6;
+ const base=TOOLS.length+(MP.jbShow()?1:0)+bagCap(),N=Math.ceil(Math.max(base,last+1)/6)*6;
  lay.length=N;for(let i=0;i<N;i++)if(lay[i]===undefined)lay[i]=null;
  return S.bagLay=lay}
 function bagGrid(){
- const lay=bagLayout(),mv=bagMvOn(),inf=h('div',{class:'mcInfo'},mv?'✋ โหมดย้ายของ: แตะของที่จะย้าย แล้วแตะช่องปลายทาง (ช่องว่าง = ย้าย • ช่องที่มีของ = สลับ)':'แตะช่องเพื่อดูรายละเอียด / ใช้ของ • ลากของไปวางช่องไหนก็ได้ (มือถือ: กดค้างแล้วลาก)'),grid=h('div',{class:'mcg bg'+(mv?' mv':'')});
+ const lay=bagLayout(),mv=bagMvOn(),inf=h('div',{class:'mcInfo'},mv?'✋ โหมดย้ายของ: แตะของที่จะย้าย แล้วแตะช่องปลายทาง (ช่องว่าง = ย้าย • ช่องที่มีของ = สลับ)':'แตะช่องเพื่อดูรายละเอียด / ใช้ของ • ลากของไปวางช่องไหนก็ได้ (มือถือ: กดค้างแล้วลาก) • เลขบนเครื่องมือ = ลำดับในแถบเครื่องมือล่างจอ (ตามลำดับช่องในกระเป๋า)'),grid=h('div',{class:'mcg bg'+(mv?' mv':'')});
  const pbs=()=>strGet().pb||[],rank=i=>{let r=0;for(let j=0;j<i;j++)if(lay[j]==='p')r++;return r};
+ const hbTag=ti=>(hbOrd().indexOf(ti)+1)+(TOOLS[ti].id==='can'?' 💧'+S.water:'');
  let hold=null;const idle=inf.textContent;
  const hole=()=>{const e=mcSlot(null,0,{emp:1,nodis:1,cls:'bh'});e.tabIndex=mv?0:-1;return e}; /* ช่องว่าง: ข้ามตอนกด Tab/ลูกศรคีย์บอร์ด (ไม่ต้องไล่ผ่านช่องว่างเป็นสิบ) แต่จอยเกมเดินถึงได้ และเข้าโหมดย้ายแล้วคีย์บอร์ดก็เลือกวางได้ */
  const holdOff=()=>{grid.querySelectorAll('.hold').forEach(e=>e.classList.remove('hold'));hold=null;inf.textContent=idle};
@@ -17548,7 +17556,7 @@ function bagGrid(){
   const pa=pm.get(a),pbb=pm.get(b);pm.delete(a);pm.delete(b);if(pa)pm.set(b,pa);if(pbb)pm.set(a,pbb);
   if(ta==='p'||tb==='p'){const np=lay.map((t,i)=>t==='p'?pm.get(i):null).filter(Boolean);if(np.length===pb.length)pb.splice(0,pb.length,...np)} /* อะไหล่เรียงตามช่องใหม่ */
   const ph=document.createComment('');grid.replaceChild(ph,na);grid.replaceChild(na,nb);grid.replaceChild(nb,ph);na.dataset.i=b;nb.dataset.i=a;
-  S.bagLay=lay;sfx('tap');save();return true};
+  S.bagLay=lay;sfx('tap');save();grid.querySelectorAll('.slot[data-hb]').forEach(e=>{let tg=e.querySelector('.tg');if(!tg){tg=h('i',{class:'tg'});e.append(tg)}tg.textContent=hbTag(+e.dataset.hb)});try{updTools()}catch(er){}return true};
  const tap=sl=>{const i=+sl.dataset.i;
   if(!hold){if(lay[i]==null)return;hold=sl;sl.classList.add('hold');sfx('tap');inf.textContent='✋ ถืออยู่: '+(sl.title||'ของ')+' — แตะช่องปลายทาง (แตะช่องเดิมเพื่อยกเลิก)';return}
   if(hold===sl)return holdOff();
@@ -17556,8 +17564,14 @@ function bagGrid(){
  const click=(sl,fn)=>{sl.onclick=()=>{if(performance.now()<_bagNoClk)return;if(bagMvOn())return tap(sl);fn&&fn()}};
  lay.forEach((t,i)=>{let sl;const cat=t==null?'':bagTokCat(t);
   if(t==null){sl=hole();click(sl)}
-  else if(t[0]==='t'){const tl=TOOLS.find(x=>x.id===t.slice(2));if(!tl){sl=hole()}else{const tp=tl.n+' • '+TIER[tTier(tl.id)]+(tl.id==='can'?' 💧'+S.water:'');
-   sl=mcSlot(toolArt(tl.id,34),0,{tip:tp,info:inf,tag:tl.id==='can'?'💧'+S.water:'',on:TOOLS[S.hotbar]&&TOOLS[S.hotbar].id===tl.id});click(sl,()=>{S.hotbar=TOOLS.findIndex(x=>x.id===tl.id);closeM();updTools()})}}
+  else if(t[0]==='t'){const ti=TOOLS.findIndex(x=>x.id===t.slice(2)),tl=TOOLS[ti];if(!tl){sl=hole()}else{
+   let ic,lb=tl.n,ct=0;
+   if(tl.id==='seed'){if(S.placeSel){ic=PLACE_N[S.placeSel][1];lb=PLACE_N[S.placeSel][0]}else{const c=CROPS[S.seedSel];ic=seedIc(S.seedSel);lb=c.n;ct=S.inv['seed:'+S.seedSel]||0}}
+   else if(tl.id==='hand'&&S.hideSickle){ic='🤚';lb='มือเปล่า'}
+   else ic=TOOL_ART.has(tl.id)?toolArt(tl.id,34):tl.ic;
+   if(tl.id==='hand'&&!S.hideSickle&&TOOL_ART.has('hand'))ic=toolArt('hand',34);
+   const tp=lb+(typeof tTier==='function'&&['hoe','can','axe','pick','rod','sword'].includes(tl.id)&&TIER[tTier(tl.id)]?' • '+TIER[tTier(tl.id)]:'')+(tl.id==='can'?' 💧'+S.water:'');
+   sl=mcSlot(ic,ct,{tip:tp,info:inf,tag:hbTag(ti),on:S.hotbar===ti});sl.dataset.hb=ti;click(sl,()=>{S.hotbar=ti;closeM();updTools()})}}
   else if(t==='r'){sl=mcSlot('📻',0,{tip:'วิทยุห้อง (หัวห้อง)',info:inf});click(sl,()=>MP.jbMenu())}
   else if(t==='p'){const p=pbs()[rank(i)],P=p&&STR_PARTS[p.k];if(!P){sl=hole()}else{sl=mcSlot(P.ic,0,{tip:P.L[p.lv][0]+' • '+(p.bk?'💥 พัง':hwPct(p)+'%'),info:inf,tag:p.bk?'💥':hwPct(p)+'%'});click(sl,()=>hwPartCard(rank(+sl.dataset.i)))}}
   else{const k=t.slice(2),it=info(k);sl=mcSlot(slIc(k),S.inv[k],{tip:it.n+' ×'+S.inv[k]+(it.sell?' • ขาย ฿'+it.sell:''),info:inf});click(sl,()=>itemDetail(k))}
@@ -17567,27 +17581,36 @@ function bagGrid(){
  return{grid,inf}}
 /* ลากด้วยเมาส์: ขยับเกิน 5px • ลากด้วยนิ้ว: กดค้าง ~0.25 วิ (ถ้าลากก่อนนั้น = เลื่อนหน้าจอตามปกติ) */
 function bagDrag(grid,lay,move){
+ slotDrag(grid,{pick:e=>{const el=e.target.closest&&e.target.closest('.slot');if(!el||el.parentElement!==grid||el.classList.contains('emp'))return null;return{el,src:el}},
+  cells:()=>[...grid.children],same:(c,src)=>c===src,lift:src=>src,drop:(src,t)=>move(+src.dataset.i,+t.dataset.i)});
+ grid.addEventListener('touchmove',e=>{if(grid.__drag&&e.cancelable)e.preventDefault()},{passive:false});
+ grid.addEventListener('contextmenu',e=>e.preventDefault())}
+/* ตัวลากกลาง (ใช้ทั้งตารางกระเป๋าและแถบเครื่องมือล่างจอ)
+   เมาส์: ขยับเกิน 5px • นิ้ว: กดค้าง ~0.25 วิ (ขยับก่อนนั้น = เลื่อนหน้าจอ/ยกเลิก)
+   cf: pick(e)→{el,src}|null • cells()→ช่องปลายทางทั้งหมด • same(cell,src) • drop(src,cell) • lift(src)→โหนดที่ทำจาง • cur(src)→โหนดต้นแบบภาพลอย • mk(โหนด)→ภาพลอยแบบกำหนดเอง • noScroll */
+function slotDrag(root,cf){
  let st=null,over=null,raf=0;
- const hit=(x,y)=>{for(const el of grid.children){const r=el.getBoundingClientRect();if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)return el}return null};
- const scroller=()=>{let e=grid.parentElement;while(e&&e!==document.body){if(/(auto|scroll)/.test(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+2)return e;e=e.parentElement}return null};
- const setOver=el=>{if(over===el)return;if(over)over.classList.remove('dov');over=el;if(el&&el!==st.el)el.classList.add('dov')};
+ const hit=(x,y)=>{for(const el of cf.cells()){const r=el.getBoundingClientRect();if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)return el}return null};
+ const scroller=()=>{if(cf.noScroll)return null;let e=root.parentElement;while(e&&e!==document.body){if(/(auto|scroll)/.test(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+2)return e;e=e.parentElement}return null};
+ const setOver=el=>{if(over===el)return;if(over)over.classList.remove('dov');over=el;if(el&&!cf.same(el,st.src))el.classList.add('dov')};
  const place=(x,y)=>{if(st&&st.g){st.g.style.left=x+'px';st.g.style.top=y+'px'}};
  const spin=()=>{if(!st||!st.drag)return;const sc=st.sc;if(sc){const r=sc.getBoundingClientRect(),y=st.y,top=Math.max(r.top,0),bot=Math.min(r.bottom,innerHeight);if(y<top+36)sc.scrollTop-=Math.ceil((top+36-y)/5);else if(y>bot-36)sc.scrollTop+=Math.ceil((y-(bot-36))/5);setOver(hit(st.x,st.y))}raf=requestAnimationFrame(spin)};
- const end=(ok,x,y)=>{if(!st)return;const s=st;st=null;clearTimeout(s.tm);cancelAnimationFrame(raf);removeEventListener('pointermove',mvH,true);removeEventListener('pointerup',upH,true);removeEventListener('pointercancel',cnH,true);
-  if(s.drag){_bagNoClk=performance.now()+90;/* กัน click ที่ตามหลังการปล่อยเมาส์ทันที (ไม่ให้เปิดรายละเอียด/ใช้ของ) */s.el.classList.remove('lift');if(over)over.classList.remove('dov');over=null;if(s.g)s.g.remove();
-   if(ok){const t=hit(x,y);if(t&&t!==s.el)move(+s.el.dataset.i,+t.dataset.i)}}};
- const begin=()=>{if(!st||st.drag)return;st.drag=1;const el=st.el,g=el.cloneNode(true);const a=el.querySelectorAll('canvas'),b=g.querySelectorAll('canvas');a.forEach((c,k)=>{try{b[k].getContext('2d').drawImage(c,0,0)}catch(e){}});
-  g.classList.remove('dm','lift','dov','hold','on');g.classList.add('bagGhost');g.removeAttribute('title');{const cs=getComputedStyle(el);g.style.boxSizing='border-box';g.style.width=el.offsetWidth+'px';g.style.height=el.offsetHeight+'px';g.style.padding=cs.padding;g.style.aspectRatio='auto'}document.body.append(g);st.g=g;el.classList.add('lift');st.sc=scroller();place(st.x,st.y);sfx('tap');raf=requestAnimationFrame(spin)};
+ const end=(ok,x,y)=>{if(!st)return;const s=st;st=null;root.__drag=0;clearTimeout(s.tm);cancelAnimationFrame(raf);removeEventListener('pointermove',mvH,true);removeEventListener('pointerup',upH,true);removeEventListener('pointercancel',cnH,true);
+  if(s.drag){_bagNoClk=performance.now()+90;/* กัน click ที่ตามหลังการปล่อยเมาส์ทันที (ไม่ให้เปิดรายละเอียด/ใช้ของ) */
+   if(s.le)s.le.classList.remove('lift');if(over)over.classList.remove('dov');over=null;if(s.g)s.g.remove();
+   if(ok){const t=hit(x,y);if(t&&!cf.same(t,s.src))cf.drop(s.src,t)}}};
+ const begin=()=>{if(!st||st.drag)return;st.drag=1;root.__drag=1;const el=(cf.cur&&cf.cur(st.src))||st.el,g=cf.mk?cf.mk(el):el.cloneNode(true);
+  const a=el.querySelectorAll('canvas'),b=g.querySelectorAll('canvas');a.forEach((c,k)=>{try{b[k].getContext('2d').drawImage(c,0,0)}catch(e){}});
+  if(!cf.mk){g.classList.remove('dm','lift','dov','hold','on');g.classList.add('bagGhost');g.removeAttribute('title');const cs=getComputedStyle(el);g.style.boxSizing='border-box';g.style.width=el.offsetWidth+'px';g.style.height=el.offsetHeight+'px';g.style.padding=cs.padding;g.style.aspectRatio='auto'}
+  document.body.append(g);st.g=g;st.le=cf.lift?cf.lift(st.src):null;if(st.le)st.le.classList.add('lift');st.sc=scroller();place(st.x,st.y);sfx('tap');raf=requestAnimationFrame(spin)};
  const mvH=e=>{if(!st||e.pointerId!==st.id)return;st.x=e.clientX;st.y=e.clientY;const d=Math.hypot(e.clientX-st.sx,e.clientY-st.sy);
   if(!st.drag){if(st.touch){if(d>9)end(false)}else if(d>5)begin();else return}
   if(st&&st.drag){place(e.clientX,e.clientY);setOver(hit(e.clientX,e.clientY));if(e.cancelable)e.preventDefault()}};
  const upH=e=>{if(st&&e.pointerId===st.id)end(true,e.clientX,e.clientY)},cnH=e=>{if(st&&e.pointerId===st.id)end(false)};
- grid.addEventListener('pointerdown',e=>{if(st||(e.pointerType==='mouse'&&e.button!==0))return;const el=e.target.closest&&e.target.closest('.slot');if(!el||el.parentElement!==grid||el.classList.contains('emp'))return;
-  st={el,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'||e.pointerType==='pen'&&false,drag:0,g:null,sc:null,tm:0};
+ root.addEventListener('pointerdown',e=>{if(st||(e.pointerType==='mouse'&&e.button!==0))return;const p=cf.pick(e);if(!p)return;
+  st={el:p.el,src:p.src,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',drag:0,g:null,sc:null,le:null,tm:0};
   if(st.touch)st.tm=setTimeout(begin,250);
-  addEventListener('pointermove',mvH,true);addEventListener('pointerup',upH,true);addEventListener('pointercancel',cnH,true)});
- grid.addEventListener('touchmove',e=>{if(st&&st.drag&&e.cancelable)e.preventDefault()},{passive:false});
- grid.addEventListener('contextmenu',e=>e.preventDefault())}
+  addEventListener('pointermove',mvH,true);addEventListener('pointerup',upH,true);addEventListener('pointercancel',cnH,true)})}
 function menu(tab){
  tab=tab||'bag';
  const tabs=[['bag','🎒','กระเป๋า'],['status','🧑','สถานะ'],['skill','⚡','สกิล'],['craft','🛠️','คราฟต์'],['quest','📜','ภารกิจ'],['map','🗺️','แผนที่'],['rel','💗','เพื่อน'],['outfit','👘','ชุด'],['cook','🍳','ทำอาหาร'],['mus','🏛️','พิพิธภัณฑ์'],['coop','🏪','สหกรณ์'],['dex','🏆','ความสำเร็จ'],['settings','⚙️','ตั้งค่า']];
@@ -18048,16 +18071,30 @@ function loadOpt(){let o={};try{o=JSON.parse(localStorage.getItem(SAVE+'_opt')||
  }
 
 /* ---------- hotbar & HUD ---------- */
+/* 🧰 แถบเครื่องมือล่างจอเรียงตามลำดับของ "ช่องเครื่องมือในกระเป๋า" (S.bagLay) — ย้ายในกระเป๋า แถบล่างจอก็ตามทันที • ค่าเริ่มต้น = ลำดับเดิม */
+function hbOrd(){const ids=TOOLS.map(t=>'t:'+t.id),ord=[],seen=new Set(),lay=S&&Array.isArray(S.bagLay)?S.bagLay:[];
+ for(const t of lay){const i=typeof t==='string'?ids.indexOf(t):-1;if(i>=0&&!seen.has(i)){seen.add(i);ord.push(i)}}
+ TOOLS.forEach((_,i)=>{if(!seen.has(i))ord.push(i)});return ord}
+function hbStep(d){const o=hbOrd(),p=Math.max(0,o.indexOf(S.hotbar));pickTool(o[(p+d+o.length)%o.length])}
+function hbSwap(pa,pb){if(!S||pa===pb)return false;const o=hbOrd(),ia=o[pa],ib=o[pb];if(ia==null||ib==null)return false;
+ const lay=bagLayout(),ta='t:'+TOOLS[ia].id,tb='t:'+TOOLS[ib].id,la=lay.indexOf(ta),lb=lay.indexOf(tb);if(la<0||lb<0)return false;
+ lay[la]=tb;lay[lb]=ta;S.bagLay=lay;save();updTools();sfx('tap');return true}
 function updTools(){
  const el=$('#tools');if(!S){el.replaceChildren();return}
- let selName='';
- const bs=TOOLS.map((t,i)=>{
+ if(!el.__dd){el.__dd=1;slotDrag(el,{ /* ลากสลับตำแหน่งบนแถบเครื่องมือโดยตรง (เมาส์ลาก / นิ้วกดค้างแล้วลาก) — แตะเฉยๆ ยังเลือกเครื่องมือเหมือนเดิม */
+  pick:e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!b.dataset.k)return null;return{el:b,src:{pos:+b.dataset.k-1}}},
+  cells:()=>[...el.querySelectorAll('button')],same:(c,src)=>+c.dataset.k-1===src.pos,
+  cur:src=>el.querySelector('button[data-k="'+(src.pos+1)+'"]'),lift:src=>el.querySelector('button[data-k="'+(src.pos+1)+'"]'),
+  mk:b=>{const g=h('div',{class:'hbGhost'});b.childNodes.forEach(n=>g.append(n.cloneNode(true)));return g},noScroll:1,
+  drop:(src,t)=>hbSwap(src.pos,+t.dataset.k-1)})}
+ let selName='';const ord=hbOrd();
+ const bs=ord.map((i,p)=>{const t=TOOLS[i];
   let ic=t.ic,lb=t.n,ct='';
   if(t.id==='seed'){if(S.placeSel){ic=PLACE_N[S.placeSel][1];lb=PLACE_N[S.placeSel][0]}else{const c=CROPS[S.seedSel];ic=seedIc(S.seedSel);lb=c.n;ct=String(S.inv['seed:'+S.seedSel]||0)}}
   if(t.id==='can'){ct=String(S.water);lb=t.n+' 💧'+S.water}
   if(t.id==='hand'&&S.hideSickle){ic='🤚';lb='มือเปล่า'}
   if(S.hotbar===i)selName=lb+((['hoe','can','axe','pick','rod','sword'].includes(t.id)&&typeof tTier==='function'&&TIER[tTier(t.id)])?' • '+TIER[tTier(t.id)]:'');
-  const b=h('button',{class:S.hotbar===i?'sel':'','data-k':i+1,title:lb},h('b',{},(TOOL_ART.has(t.id)&&!(t.id==='hand'&&S.hideSickle))?toolArt(t.id,30):ic),ct?h('i',{class:'hc'},ct):null);b.addEventListener('pointerdown',e=>{e.preventDefault();pickTool(i)});return b});
+  const b=h('button',{class:S.hotbar===i?'sel':'','data-k':p+1,title:lb},h('b',{},(TOOL_ART.has(t.id)&&!(t.id==='hand'&&S.hideSickle))?toolArt(t.id,30):ic),ct?h('i',{class:'hc'},ct):null);b.addEventListener('pointerdown',e=>{e.preventDefault();pickTool(i)});return b});
  el.replaceChildren(...bs,h('i',{class:'tn'},selName));
 }
 function pickTool(i){if(!S||paused)return;if(TOOLS[i].id==='hand'&&S.hotbar===i){S.hideSickle=!S.hideSickle;updTools();sfx('tap');return toast(S.hideSickle?'🤚 ซ่อนเคียวแล้ว (มือเปล่า) แตะซ้ำเพื่อถือเคียวอีกครั้ง':'✋ ถือเคียวแล้ว แตะซ้ำเพื่อซ่อนเคียว',2400)}if(TOOLS[i].id==='seed'&&S.hotbar===i){if(S.placeSel)S.placeSel=null;else cycleSeed()}S.hotbar=i;updTools();sfx('tap')}
@@ -18269,7 +18306,7 @@ function gpPoll(dt){
    if(pr(gbi('act')))pressA(false);if(rl(gbi('act')))releaseA();
    if(pr(gbi('jump')))doJump();
    if(pr(gbi('bag'))||pr(gbi('bag2')))menu('bag');if(pr(gbi('map')))menu('map');if(pr(gbi('quest')))menu('quest');if(pr(gbi('stat')))menu('status');if(pr(gbi('phone'))&&have('phone'))phoneApp();
-   if(pr(gbi('tprev'))&&TOOLS.length)pickTool((S.hotbar+TOOLS.length-1)%TOOLS.length);if(pr(gbi('tnext'))&&TOOLS.length)pickTool((S.hotbar+1)%TOOLS.length);
+   if(pr(gbi('tprev'))&&TOOLS.length)hbStep(-1);if(pr(gbi('tnext'))&&TOOLS.length)hbStep(1);
    if(pr(gbi('sk1'))||pr(gbi('sk2'))){const s=skSlots()[pr(gbi('sk2'))?1:0];if(s)sklUse(s)}
    if(pr(gbi('sp')))pressSp();
    GP.zt=Math.max(0,GP.zt-dt);if(GP.zt===0&&Math.abs(ry)>.6){camZoomStep(ry>0?10:-10);GP.zt=.35}
@@ -18374,8 +18411,8 @@ addEventListener('keydown',e=>{
   if((e.code==='Space'||e.code==='Enter'||e.code==='KeyE')&&inM&&(a.tagName==='BUTTON'||a.getAttribute('role')==='button')){e.preventDefault();if(!e.repeat)a.click();return}
  }
  if(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'){e.preventDefault();if(bottom&&M.firstChild)M.firstChild.click();else if(!on){if(e.code==='Space'&&!(DN.on||(MP.carrying&&MP.carrying()))){if(!e.repeat)doJump()}else pressA(e.repeat)}}
- if(!paused&&(e.code.startsWith('Digit')||e.code.startsWith('Numpad'))){const n=+e.code.replace(/\D/g,'')-1;if(n>=0&&n<TOOLS.length)pickTool(n)}
- if(e.code==='Tab'&&!paused){e.preventDefault();const n=TOOLS.length;pickTool((S.hotbar+(e.shiftKey?n-1:1))%n)}
+ if(!paused&&(e.code.startsWith('Digit')||e.code.startsWith('Numpad'))){const n=+e.code.replace(/\D/g,'')-1;if(n>=0&&n<TOOLS.length)pickTool(hbOrd()[n])}
+ if(e.code==='Tab'&&!paused){e.preventDefault();hbStep(e.shiftKey?-1:1)}
  if(e.code==='Escape'){if(CS.on||document.pointerLockElement)return;if(on)closeM();else menu('bag')}
  /* ปุ่มลัดเมนู = กดซ้ำเพื่อปิด (toggle): I กระเป๋า • M แผนที่ • Q ภารกิจ • P โทรศัพท์ • กดปุ่มของเมนูอื่นตอนเมนูเปิดอยู่จะสลับไปหน้านั้นทันที */
  {const mt=on&&M.dataset.mt&&M.querySelector('.sheet .stabs')?M.dataset.mt:'',ph=on&&!!M.querySelector('.phbody');
@@ -18414,7 +18451,7 @@ appEl.addEventListener('wheel',e=>{
  const t=performance.now();if(t-wheelT>300)wheelAcc=0;wheelT=t;
  wheelAcc+=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?100:1);
  if(Math.abs(wheelAcc)<50||t-wheelS<90)return;
- const dir=wheelAcc>0?1:-1;wheelAcc=0;wheelS=t;const n=TOOLS.length;pickTool((S.hotbar+dir+n)%n)},{passive:false});
+ const dir=wheelAcc>0?1:-1;wheelAcc=0;wheelS=t;hbStep(dir)},{passive:false});
 /* คลิกขวา (เมาส์เท่านั้น): หันหน้าไปทางเมาส์แล้วทำ เหมือนกด E • ช่องพิมพ์ยังใช้เมนูคลิกขวาปกติ (copy/paste) */
 let lastPT='';addEventListener('pointerdown',e=>{lastPT=e.pointerType},true);
 function faceCursor(cx,cy){if(P.sw||P.sit)return;const r=cv.getBoundingClientRect();let px,py;

@@ -8,7 +8,7 @@ const {boot,ok,done}=require('./lib');
  await wait(480); // เมนูเพิ่งเปิดมีตัวกันแตะทะลุ 400ms
  const lay=async()=>JSON.parse(await E("JSON.stringify(S.bagLay)"));
  const dom=async()=>JSON.parse(await E(`JSON.stringify([...document.querySelectorAll('#modal .mcg.bg .slot')].map(e=>({i:+e.dataset.i,emp:e.classList.contains('emp'),t:e.title})))`));
- const nTools=+await E("TOOLS.filter(t=>t.id!=='seed'&&t.id!=='hand').length");
+ const nTools=+await E("TOOLS.length");
  const cap=+await E("bagCap()");
  let L=await lay();
  ok(L.length>=nTools+cap&&L.length%6===0,'ตารางมีช่องครบ เครื่องมือ '+nTools+' + กระเป๋า '+cap+' = '+L.length+' ช่อง');
