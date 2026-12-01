@@ -16976,7 +16976,8 @@ function cookScene(r,ic,after){
  const fin=()=>{if(done)return;done=1;cancelAnimationFrame(raf);COOKV=null;setTimeout(()=>{try{cv.remove()}catch(e){}},50);try{setPause(false)}catch(e){paused=false}try{after&&after()}catch(e){console.error(e)}};
  cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(t>.4&&t<END-.5)t=END-.5});
  const R=(x,y,w,h,c)=>{g2.fillStyle=c;g2.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
- const em=(s,x,y,sz,a)=>{g2.save();if(a!=null)g2.globalAlpha=a;g2.font=Math.round(sz)+'px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(s,x,y);g2.restore()};
+ const plate=foodArt(r.id,24); /* จานสุดท้ายใช้รูปพิกเซลเดียวกับเมนู/กระเป๋า (เดิมใช้อีโมจิ เลยไม่ตรงกับเมนูที่ทำ) */
+ const em=(s,x,y,sz,a)=>{if(s&&typeof s==='object'){g2.save();if(a!=null)g2.globalAlpha=a;g2.drawImage(s,Math.round(x-sz*.6),Math.round(y-sz*.6),Math.round(sz*1.2),Math.round(sz*1.2));g2.restore();return}g2.save();if(a!=null)g2.globalAlpha=a;g2.font=Math.round(sz)+'px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(s,x,y);g2.restore()};
  const frame=dt=>{
   t+=dt;
   /* ผนัง + พื้น + ชั้นวาง */
@@ -17004,7 +17005,7 @@ function cookScene(r,ic,after){
   if(fry&&Math.floor(t*10)!==snd){snd=Math.floor(t*10);if(snd%3===0)sfx('splash')}
   /* จานอาหารสำเร็จ */
   if(t>=T2){const k=Math.min(1,(t-T2)/.5),ey=by-4*u-k*6*u+Math.sin(t*6)*.4*u;g2.fillStyle='#fff';g2.beginPath();g2.ellipse(cx,fy-20*u,9*u,2.2*u,0,0,7);g2.fill();g2.fillStyle='#d9d9d9';g2.beginPath();g2.ellipse(cx,fy-19.6*u,7*u,1.6*u,0,0,7);g2.fill();
-   em(r.ic,cx,ey-6*u,11*u*k);if(!dn){dn=1;sfx('heart')}
+   em(plate,cx,ey-6*u,11*u*k);if(!dn){dn=1;sfx('heart')}
    for(let i=0;i<6;i++){const a=t*3+i*1.05,rr=(9+Math.sin(t*5+i)*2)*u;em('✨',cx+Math.cos(a)*rr,ey-6*u+Math.sin(a)*rr*.55,2.6*u,k)}}
   /* ข้อความ */
   g2.save();g2.textAlign='center';g2.font='bold '+Math.round(Math.max(14,u*3.4))+'px Mali,sans-serif';g2.lineWidth=4;g2.strokeStyle='#4a2a10';g2.fillStyle='#fff';
@@ -17692,7 +17693,7 @@ function menu(tab){
   body.push(h('div',{class:'pill'},atStove?'🔥 อยู่หน้าเตาในบ้านแล้ว ทำอาหารได้เลย':'ต้องเข้าบ้านของเราไปทำที่เตา (เดินเข้าประตูบ้านแล้วกดทำที่เตา)'));
   body.push(h('div',{class:'sub'},'📖 สูตรที่มี '+RECIPES.filter(r=>!r.sec&&rcpHas(r)).length+'/'+RECIPES.filter(r=>!r.sec).length+' • ซื้อสูตรที่ร้านอาหารในเมือง/แผงตลาดนัด หรือขอเรียนจากยายสี/ป้าแม่ครัว'));
    body.push(h('div',{class:'tabs sm',style:'flex-wrap:wrap'},...RCATS.map(([k,n])=>h('button',{class:ckTab===k?'on':'',onclick:()=>{ckTab=k;menu('cook')}},n))));
-   RECIPES.slice().sort((a,b)=>rcpHas(b)-rcpHas(a)).forEach(r=>{if(r.sec&&!(S.ys&&S.ys.rec))return;if(ckTab!=='all'&&rcat(r)!==ckTab)return;if(!rcpHas(r)){body.push(h('div',{class:'row',style:'opacity:.55'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(r.id,40,1),h('span',{},'🔒 '+r.n+'\n',h('small',{},'ยังไม่มีสูตร • ซื้อสูตรหรือขอเรียนจากพ่อครัวแม่ครัว'))),h('b',{},'📖')));return}const ok=atStove&&Object.entries(r.ing).every(([k,n])=>have(k)>=n);body.push(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(r.id,40),h('span',{},r.n+'\n',h('small',{},Object.entries(r.ing).map(([k,n])=>ingName(k)+' ×'+n).join(' + ')+' • พลังงาน +'+r.heal+(r.buff?' • บัฟ':'')))),h('button',{disabled:!ok,onclick:()=>{const ic=Object.keys(r.ing).map(k=>{try{return ingIc(k)}catch(e){return'🥬'}});Object.entries(r.ing).forEach(([k,n])=>takeIng(k,n));addInv('food:'+r.id,1);addXP('cook',14);qEvent('cook',1,r.id);closeM();cookScene(r,ic,()=>{sfx('level');toast('ทำ'+r.n+'สำเร็จ! 🍽');menu('cook')})}},'ทำ')))});
+   RECIPES.slice().sort((a,b)=>rcpHas(b)-rcpHas(a)).forEach(r=>{if(r.sec&&!(S.ys&&S.ys.rec))return;if(ckTab!=='all'&&rcat(r)!==ckTab)return;if(!rcpHas(r)){body.push(h('div',{class:'row',style:'opacity:.55'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(r.id,40,1),h('span',{},'🔒 '+r.n+'\n',h('small',{},'ยังไม่มีสูตร • ซื้อสูตรหรือขอเรียนจากพ่อครัวแม่ครัว'))),h('b',{},'📖')));return}const ok=atStove&&Object.entries(r.ing).every(([k,n])=>have(k)>=n);body.push(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(r.id,40),h('span',{},r.n+'\n',h('small',{},Object.entries(r.ing).map(([k,n])=>ingName(k)+' ×'+n).join(' + ')+' • พลังงาน +'+r.heal+(r.buff?' • บัฟ':'')))),h('button',{disabled:!ok,onclick:()=>{const ic=Object.keys(r.ing).map(k=>{try{return k.startsWith('food:')?foodArt(k.slice(5),24):ingIc(k)}catch(e){return'🥬'}});Object.entries(r.ing).forEach(([k,n])=>takeIng(k,n));addInv('food:'+r.id,1);addXP('cook',14);qEvent('cook',1,r.id);closeM();cookScene(r,ic,()=>{sfx('level');toast('ทำ'+r.n+'สำเร็จ! 🍽');menu('cook')})}},'ทำ')))});
  }
  if(tab==='coop'){const C=MP.coop,st=C.st;body.push(hdr,h('div',{id:'coopMark',style:'display:none'}));
    C.h=()=>{if(document.getElementById('coopMark')&&M.classList.contains('on'))menu('coop')};
