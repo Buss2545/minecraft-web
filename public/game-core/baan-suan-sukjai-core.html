@@ -178,6 +178,7 @@ html.spl #mpTop{transform:scale(.8);transform-origin:top left;top:60px}
 .slot.emp.bh{pointer-events:auto}
 .slot.dm{opacity:.36}.slot.dm:hover{opacity:.8}
 .slot.lift{opacity:.3}
+.mcg.dov{outline:3px dashed #ffe48a;outline-offset:2px}
 .slot.dov{outline:3px dashed #ffe48a;outline-offset:-3px;z-index:2;background:#b4b4b4}
 .slot.hold{outline:3px solid #5ec8ff;outline-offset:-3px;z-index:2}
 #tools{touch-action:none;-webkit-user-select:none;user-select:none}
@@ -6584,7 +6585,7 @@ function normState(d0){
   const s0=obj(d.soil[k]),o=Object.assign({},s0);o.w=!!s0.w;if(s0.f)o.f=1;else delete o.f;
   o.c=(s0.c&&typeof s0.c==='object'&&CROPS[s0.c.t])?{t:s0.c.t,d:int(s0.c.d,0,99,0)}:null;soil[k]=o}d.soil=soil;
  const pl={};for(const k of Object.keys(obj(d.placed)))if(/^\d{1,3},\d{1,3}$/.test(k)&&PLACE_N[d.placed[k]])pl[k]=d.placed[k];d.placed=pl;
- d.gr=(d.gr&&typeof d.gr==='object'&&!Array.isArray(d.gr))?(()=>{const G={};let n=0;for(const k of Object.keys(d.gr)){if(!/^-?\d{1,3},-?\d{1,3}$/.test(k))continue;const v=+d.gr[k];if(!(v>=1&&v<=4)||v!==(v|0))continue;if(++n>GR_CAP)break;G[k]=v}return G})():null;d.grP=d.grP?1:0;d.bagLay=Array.isArray(d.bagLay)?d.bagLay.slice(0,300).map(v=>typeof v==='string'&&v.length<=64?v:null):null; /* ตำแหน่งช่องในกระเป๋าที่ผู้เล่นจัดเอง */
+ d.gr=(d.gr&&typeof d.gr==='object'&&!Array.isArray(d.gr))?(()=>{const G={};let n=0;for(const k of Object.keys(d.gr)){if(!/^-?\d{1,3},-?\d{1,3}$/.test(k))continue;const v=+d.gr[k];if(!(v>=1&&v<=4)||v!==(v|0))continue;if(++n>GR_CAP)break;G[k]=v}return G})():null;d.grP=d.grP?1:0;d.chestLay=Array.isArray(d.chestLay)?d.chestLay.slice(0,300).map(v=>typeof v==='string'&&v.length<=64?v:null):null;d.bagLay=Array.isArray(d.bagLay)?d.bagLay.slice(0,300).map(v=>typeof v==='string'&&v.length<=64?v:null):null; /* ตำแหน่งช่องในกระเป๋าที่ผู้เล่นจัดเอง */
  d.barnB=d.barnB==null?(((Array.isArray(d.animals)&&d.animals.length)||(d.barnLv|0)>0)?1:0):(d.barnB?1:0);d.bup=int(d.bup,0,4,0);/* เซฟเก่าที่เคยเลี้ยงสัตว์/ขยายโรงนา = ถือว่ามีโรงนาแล้ว */
  d.animals=(Array.isArray(d.animals)?d.animals:[]).filter(a=>a&&typeof a==='object'&&ANIMALS[a.t]).slice(0,48).map(a=>{for(const k of ['x','tx'])if(k in a)a[k]=num(a[k],WX0*TS,(WX1+1)*TS,0);for(const k of ['y','ty'])if(k in a)a[k]=num(a[k],WY0*TS,(WY1+1)*TS,0);/* FIX2 */for(const k of ['bd','hl','cl','age','preg','q','go','ate'])if(k in a)a[k]=num(a[k],0,999,0);delete a.gk;delete a.eating;delete a.gsT;a.nm=typeof a.nm==='string'?a.nm.slice(0,14):'';if(a.sx!=='f'&&a.sx!=='m')delete a.sx;a.out=a.out===true?true:(a.out===false?false:undefined);if(a.out==null)delete a.out;return a});
  for(const k of Object.keys(d.npc)){const st=obj(d.npc[k]);st.pts=int(st.pts,0,800,0);d.npc[k]=st}
@@ -17289,12 +17290,36 @@ function wcWash(){const w=S.wc=S.wc||{d:0,wd:0},x=illX();
 /* ===== หีบในบ้าน: 1 ชนิดของ = 1 ช่อง (ซ้อนได้) • ขยายตามระดับบ้าน 30 → 60 → 120 → 240 ช่อง ===== */
 const CHEST_CAPS=[30,60,120,240];
 const chestCap=()=>CHEST_CAPS[Math.max(0,Math.min(3,(S&&S.houseLv)|0))],chestUsed=()=>Object.keys(S.chest).filter(k=>S.chest[k]>0).length;
+function chestLayout(){const cap=chestCap(),seen=new Set();
+ let lay=(Array.isArray(S.chestLay)?S.chestLay:[]).map(k=>{if(typeof k!=='string'||!(S.chest[k]>0)||seen.has(k))return null;seen.add(k);return k});
+ for(const k of Object.keys(S.chest).filter(k=>S.chest[k]>0).sort())if(!seen.has(k)){const j=lay.indexOf(null);if(j<0)lay.push(k);else lay[j]=k;seen.add(k)}
+ const n=Math.max(cap,lay.length);lay.length=n;for(let i=0;i<n;i++)if(lay[i]===undefined)lay[i]=null;return S.chestLay=lay}
+/* หีบแบบ Stardew: ตารางกระเป๋า + ตารางหีบ ลากของข้ามกันได้ (ทุกอย่างรวมเมล็ด) • แตะของ = ย้ายไปอีกฝั่ง • ลากในหีบ = ย้าย/สลับช่อง */
 function chestMenu(){
- const c=h('div',{class:'card'});c.append(h('h3',{},'📦 หีบเก็บของ'),h('div',{class:'sub'},'ช่องหีบ '+chestUsed()+' / '+chestCap()+((S.houseLv||0)<3?' • ต่อเติมบ้านกับข้าวหอมเพื่อขยายหีบ ('+CHEST_CAPS[(S.houseLv||0)+1]+' ช่อง)':' • ขยายสูงสุดแล้ว')));
- const ik=Object.keys(S.inv).filter(k=>!k.startsWith('seed:'));
- ik.forEach(k=>c.append(h('div',{class:'row'},h('span',{},'กระเป๋า: ',icx(k,info(k)),info(k).n+' ×'+S.inv[k]),h('button',{onclick:()=>{if(!(S.chest[k]>0)&&chestUsed()>=chestCap()){sfx('tap');return toast('📦 หีบเต็มแล้ว ('+chestUsed()+'/'+chestCap()+') ต่อเติมบ้านเพื่อขยายหีบ')}const n=S.inv[k];addInv(k,-n);S.chest[k]=(S.chest[k]||0)+n;chestMenu()}},'ฝาก'))));
- Object.keys(S.chest).forEach(k=>c.append(h('div',{class:'row'},h('span',{},'ในหีบ: '+info(k).ic+' '+info(k).n+' ×'+S.chest[k]),h('button',{onclick:()=>{addInv(k,S.chest[k]);delete S.chest[k];chestMenu()}},'เอาออก'))));
- c.append(h('button',{class:'b alt',onclick:closeM},'ปิด'));show(c);
+ const c=h('div',{class:'card'}),sub=h('div',{class:'sub'}),bagG=h('div',{class:'mcg bg'}),chG=h('div',{class:'mcg bg'});let lay=chestLayout();
+ const cnt=(g,k)=>g==='b'?S.inv[k]:S.chest[k];
+ const mk=(k,g,i)=>{const sl=mcSlot(slIc(k),cnt(g,k),{tip:info(k).n+' ×'+cnt(g,k)});sl.dataset.g=g;sl.dataset.k=k;if(i!=null)sl.dataset.i=i;sl.onclick=()=>{if(performance.now()<_bagNoClk)return;g==='b'?put(k,-1):take(k)};return sl};
+ const render=()=>{lay=chestLayout();
+  const bk=bagLayout().filter(t=>t&&t[0]==='i').map(t=>t.slice(2));
+  bagG.replaceChildren(...(bk.length?bk.map(k=>mk(k,'b')):[]));
+  chG.replaceChildren(...lay.map((k,i)=>{if(!k){const e=mcSlot(null,0,{emp:1,nodis:1,cls:'bh'});e.dataset.g='c';e.dataset.i=i;return e}return mk(k,'c',i)}));
+  sub.textContent='ช่องหีบ '+chestUsed()+' / '+chestCap()+((S.houseLv||0)<3?' • ต่อเติมบ้านกับข้าวหอมเพื่อขยายหีบ ('+CHEST_CAPS[(S.houseLv||0)+1]+' ช่อง)':' • ขยายสูงสุดแล้ว')+'\nลากของไปวางอีกฝั่งได้ หรือแตะของเพื่อย้ายทั้งกอง'};
+ const done=()=>{S.chestLay=lay;sfx('tap');save();render()};
+ const put=(k,j)=>{const n=S.inv[k]|0;if(n<=0)return;
+  if(S.chest[k]>0){addInv(k,-n);S.chest[k]+=n;return done()}
+  const m=j>=0?lay[j]:null;let t=j;if(j<0||m)t=lay.indexOf(null);
+  if(t<0){if(j>=0&&m){const mn=S.chest[m];addInv(k,-n);delete S.chest[m];S.chest[k]=n;lay[j]=k;addInv(m,mn);return done()} /* หีบเต็ม: สลับของ */
+   sfx('err');return toast('📦 หีบเต็มแล้ว ('+chestUsed()+'/'+chestCap()+') ต่อเติมบ้านเพื่อขยายหีบ')}
+  addInv(k,-n);S.chest[k]=n;lay[t]=k;done()};
+ const take=k=>{const n=S.chest[k]|0;if(n<=0)return;if(bagBlock(k))return;addInv(k,n);delete S.chest[k];const i=lay.indexOf(k);if(i>=0)lay[i]=null;done()};
+ const mv=(a,b)=>{if(a===b||lay[a]==null)return;const t=lay[a];lay[a]=lay[b];lay[b]=t;done()};
+ c.append(h('h3',{},'📦 หีบเก็บของ'),sub,h('div',{class:'sub'},'🎒 กระเป๋า (ไม่รวมเครื่องมือ)'),bagG,h('div',{class:'sub'},'📦 ในหีบ'),chG,h('button',{class:'b alt',onclick:closeM},'ปิด'));
+ render();
+ slotDrag(c,{pick:e=>{const el=e.target.closest&&e.target.closest('.slot');if(!el||!c.contains(el)||el.classList.contains('emp'))return null;return{el,src:el}},
+  cells:()=>[...c.querySelectorAll('.slot'),bagG],same:(x,src)=>x===src,lift:src=>src,
+  drop:(src,t)=>{const g=src.dataset.g;if(t===bagG||t.dataset.g==='b'){if(g==='c')take(src.dataset.k)}else if(g==='b')put(src.dataset.k,+t.dataset.i);else mv(+src.dataset.i,+t.dataset.i)}});
+ c.addEventListener('touchmove',e=>{if(c.__drag&&e.cancelable)e.preventDefault()},{passive:false});c.addEventListener('contextmenu',e=>e.preventDefault());
+ show(c);
 }
 
 /* ---------- ตู้เย็น: เก็บอาหาร (อาหารปรุงสำเร็จ/วัตถุดิบสด) ไว้ในบ้าน ฝาก-เอาออกได้ ---------- */
