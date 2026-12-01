@@ -6664,6 +6664,9 @@ async function cloudBoot(){
  const m=await cloudPost('profile',{});if(!m.ok||!m.save)return;const sv=m.save;
  if(hasSave()&&sv.u===CLOUD.base){CLOUD.checked=true;return}
  if(started)return;
+ /* "ตัดสินใจทีหลัง" = เงียบถึงสิ้นวันนี้ (เฉพาะเมื่อเซฟบนคลาวด์ยังเป็นฉบับเดิม) พรุ่งนี้ถามใหม่ */
+ const snzKey=SAVE+'_snz',today=new Date().toLocaleDateString('en-CA');
+ try{const z=JSON.parse(localStorage.getItem(snzKey)||'null');if(z&&z.d===today&&z.u===sv.u&&hasSave()){CLOUD.conflict=sv;CLOUD.st='conflict';return}}catch(e){}
  const fmt=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(10,20,34,.88);display:flex;align-items:center;justify-content:center;padding:18px';
  const bx=document.createElement('div');bx.style.cssText='background:#fff8e6;color:#2a1c0e;border:3px solid #2a1c0e;border-radius:16px;max-width:360px;width:100%;padding:18px;box-shadow:0 6px 0 #2a1c0e;font:600 15px/1.5 Mali,sans-serif;text-align:center';
@@ -6674,7 +6677,7 @@ async function cloudBoot(){
  const mk=(txt,fn,alt)=>{const b=document.createElement('button');b.textContent=txt;b.style.cssText='display:block;width:100%;margin:6px 0;padding:11px;border-radius:10px;border:2px solid #2a1c0e;font:700 15px Mali,sans-serif;cursor:pointer;background:'+(alt?'transparent':'#f2b134')+';color:#2a1c0e';b.onclick=()=>{o.remove();fn()};bx.appendChild(b)};
  mk('⬇️ ใช้เซฟออนไลน์'+(ls?' (ทับเซฟเครื่องนี้)':''),()=>cloudDown());
  if(ls)mk('📱 ใช้เซฟเครื่องนี้ (จะอัปโหลดทับคลาวด์)',()=>{CLOUD.checked=true;cloudSync(true)},1);
- mk(ls?'ตัดสินใจทีหลัง':'เริ่มเกมใหม่ (ไม่ใช้เซฟออนไลน์)',()=>{if(ls){CLOUD.conflict=sv;CLOUD.st='conflict'}},1);
+ mk(ls?'ตัดสินใจทีหลัง':'เริ่มเกมใหม่ (ไม่ใช้เซฟออนไลน์)',()=>{if(ls){CLOUD.conflict=sv;CLOUD.st='conflict';try{localStorage.setItem(snzKey,JSON.stringify({d:today,u:sv.u}))}catch(e){}}},1);
  o.appendChild(bx);document.body.appendChild(o)}
 window.__cloudBoot=()=>{try{cloudBoot()}catch(e){}};
 async function cloudDown(){
