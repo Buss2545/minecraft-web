@@ -16976,7 +16976,8 @@ function cookScene(r,ic,after){
  const fin=()=>{if(done)return;done=1;cancelAnimationFrame(raf);COOKV=null;setTimeout(()=>{try{cv.remove()}catch(e){}},50);try{setPause(false)}catch(e){paused=false}try{after&&after()}catch(e){console.error(e)}};
  cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(t>.4&&t<END-.5)t=END-.5});
  const R=(x,y,w,h,c)=>{g2.fillStyle=c;g2.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
- const plate=foodArt(r.id,24); /* จานสุดท้ายใช้รูปพิกเซลเดียวกับเมนู/กระเป๋า (เดิมใช้อีโมจิ เลยไม่ตรงกับเมนูที่ทำ) */
+ const plate=foodArt(r.id,24),FK=(()=>{try{return foodKind(r)}catch(e){return['stir']}})(),ST=r.drink?'drink':(FK[0]==='soup'||FK[0]==='custard'||FK[0]==='rice'||(FK[0]==='fish'&&FK[4]==='steam'))?'pot':(FK[0]==='shrimp'||FK[0]==='crab'||(FK[0]==='fish'&&FK[4]==='grill'))?'grill':'pan'; /* เตา/วิธีทำตามชนิดอาหาร: ต้ม-นึ่ง=หม้อ ย่าง=ตะแกรง เครื่องดื่ม=เหยือก ที่เหลือ=กระทะ */
+ const VERB={pot:'🍲 กำลังต้ม',grill:'🔥 กำลังย่าง',drink:'🥤 กำลังชง',pan:'🔥 กำลังปรุง'}[ST]; /* จานสุดท้ายใช้รูปพิกเซลเดียวกับเมนู/กระเป๋า (เดิมใช้อีโมจิ เลยไม่ตรงกับเมนูที่ทำ) */
  const em=(s,x,y,sz,a)=>{if(s&&typeof s==='object'){g2.save();if(a!=null)g2.globalAlpha=a;g2.drawImage(s,Math.round(x-sz*.6),Math.round(y-sz*.6),Math.round(sz*1.2),Math.round(sz*1.2));g2.restore();return}g2.save();if(a!=null)g2.globalAlpha=a;g2.font=Math.round(sz)+'px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(s,x,y);g2.restore()};
  const frame=dt=>{
   t+=dt;
@@ -16985,7 +16986,7 @@ function cookScene(r,ic,after){
   R(cx-34*u,fy-38*u,22*u,u,'#7a4a1e');for(let i=0;i<4;i++)R(cx-33*u+i*5*u,fy-42*u,4*u,4*u,['#c0392b','#f2c14e','#2e9b3f','#8a5a30'][i]);
   /* ผู้เล่น (ยืนหลังเคาน์เตอร์ ขยับตัวตามจังหวะ) */
   const chop=t<T1,bob=chop?Math.abs(Math.sin(t*12))*.7:Math.sin(t*9)*.35;
-  person(g2,cx,fy-11*u-bob*u,Object.assign({},me,{sit:0}),'d',0,u);
+  person(g2,cx-(t>=T2?16*u*Math.min(1,(t-T2)/.4):0),fy-11*u-bob*u,Object.assign({},me,{sit:0}),'d',0,u);
   /* เคาน์เตอร์ */
   R(cx-32*u,fy-16*u,64*u,16*u,'#8a5a30');R(cx-33*u,fy-18*u,66*u,2.5*u,'#d1a56a');R(cx-32*u,fy-16*u,64*u,u,'rgba(0,0,0,.2)');
   /* เขียง + มีด (ช่วงหั่น) */
@@ -16998,18 +16999,26 @@ function cookScene(r,ic,after){
   const fry=t>=T1&&t<T2,fl=fry?1:(t<T1?.35:.25);
   for(let i=0;i<5;i++){const fx=sx-7*u+i*3.5*u,fh=(2+Math.abs(Math.sin(t*14+i*1.7))*3.2)*u*fl*1.6;R(fx,sy-fh,2*u,fh,i%2?'#ff7a1a':'#ffb347');R(fx+.5*u,sy-fh*.55,u,fh*.55,'#ffe58a')}
   const sh=fry?Math.sin(t*26)*.5*u:0,py=sy-5*u-(fry?Math.abs(Math.sin(t*9))*1.5*u:0);
-  R(sx-8*u+sh,py,16*u,3*u,'#2b2b30');R(sx-9*u+sh,py,18*u,u,'#4a4a52');R(sx+8*u+sh,py+u,10*u,u,'#5a3a1e');
-  if(fry){const n=Math.floor((t-T1)*3);for(let i=0;i<3;i++){const ph=((t-T1)*2.2+i*.37)%1;em(ic[(n+i)%ic.length]||'🥬',sx-4*u+i*4*u+sh,py-ph*14*u-2*u,3.2*u,1-ph*.4)}
+  if(ST==='pan'){R(sx-8*u+sh,py,16*u,3*u,'#2b2b30');R(sx-9*u+sh,py,18*u,u,'#4a4a52');R(sx+8*u+sh,py+u,10*u,u,'#5a3a1e')}
+  else if(ST==='pot'){const bub=fry?Math.sin(t*18)*.4*u:0;R(sx-7*u,py-3*u,14*u,6*u,'#8c929c');R(sx-7*u,py-3*u,14*u,u,'#b9bfc8');R(sx-8*u,py-4*u,16*u,u,'#6e747e');R(sx-9*u,py-2*u,2*u,u,'#5a3a1e');R(sx+7*u,py-2*u,2*u,u,'#5a3a1e');
+   R(sx-5*u,py-4*u-bub,10*u,u,'#d9a23a');if(!fry||t>T2-.2)R(sx-3*u,py-6*u,6*u,2*u,'#a9aeb8'),R(sx-u,py-7*u,2*u,u,'#5a3a1e')}
+  else if(ST==='grill'){R(sx-9*u,py+u,18*u,u,'#2b2b30');for(let i=0;i<6;i++)R(sx-8*u+i*3.2*u,py,u,2*u,'#55555c');
+   if(fry)em(ic[0]||'🐟',sx+Math.sin(t*3)*.3*u,py-u,6*u)}
+  else{const lv=t<T1?0:Math.min(1,(t-T1)/(T2-T1)),col=(FK[1]||'#e8c88a');R(sx-5*u,py-9*u,10*u,11*u,'rgba(255,255,255,.55)');R(sx-5*u,py+2*u-9*u*lv-u*.2,10*u,Math.max(0,9*u*lv),col);R(sx-5*u,py-9*u,10*u,u,'#fff');R(sx+5*u,py-6*u,2.5*u,4*u,'#cfd6dc');
+   if(fry)R(sx-u,py-16*u,2*u,6*u*Math.min(1,(t-T1)*3),col)}
+  if(fry&&ST!=='drink'&&ST!=='grill'){const n=Math.floor((t-T1)*3);for(let i=0;i<3;i++){const ph=((t-T1)*2.2+i*.37)%1;em(ic[(n+i)%ic.length]||'🥬',sx-4*u+i*4*u+sh,py-ph*14*u-2*u,3.2*u,1-ph*.4)}
    if(Math.random()<.7)steam.push({x:sx+(Math.random()-.5)*10*u,y:py-3*u,vy:-18-Math.random()*14,s:1+Math.random()*1.4,a:.7})}
   steam=steam.filter(p=>p.a>0);for(const p of steam){p.y+=p.vy*dt;p.x+=Math.sin(p.y*.05)*.4;p.a-=dt*.8;g2.globalAlpha=Math.max(0,p.a);R(p.x,p.y,p.s*u*1.4,p.s*u*1.4,'#fff');g2.globalAlpha=1}
   if(fry&&Math.floor(t*10)!==snd){snd=Math.floor(t*10);if(snd%3===0)sfx('splash')}
-  /* จานอาหารสำเร็จ */
-  if(t>=T2){const k=Math.min(1,(t-T2)/.5),ey=by-4*u-k*6*u+Math.sin(t*6)*.4*u;g2.fillStyle='#fff';g2.beginPath();g2.ellipse(cx,fy-20*u,9*u,2.2*u,0,0,7);g2.fill();g2.fillStyle='#d9d9d9';g2.beginPath();g2.ellipse(cx,fy-19.6*u,7*u,1.6*u,0,0,7);g2.fill();
-   em(plate,cx,ey-6*u,11*u*k);if(!dn){dn=1;sfx('heart')}
-   for(let i=0;i<6;i++){const a=t*3+i*1.05,rr=(9+Math.sin(t*5+i)*2)*u;em('✨',cx+Math.cos(a)*rr,ey-6*u+Math.sin(a)*rr*.55,2.6*u,k)}}
+  /* จานอาหารสำเร็จ: รูปพิกเซลเดียวกับเมนู (มีจานในรูปอยู่แล้ว) วางบนเคาน์เตอร์ ผู้เล่นเอียงตัวหลบให้เห็นเต็มๆ */
+  if(t>=T2){const k=Math.min(1,(t-T2)/.5),ease=1-Math.pow(1-k,3),sz=17*u*(.6+.4*ease),dx=cx+3*u,bot=fy-19.2*u-Math.max(0,1-ease)*8*u+Math.sin(t*5)*.3*u;
+   g2.fillStyle='rgba(0,0,0,.18)';g2.beginPath();g2.ellipse(dx,fy-19.3*u,sz*.42,sz*.07,0,0,7);g2.fill();
+   g2.save();g2.globalAlpha=Math.min(1,k*2);g2.drawImage(plate,Math.round(dx-sz/2),Math.round(bot-sz*21/24),Math.round(sz),Math.round(sz));g2.restore();if(!dn){dn=1;sfx('heart')}
+   if(k>=1)for(let i=0;i<3;i++){const ph=((t-T2)*.9+i*.33)%1;g2.globalAlpha=.55*(1-ph);R(dx-4*u+i*4*u+Math.sin(ph*9+i)*u,bot-sz*.8-ph*9*u,1.6*u,1.6*u,'#fff');g2.globalAlpha=1}
+   for(let i=0;i<6;i++){const a=t*3+i*1.05,rr=(sz*.55+Math.sin(t*5+i)*2*u);em('✨',dx+Math.cos(a)*rr,bot-sz*.45+Math.sin(a)*rr*.55,2.6*u,k)}}
   /* ข้อความ */
   g2.save();g2.textAlign='center';g2.font='bold '+Math.round(Math.max(14,u*3.4))+'px Mali,sans-serif';g2.lineWidth=4;g2.strokeStyle='#4a2a10';g2.fillStyle='#fff';
-  const tx=t<T1?'🔪 กำลังหั่นวัตถุดิบ…':t<T2?'🔥 กำลังปรุง '+r.n+'…':'✨ ได้ '+r.n+' แล้ว!';
+  const tx=t<T1?'🔪 กำลังหั่นวัตถุดิบ…':t<T2?VERB+' '+r.n+'…':'✨ ได้ '+r.n+' แล้ว!';
   g2.strokeText(tx,W/2,H*.13);g2.fillText(tx,W/2,H*.13);
   if(t>.4&&t<END-.5){g2.font=Math.round(Math.max(10,u*2.2))+'px Mali,sans-serif';g2.globalAlpha=.7;g2.lineWidth=3;g2.strokeText('แตะเพื่อข้าม',W/2,H-u*3);g2.fillText('แตะเพื่อข้าม',W/2,H-u*3)}
   g2.restore();

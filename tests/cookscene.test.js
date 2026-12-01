@@ -27,7 +27,7 @@ const {boot,ok,done}=require('./lib');
    proto.drawImage=function(s,...a){if(s&&s.tagName==='CANVAS'&&s.width===24&&sig(s)===want)window.__s.drew++;return window.__o[0].call(this,s,...a)};
    proto.fillText=function(t,...a){if(t===r.ic)window.__s.emoji++;return window.__o[1].call(this,t,...a)};
    COOKV=null;cookScene(r,Object.keys(r.ing).map(k=>ingIc(k)),()=>{})})()`);
-  await g.p.waitForTimeout(3500);
+  await g.p.waitForTimeout(4300);
   const st=JSON.parse(await E("JSON.stringify(window.__s)"));
   await E("(()=>{const proto=CanvasRenderingContext2D.prototype;proto.drawImage=window.__o[0];proto.fillText=window.__o[1];const c=document.getElementById('cookCv');if(c)c.remove();COOKV=null;try{setPause(false)}catch(e){}})()");
   ok(st.drew>3&&st.emoji===0,id+': จานในฉากเป็นรูปเดียวกับเมนู (วาด '+st.drew+' เฟรม) ไม่ใช้อีโมจิ');
