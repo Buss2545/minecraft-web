@@ -636,11 +636,13 @@ dialog h2{font-family:'Chonburi','Pridi',serif;font-weight:400}
   function seenIds(){try{return JSON.parse(localStorage.getItem('bsj_notice_seen')||'[]')}catch(e){return[]}}
   function markSeen(){try{localStorage.setItem('bsj_notice_seen',JSON.stringify(ntItems.map(function(n){return n.id}).slice(0,60)))}catch(e){}}
   function closeNotice(){markSeen();if(ntDlg.close)ntDlg.close();else ntDlg.removeAttribute('open')}
+  var NT_FIRST=true;
   function loadNotice(){
     fetch('/api/notice',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
       ntItems=d.items||[];
       var seen=seenIds(),fresh=ntItems.some(function(n){return seen.indexOf(n.id)<0});
-      if(!fresh||document.querySelector('dialog[open]'))return; /* โชว์เมื่อมีประกาศใหม่ และไม่มีหน้าต่างอื่นเปิดอยู่ */
+      var first=NT_FIRST;NT_FIRST=false;
+      if(!ntItems.length||(!first&&!fresh)||document.querySelector('dialog[open]'))return; /* รีเฟรช/เปิดเว็บทุกครั้งเด้งประกาศเสมอ • ระหว่างเล่นเด้งเฉพาะประกาศใหม่ */ /* โชว์เมื่อมีประกาศใหม่ และไม่มีหน้าต่างอื่นเปิดอยู่ */
       SEEN=seen;var nf=ntItems.filter(function(n){return seen.indexOf(n.id)<0}).length;
       document.getElementById('ntCount').textContent='ทั้งหมด '+ntItems.length+' รายการ • ใหม่ '+nf+' รายการ';
       paintNotice(ntItems,ntList);ntList.scrollTop=0;

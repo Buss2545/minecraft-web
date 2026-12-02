@@ -13,6 +13,8 @@ const {ok}=require('./lib');const fs=require('fs');
  ok(await p.evaluate(()=>document.querySelectorAll('#ntList .nw').length)===30,'มีป้าย "ใหม่"');
  ok(await p.evaluate(()=>{const l=document.getElementById('ntList');return l.scrollHeight>l.clientHeight}),'เลื่อนดูได้');
  await p.screenshot({path:'/tmp/claude-0/-home-claude/914e2ec0-2c6c-50da-9245-985b207dee98/scratchpad/notice.png'});
+ await p.click('#ntOk');await p.waitForTimeout(200);await p.reload();await p.waitForTimeout(1500);
+ ok(await p.evaluate(()=>document.getElementById('ntDlg').open),'รีเฟรชแล้วประกาศเด้งอีก แม้เคยอ่านแล้ว');
  await p.click('#ntOk');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('bsj_notice_seen')).length)===30,'บันทึกว่าอ่านแล้ว 30 รายการ');
  ok(!errs.length,'ไม่มี error '+errs[0]);await b.close()})().catch(e=>{console.error(e);process.exit(1)});
