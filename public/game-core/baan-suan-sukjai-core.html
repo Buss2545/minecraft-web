@@ -1415,7 +1415,20 @@ const RADIOS=[
  {n:'AnimeAMAZE (J-POP จากญี่ปุ่น)',u:'https://radio.animeamaze.net:8443/AnimeAMAZE64'},
  {n:'AnimeRadio.de (J-Pop / อนิเมะ OP-ED)',u:'https://stream.animeradio.de/animeradio.mp3'},
  {n:'LISTEN.moe (สำรอง)',u:'https://listen.moe/stream'}];
-let _radioI=0,_radioT=0,_radioTry=0,_radioGen=0;
+/* 🇹🇭 สถานีวิทยุไทยทั้งหมดที่ยังออนไลน์: โหลดจาก radio-browser.info (ฐานข้อมูลสาธารณะ) เฉพาะสตรีม https ที่ไม่ใช่ HLS (เบราว์เซอร์เล่น http/HLS ใน <audio> ไม่ได้) • แคช 12 ชม.
+   ใช้ทั้งวิทยุออนไลน์ส่วนตัว (ไอเทมวิทยุ) และวิทยุหัวห้อง */
+const TH_API=['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://at1.api.radio-browser.info'];
+let _thL=null;
+async function thaiRadios(force){
+ if(_thL&&!force)return _thL;
+ if(!force){try{const c=JSON.parse(localStorage.getItem('bssj_thr')||'null');if(c&&Date.now()-c.t<432e5&&Array.isArray(c.l)&&c.l.length)return _thL=c.l}catch(e){}}
+ const qs='/json/stations/search?countrycode=TH&hidebroken=true&order=clickcount&reverse=true&limit=1000';
+ for(const b of TH_API){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);const r=await fetch(b+qs,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)continue;const j=await r.json();if(!Array.isArray(j))continue;
+  const seen=new Set(),l=[];for(const x of j){const u=String(x.url_resolved||x.url||'').trim(),n=String(x.name||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+   if(!n||!/^https:\/\/\S{4,600}$/i.test(u)||+x.hls===1||+x.lastcheckok===0||seen.has(u))continue;seen.add(u);l.push({n:Array.from(n).slice(0,40).join(''),u,c:String(x.codec||'').slice(0,8),b:+x.bitrate||0})}
+  if(l.length){_thL=l;try{localStorage.setItem('bssj_thr',JSON.stringify({t:Date.now(),l}))}catch(e){}return l}}catch(e){}}
+ return null}
+let _radioI=0,_radioT=0,_radioTry=0,_radioGen=0,_radioQ='',_radioPg=0;
 const radioUrl=()=>RADIOS[_radioI%RADIOS.length].u;
 const radioName=()=>RADIOS[_radioI%RADIOS.length].n;
 const radioOn=()=>!!window._radioOn;
@@ -1435,10 +1448,28 @@ function radioPlay(){
  catch(e){radioStop();toast('📻 เปิดวิทยุไม่ได้')}}
 function radioNext(auto){
  clearTimeout(_radioT);
- if(auto){_radioTry++;if(_radioTry>=RADIOS.length){_radioTry=0;radioStop();return toast('📻 ต่อสัญญาณวิทยุไม่ได้ทุกสถานี ลองใหม่ภายหลัง')}}
+ if(auto){_radioTry++;if(_radioTry>=Math.min(RADIOS.length,6)){_radioTry=0;radioStop();return toast('📻 ต่อสัญญาณวิทยุไม่ได้ทุกสถานี ลองใหม่ภายหลัง')}}
  else _radioTry=0;
  _radioI=(_radioI+1)%RADIOS.length;
  if(auto||radioOn())radioPlay();else toast('📻 เลือกสถานี: '+radioName())}
+/* เลือกสถานีเอง: กลุ่มอนิเมะ (ในตัว) + 🇹🇭 วิทยุไทยออนไลน์ทั้งหมด (ค้นหา/เปลี่ยนหน้าได้) — สถานีที่เลือกจะถูกต่อท้าย RADIOS (ดัชนีเดิมไม่เปลี่ยน) */
+function radioSelect(st){let i=RADIOS.findIndex(x=>x.u===st.u);if(i<0){RADIOS.push({n:st.n+' 🇹🇭',u:st.u});i=RADIOS.length-1}_radioI=i;_radioTry=0;radioPlay()}
+function radioPick(back){
+ const it=RADIOS.filter(x=>!/🇹🇭$/.test(x.n)).map(x=>({t:(RADIOS[_radioI%RADIOS.length]===x&&radioOn()?'▶ ':'📻 ')+x.n,fn:()=>{radioSelect(x);(back||closeM)()}}));
+ it.push({t:'🇹🇭 วิทยุออนไลน์ไทย (ทั้งหมดที่ออนไลน์)',fn:()=>radioThai(back)},{t:'ปิด',alt:1,fn:back||closeM});
+ card('📻 เลือกสถานีวิทยุ','ตอนนี้: '+radioName()+(radioOn()?' (กำลังเล่น)':' (ปิดอยู่)'),it)}
+async function radioThai(back){
+ let l=_thL;
+ if(!l){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'ปิด',alt:1,fn:()=>radioPick(back)}]);l=await thaiRadios();
+  if(!l)return card('🇹🇭 วิทยุออนไลน์ไทย','⚠️ โหลดรายชื่อสถานีไม่ได้ (ต้องมีอินเทอร์เน็ต) ลองใหม่อีกครั้ง',[{t:'🔄 ลองใหม่',fn:()=>radioThai(back)},{t:'← กลับ',alt:1,fn:()=>radioPick(back)}])}
+ const q=_radioQ.toLowerCase(),L=l.filter(x=>!q||x.n.toLowerCase().includes(q)),N=20,np=Math.max(1,Math.ceil(L.length/N));_radioPg=Math.max(0,Math.min(_radioPg,np-1));
+ const cur=RADIOS[_radioI%RADIOS.length],it=L.slice(_radioPg*N,(_radioPg+1)*N).map(x=>({t:(radioOn()&&cur&&cur.u===x.u?'▶ ':'📻 ')+x.n+(x.c||x.b?' • '+[x.c,x.b?x.b+'k':''].filter(Boolean).join(' '):''),fn:()=>{radioSelect(x);(back||closeM)()}}));
+ if(!it.length)it.push({t:'ไม่พบสถานีที่ค้นหา',dis:true,fn:()=>{}});
+ it.push({t:'🔍 ค้นหาชื่อสถานี'+(q?' (ตอนนี้: "'+_radioQ+'")':''),alt:1,fn:()=>{const v=prompt('พิมพ์ชื่อสถานี (เว้นว่าง = ทั้งหมด)',_radioQ);if(v==null)return;_radioQ=v.trim();_radioPg=0;radioThai(back)}});
+ if(_radioPg>0)it.push({t:'‹ หน้าก่อน',alt:1,fn:()=>{_radioPg--;radioThai(back)}});
+ if(_radioPg<np-1)it.push({t:'หน้าถัดไป ›',alt:1,fn:()=>{_radioPg++;radioThai(back)}});
+ it.push({t:'🔄 โหลดรายชื่อใหม่',alt:1,fn:async()=>{_thL=null;try{localStorage.removeItem('bssj_thr')}catch(e){}radioThai(back)}},{t:'← กลับ',alt:1,fn:()=>radioPick(back)});
+ card('🇹🇭 วิทยุออนไลน์ไทย ('+L.length+' สถานี)','หน้า '+(_radioPg+1)+'/'+np+' • แตะสถานีเพื่อเปิดฟัง\n(สถานีที่เป็นลิงก์ http หรือ HLS เล่นในเกมไม่ได้ จึงไม่อยู่ในรายการ)',it)}
 function radioToggle(){
  if(radioOn()){radioStop();return toast('📻 ปิดวิทยุแล้ว')}
  _radioTry=0;radioPlay()}
@@ -4841,16 +4872,8 @@ const MP=(()=>{
  /* 🇹🇭 วิทยุออนไลน์ของไทย: โหลดรายชื่อสถานีไทยทั้งหมดที่ยังออนไลน์จาก radio-browser.info (ฐานข้อมูลสาธารณะ ตรวจสถานะสตรีมเป็นระยะ)
     เฉพาะสตรีม https (เบราว์เซอร์บล็อกสตรีม http บนเว็บ https) และไม่ใช่ HLS (.m3u8 เล่นใน <audio> ไม่ได้บน Chrome/Android) • แคช 12 ชม. ในเครื่อง
     หัวห้อง/แอดมินเลือกสถานี → ส่ง jb:set (url = ลิงก์สตรีม) → ทุกคนในห้องฟังสถานีเดียวกัน (สตรีมสด ไม่มีการเลื่อนเวลาให้ตรงกัน) */
- const THR={list:null,q:'',pg:0,tok:0},THR_API=['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://at1.api.radio-browser.info'],THR_PG=20;
- async function thrLoad(force){
-  if(THR.list&&!force)return THR.list;
-  if(!force){try{const c=JSON.parse(localStorage.getItem('bssj_thr')||'null');if(c&&Date.now()-c.t<432e5&&Array.isArray(c.l)&&c.l.length)return THR.list=c.l}catch(e){}}
-  const qs='/json/stations/search?countrycode=TH&hidebroken=true&order=clickcount&reverse=true&limit=1000';
-  for(const b of THR_API){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);const r=await fetch(b+qs,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)continue;const j=await r.json();if(!Array.isArray(j))continue;
-    const seen=new Set(),l=[];for(const x of j){const u=String(x.url_resolved||x.url||'').trim(),n=String(x.name||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
-     if(!n||!/^https:\/\/\S{4,600}$/i.test(u)||+x.hls===1||+x.lastcheckok===0||seen.has(u))continue;seen.add(u);l.push({n:Array.from(n).slice(0,40).join(''),u,c:String(x.codec||'').slice(0,8),b:+x.bitrate||0})}
-    if(l.length){THR.list=l;try{localStorage.setItem('bssj_thr',JSON.stringify({t:Date.now(),l}))}catch(e){}return l}}catch(e){}}
-  return null}
+ const THR={list:null,q:'',pg:0,tok:0},THR_PG=20;
+ async function thrLoad(force){const l=await thaiRadios(force);if(l)THR.list=l;return l}
  async function thrMenu(force){
   const tok=++THR.tok;
   if(!THR.list||force){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'ปิด',alt:1,fn:()=>{THR.tok++;closeM()}}]);
@@ -17455,7 +17478,7 @@ function itemDetail(k){
  if(k==='phone')it.push({t:'📱 เปิดโทรศัพท์',fn:()=>{closeM();phoneApp()}});
  if(k==='laptop'){it.push({t:'💻 เปิดโน้ตบุ๊ก (ใช้ได้ทุกที่)',fn:()=>{closeM();computerOpen()}});const nc=((S.lapc|0)+1)%LAP_COLS.length;it.push({t:'🎨 เปลี่ยนสี → '+LAP_COLS[nc][1]+' '+LAP_COLS[nc][0]+' (ฟรี)',fn:()=>{S.lapc=nc;sfx('tap');save();itemDetail(k)}})}
  if(k==='radio')it.push({t:radioOn()?'⏹ ปิดวิทยุ':'▶ เปิดวิทยุ (เพลงอนิเมะออนไลน์ ต้องใช้เน็ต)',fn:()=>{radioToggle();itemDetail(k)}});
- if(k==='radio')it.push({t:'⏭ เปลี่ยนสถานี • ตอนนี้: '+radioName(),fn:()=>{radioNext(false);itemDetail(k)}});
+ if(k==='radio')it.push({t:'📻 เลือกสถานี (อนิเมะ + 🇹🇭 วิทยุไทยออนไลน์ทั้งหมด) • ตอนนี้: '+radioName(),fn:()=>radioPick(()=>itemDetail(k))}),it.push({t:'⏭ สถานีถัดไป',fn:()=>{radioNext(false);itemDetail(k)}});
  if(i.food){it.push({dis:fullOn(),t:(fullOn()?'🍚 อิ่มแล้ว กินไม่ลง • ':'')+(i.food.drink?'🥤 ดื่ม':'🍽 กิน')+' (พลังงาน +'+i.food.heal+(i.food.buff?' • บัฟ':'')+')',fn:()=>{if(fullOn())return fullBlock();addInv(k,-1);addFull(Math.max(i.food.drink?10:15,Math.round(i.food.heal*(i.food.drink?.5:.8))));const hl=Math.round(i.food.heal*(S.trait==='gourmet'?1.3:1));S.energy=Math.min(maxEn(),S.energy+hl);S.hp=Math.min(maxHp(),S.hp+Math.floor(hl/2));if(i.food.buff)setBuff(i.food.buff,3);sfx('harvest');closeM();startEat(i.ic,i.food.drink?i.food.col:'');toast((i.food.drink?'ซ่าส์! ':'อร่อย! ')+'พลังงาน +'+hl)}})}
  if(k==='energy')it.push({t:'⚡ ดื่มน้ำชูกำลัง (พลังงาน +45 • เกิน 2 ขวด/วันใจสั่น)',fn:()=>{drinkEnergy();closeM()}});
  if(k==='umbrella')it.push({t:S.umb===0?'☂️ เปิดใช้ร่ม (กางเองตอนฝนตก)':'☂️ เก็บร่มไว้ (ไม่กางตอนฝนตก)',fn:()=>{S.umb=S.umb===0?1:0;sfx('tap');save();itemDetail(k)}});if(k==='medfever')it.push({t:'💊 กินยาลดไข้ (หายจากไข้หวัด)',fn:()=>useMed(k)});if(k==='medors')it.push({t:'🥤 ดื่มเกลือแร่ (หายจากท้องเสีย/ลมแดด)',fn:()=>useMed(k)});if(k==='medbalm')it.push({t:'🧴 ทายาหม่อง (หายจากปวดหลัง)',fn:()=>useMed(k)});if(k==='medgastric')it.push({t:'🍶 กินยาธาตุน้ำขาว (หายจากโรคกระเพาะ)',fn:()=>useMed(k)});if(k==='meddrop')it.push({t:'💧 หยอดตา (หายจากตาอักเสบ)',fn:()=>useMed(k)});if(k==='medcream')it.push({t:'🩹 ทายาแก้ผื่นคัน (หายจากผื่นคัน)',fn:()=>useMed(k)});if(k==='medrepel')it.push({t:'🦟 ทายากันยุง (กันไข้เลือดออกถึงเช้า)',fn:()=>useMed(k)});if(k==='potion')it.push({t:'🧪 ดื่ม (HP +50)',fn:()=>{addInv(k,-1);S.hp=Math.min(maxHp(),S.hp+50);sfx('harvest');closeM();toast('HP +50')}});
