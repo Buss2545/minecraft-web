@@ -7349,46 +7349,51 @@ function skSep(dt){
   r.ox2=nx-q[0]*TS;r.oy2=ny-q[1]*TS;r.x=nx;r.y=ny;r.moving=false});
 }
 
-/* ===== 🚗 รถวิ่งผ่านถนนหมู่บ้าน → ฟาร์ม → เมือง (โยงสามที่เข้าด้วยกัน) =====
-   ทุก ~9 วินาทีมีโอกาส 30% ที่รถคันใหม่จะโผล่ (ถ้าผู้เล่นอยู่ใกล้ถนน) วิ่งชิดซ้ายตามเส้นทางจริง:
-   ขาไป  ถนนหมู่บ้านแถวบน → ถนนฟาร์ม → เลี้ยวเหนือที่แยกเมืองใหญ่   ขากลับ  ถนนใต้ลงมาจากเมือง → วิ่งกลับหมู่บ้าน
-   รถหยุดรอถ้าผู้เล่นยืนขวางหน้า และบีบแตรเบาๆ */
-const TRAF_P=.3,TRAF_EVERY=9,CARS=[],TRAF={t:0,hk:0};
-const TRAF_RT=[[[-19,13.5],[123.5,13.5],[123.5,-9]],[[124.5,-9],[124.5,14.5],[-19,14.5]]];
+/* ===== 🚗 รถวิ่งบนถนนจริงของหมู่บ้าน — "ตารางเวลา" เดียวกันทุกเครื่อง =====
+   รถทุกคันคำนวณจากเวลาจริง (Date.now) + ตัวสุ่มแบบกำหนดค่าตายตัว (hash ของเลขช่วงเวลา) → ผู้เล่นทุกคนในห้องเห็นรถคันเดียวกัน ตำแหน่ง/สี/ชนิดเดียวกัน
+   (เดิมแต่ละเครื่องสุ่มรถเอง ไม่ตรงกัน และโผล่ขึ้นจากขอบซ้ายสุดของแมพที่ไม่มีถนน)
+   เส้นทาง (ขับชิดซ้าย): มาจาก "ทางเหนือ ↑ สารใจ" (ถนน x=71-72) หรือจากปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) → ลงถนนสายหลัก → วนถนนวงแหวนหมู่บ้าน → ออกไปทางเหนืออีกครั้ง
+   ขอบแมพ (ปลายเหนือ/ปลายตะวันออก) ค่อยๆ จาง-ชัด ไม่ผุดกลางอากาศ • ฝั่งตะวันตกสุดเป็นทางตัน ไม่มีรถเข้า/ออก • รถไม่หยุดรอผู้เล่น (เพื่อให้ตรงกันทุกเครื่อง) แต่บีบแตรเตือนเมื่อยืนขวางเลน */
+const TRAF_SLOT=9,TRAF_SPD=4.4,CARS=[],TRAF={t:0,hk:0,live:new Map()};
+const TRAF_RT=[
+ [[72.5,-15],[72.5,13.5],[82.5,13.5]],                                              /* 0 สารใจ → ปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) */
+ [[82.5,14.5],[71.5,14.5],[71.5,-15]],                                              /* 1 มาจากตะวันออก → ขึ้นเหนือไปสารใจ */
+ [[72.5,-15],[72.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]],         /* 2 สารใจ → ถนนสายหลัก → วงแหวนตะวันตก/เหนือ → กลับขึ้นเหนือ */
+ [[82.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]]];                    /* 3 ตะวันออก → ผ่านหมู่บ้านทั้งสาย → ขึ้นเหนือไปสารใจ */
+const TRAF_PR=[.5,.5,.13,.13]; /* โอกาสมีรถต่อ "ช่วง 9 วินาที" ของแต่ละเส้นทาง */
 const TRAF_TYPES=[{k:'song',w:30,sp:3.6},{k:'pick',w:25,sp:4.2},{k:'sedan',w:25,sp:5},{k:'van',w:10,sp:4.4},{k:'moto',w:10,sp:5.6}];
 const TRAF_COL=['#d84a4a','#3a7bd5','#f2c230','#f5f5f5','#6ab04c','#8e44ad','#2d3436','#e67e22'],SONG_COL=['#d8392b','#2f6fd0','#f0a020','#2e9e55'];
 const trafLen=r=>{let n=0;for(let i=1;i<r.length;i++)n+=Math.abs(r[i][0]-r[i-1][0])+Math.abs(r[i][1]-r[i-1][1]);return n};
 function trafPos(r,s){let a=s;for(let i=1;i<r.length;i++){const p=r[i-1],q=r[i],L=Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1]);if(a<=L||i===r.length-1){const t=L?Math.min(1,a/L):0,dx=Math.sign(q[0]-p[0]),dy=Math.sign(q[1]-p[1]);return{x:p[0]+(q[0]-p[0])*t,y:p[1]+(q[1]-p[1])*t,dir:dx>0?'r':dx<0?'l':dy<0?'u':'d'}}a-=L}return{x:r[0][0],y:r[0][1],dir:'r'}}
-function trafSpawn(force){
- if(CARS.length>=3)return null;const ri=Math.random()<.5?0:1,r=TRAF_RT[ri],L=trafLen(r);let sp=0,near=1e9;
- if(typeof P!=='undefined'&&P){const px=P.x/TS,py=P.y/TS;for(let s=0;s<=L;s+=1){const q=trafPos(r,s),d=Math.hypot(q.x-px,q.y-py);if(d<near){near=d;sp=s}}}
- if(near>14&&!force)return null;
- const s0=Math.max(0,sp-19);if(CARS.some(c=>c.ri===ri&&Math.abs(c.s-s0)<6))return null;
- let w=Math.random()*100,ty=TRAF_TYPES[0];for(const t of TRAF_TYPES){if(w<t.w){ty=t;break}w-=t.w}
- const c={ri,s:s0,k:ty.k,sp:ty.sp*(.9+Math.random()*.2),v:0,col:ty.k==='song'?SONG_COL[Math.floor(Math.random()*SONG_COL.length)]:TRAF_COL[Math.floor(Math.random()*TRAF_COL.length)],pax:ty.k==='song'?1+Math.floor(Math.random()*4):0,seed:Math.random()*100,hk:0};
- if(c.k==='song'){const al=NPCS.filter(n=>n.look);const n=al.length?al[Math.floor(Math.random()*al.length)]:null;c.who=n&&ri===0?n.name:null}
- CARS.push(c);return c}
+const trafNow=()=>Date.now()+(window._clkOff||0);
+function trafH(a){a=Math.imul((a|0)^0x9e3779b9,0x85ebca6b);a^=a>>>13;a=Math.imul(a,0xc2b2ae35);a^=a>>>16;return a>>>0}
+/* รถทุกคันที่ "กำลังวิ่งอยู่" ณ เวลา T (วินาที) — ฟังก์ชันบริสุทธิ์: T เดียวกัน = ผลเดียวกันทุกเครื่อง */
+function trafAt(T){
+ const out=[];
+ TRAF_RT.forEach((r,ri)=>{const L=trafLen(r),life=L/TRAF_SPD,n1=Math.floor(T/TRAF_SLOT),n0=Math.floor((T-life)/TRAF_SLOT)-1;
+  for(let n=n0;n<=n1;n++){const h=trafH(n*8+ri+1);if((h%1000)/1000>=TRAF_PR[ri])continue;
+   const t0=n*TRAF_SLOT+((h>>>10)%1000)/1000*TRAF_SLOT,s=(T-t0)*TRAF_SPD;if(s<0||s>=L)continue;
+   const h2=trafH(h+101),h3=trafH(h+202),h4=trafH(h+303);let w=h2%100,ty=TRAF_TYPES[0];for(const t of TRAF_TYPES){if(w<t.w){ty=t;break}w-=t.w}
+   const q=trafPos(r,s),al=Math.max(0,Math.min(1,s/3,(L-s)/3));
+   out.push({id:ri+':'+n,ri,s,L,x:q.x,y:q.y,dir:q.dir,al,k:ty.k,v:TRAF_SPD,col:ty.k==='song'?SONG_COL[h3%SONG_COL.length]:TRAF_COL[h3%TRAF_COL.length],pax:ty.k==='song'?1+h4%4:0,seed:(h4%10000)/100,who:null,_h:h4})}});
+ return out}
 function trafficTick(dt){
- if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){return}
- dt=Math.min(dt,.1);const hr=S.min/60;
- TRAF.t+=dt;if(TRAF.t>=TRAF_EVERY){TRAF.t=0;if(hr>=5.5&&hr<22&&Math.random()<TRAF_P)trafSpawn()}
- const px=P.x/TS,py=P.y/TS;
- for(let i=CARS.length-1;i>=0;i--){const c=CARS[i],r=TRAF_RT[c.ri],L=trafLen(r),q=trafPos(r,c.s);
-  let want=c.sp;
-  for(const o of CARS){if(o===c||o.ri!==c.ri||o.s<=c.s)continue;if(o.s-c.s<3.6)want=Math.min(want,o.v)}
-  const ah=1.6+c.v*.5;let dx=q.dir==='r'?1:q.dir==='l'?-1:0,dy=q.dir==='d'?1:q.dir==='u'?-1:0;
-  const rx=px-q.x,ry=py-q.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
-  if(fw>0&&fw<ah+1.5&&lat<1){want=0;if(c.v<.3&&TRAF.hk<=0&&!c.hk){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}
-  c.v+=(want-c.v)*Math.min(1,dt*3.5);if(c.v<.02)c.v=0;c.s+=c.v*dt;
-  if(c.s>=L){CARS.splice(i,1);continue}
-  const n=trafPos(r,c.s);c.x=n.x;c.y=n.y;c.dir=n.dir}
- TRAF.hk-=dt}
+ if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){if(CARS.length){CARS.length=0;TRAF.live.clear()}return}
+ const list=trafAt(trafNow()/1000),seen=new Set(),px=P.x/TS,py=P.y/TS;
+ for(const n of list){seen.add(n.id);let c=TRAF.live.get(n.id);
+  if(!c){c=n;if(c.k==='song'){const al=NPCS.filter(q=>q.look);c.who=al.length&&c.ri%2===0?al[c._h%al.length].name:null}c.hk=0;TRAF.live.set(c.id,c);CARS.push(c)}
+  else{c.s=n.s;c.x=n.x;c.y=n.y;c.dir=n.dir;c.al=n.al}
+  /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
+  const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
+  if(fw>0&&fw<4&&lat<1&&TRAF.hk<=0&&!c.hk){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}
+ for(let i=CARS.length-1;i>=0;i--)if(!seen.has(CARS[i].id)){TRAF.live.delete(CARS[i].id);CARS.splice(i,1)}
+ TRAF.hk-=Math.min(dt,.1)}
 function trafWheel(g,x,y,r){g.fillStyle='#1d1f23';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#b9bec6';g.beginPath();g.arc(x,y,r*.45,0,7);g.fill();g.fillStyle='#8a9099';g.beginPath();g.arc(x,y,r*.18,0,7);g.fill()}
 function trafPoly(g,pts,col){g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}
 function trafShade(col,k){const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(col);if(!m)return col;const f=v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*k)));return 'rgb('+f(m[1])+','+f(m[2])+','+f(m[3])+')'}
 /* วาดรถ: x,y = กึ่งกลางตัวรถ ที่ระดับล้อแตะถนน (พิกัดโลก) */
 function drawCarW(c){if(c.x===undefined)return;const X=c.x*TS,Y=c.y*TS+9,col=c.col,dk=trafShade(col,.72),lt=trafShade(col,1.18),WIN='#bfe6f5';
- g.save();g.translate(X,Y);
+ g.save();g.translate(X,Y);if(c.al!=null&&c.al<1)g.globalAlpha=Math.max(0,c.al);
  g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,1,c.dir==='l'||c.dir==='r'?(c.k==='song'?34:30):15,4,0,0,7);g.fill();
  const bob=c.v>.2?Math.sin(performance.now()/60+c.seed)*.5:0;g.translate(0,bob);
  if(c.dir==='l'||c.dir==='r'){if(c.dir==='l')g.scale(-1,1);
