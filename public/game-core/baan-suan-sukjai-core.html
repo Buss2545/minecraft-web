@@ -7361,6 +7361,10 @@ const TRAF_RT=[
  [[72.5,-15],[72.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]],         /* 2 สารใจ → ถนนสายหลัก → วงแหวนตะวันตก/เหนือ → กลับขึ้นเหนือ */
  [[82.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]]];                    /* 3 ตะวันออก → ผ่านหมู่บ้านทั้งสาย → ขึ้นเหนือไปสารใจ */
 const TRAF_PR=[.5,.5,.13,.13]; /* โอกาสมีรถต่อ "ช่วง 9 วินาที" ของแต่ละเส้นทาง */
+/* ช่องที่อยู่บนเลนรถวิ่ง (ใช้กันไม่ให้ NPC/รถเข็นไปยืนขวางทาง) */
+function onLane(tx,ty,m){m=m==null?.75:m;const cx=tx+.5,cy=ty+.5;for(const r of TRAF_RT)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];
+ if(a[0]===b[0]){if(Math.abs(cx-a[0])<=m&&cy>=Math.min(a[1],b[1])-m&&cy<=Math.max(a[1],b[1])+m)return true}
+ else if(Math.abs(cy-a[1])<=m&&cx>=Math.min(a[0],b[0])-m&&cx<=Math.max(a[0],b[0])+m)return true}return false}
 const TRAF_TYPES=[{k:'song',w:30,sp:3.6},{k:'pick',w:25,sp:4.2},{k:'sedan',w:25,sp:5},{k:'van',w:10,sp:4.4},{k:'moto',w:10,sp:5.6}];
 const TRAF_COL=['#d84a4a','#3a7bd5','#f2c230','#f5f5f5','#6ab04c','#8e44ad','#2d3436','#e67e22'],SONG_COL=['#d8392b','#2f6fd0','#f0a020','#2e9e55'];
 const trafLen=r=>{let n=0;for(let i=1;i<r.length;i++)n+=Math.abs(r[i][0]-r[i-1][0])+Math.abs(r[i][1]-r[i-1][1]);return n};
@@ -7377,7 +7381,15 @@ function trafAt(T){
    const q=trafPos(r,s),al=Math.max(0,Math.min(1,s/3,(L-s)/3));
    out.push({id:ri+':'+n,ri,s,L,x:q.x,y:q.y,dir:q.dir,al,k:ty.k,v:TRAF_SPD,col:ty.k==='song'?SONG_COL[h3%SONG_COL.length]:TRAF_COL[h3%TRAF_COL.length],pax:ty.k==='song'?1+h4%4:0,seed:(h4%10000)/100,who:null,_h:h4})}});
  return out}
-function trafficTick(dt){
+/* รถวิ่งเข้าใกล้ NPC ที่ยืนอยู่บนเลน: NPC ขยับหลบออกข้างทางเล็กน้อย (ผู้เล่นเจอรถบีบแตรอยู่แล้ว) แล้วบีบแตรเตือนเหมือนกัน */
+const TRAF_DT={dt:.016};
+function trafDodge(c,dx,dy){if(!S||!S.npcR)return;const act=[];NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)act.push(r)});SK.forEach(k=>{if(k.r&&!k.r.inside&&k.t!=='monk')act.push(k.r)});
+ for(const r of act){if(r.moving)continue;const rx=r.x/TS-c.x,ry=r.y/TS-c.y,fw=rx*dx+ry*dy,lat=rx*dy-ry*dx;
+  if(fw<-.8||fw>4.5||Math.abs(lat)>1.15)continue;
+  const sg=lat>=0?1:-1,st=Math.max(.5,Math.min(TRAF_DT.dt,.1)*60);
+  for(const q of [sg,-sg]){const ox=dy*q,oy=-dx*q,nx=r.x+ox*st,ny=r.y+oy*st;if(free(nx,ny)&&((ground[Math.floor(ny/TS)]||[])[Math.floor(nx/TS)]!==9)){r.x=nx;r.y=ny;r.ox2=(r.ox2||0)+ox*st;r.oy2=(r.oy2||0)+oy*st;break}}
+  if(TRAF.hk<=0&&!c.hk&&fw>0&&fw<4){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}}
+function trafficTick(dt){TRAF_DT.dt=dt;
  if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){if(CARS.length){CARS.length=0;TRAF.live.clear()}return}
  const list=trafAt(trafNow()/1000),seen=new Set(),px=P.x/TS,py=P.y/TS;
  for(const n of list){seen.add(n.id);let c=TRAF.live.get(n.id);
@@ -7385,6 +7397,7 @@ function trafficTick(dt){
   else{c.s=n.s;c.x=n.x;c.y=n.y;c.dir=n.dir;c.al=n.al}
   /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
   const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
+  trafDodge(c,dx,dy);
   if(fw>0&&fw<4&&lat<1&&TRAF.hk<=0&&!c.hk){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}
  for(let i=CARS.length-1;i>=0;i--)if(!seen.has(CARS[i].id)){TRAF.live.delete(CARS[i].id);CARS.splice(i,1)}
  TRAF.hk-=Math.min(dt,.1)}
@@ -7834,7 +7847,7 @@ function standSpot(loc,n){const l=LOC[loc],bx=Math.floor(l[0]),by=Math.floor(l[1
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=bx+dx,y=by+dy;if(isSolid(x,y))continue;
    if((ground[y]||[])[x]===4&&loc!=='dock'&&loc!=='pier')continue;
    if(fish&&!(wat(Math.floor(((x+.5)*TS-57)/TS),y)||wat(Math.floor(((x+.5)*TS+57)/TS),y)))continue;
-   if(MONK_AVOID(x+.5,y+.5))continue;/* ไม่ให้ NPC (ครู/ผู้หญิง ฯลฯ) ยืนชิดพระ */
+   if(MONK_AVOID(x+.5,y+.5)||(loc!=='dock'&&loc!=='pier'&&onLane(x,y)&&dx*dx+dy*dy>0))continue;/* ไม่ให้ NPC (ครู/ผู้หญิง ฯลฯ) ยืนชิดพระ */
    cand.push([x,y,Math.max(Math.abs(dx),Math.abs(dy))*10+Math.abs(dx)+Math.abs(dy)])}
   cand.sort((a,b)=>a[2]-b[2]);
   ok=cand.filter(q=>(q[0]===bx&&q[1]===by)||findPath(bx,by,q[0],q[1]));if(!ok.length)ok=[[bx,by,0]];SPOTC[key]=ok}
@@ -9388,7 +9401,7 @@ let _koy=null,_koyT=0;
 /* ช่วงเวลา: sit = พักที่เพิง (ข้างบ้านยายสี/ห้องน้ำสาธารณะ ฝั่งตะวันตกเฉียงเหนือ) • cart = อยู่กับรถที่ลานกลาง • bins = เดินเก็บของที่ถังขยะ */
 function koyMode(){const m=S.min;return m<480||m>=1020?'sit':(m>=600&&m<780)?'bins':'cart'}
 function koyDest(mode,k){return mode==='sit'?KOY_SEAT:mode==='bins'?KOY_BINS[k.bi]:KOY_CART}
-function koyPos(){if(!_koy){const seat=KOY_SEAT;_koy={cx:(KOY_HUT.x0+KOY_HUT.w+.55)*TS,cy:(KOY_HUT.y0+2.5)*TS,cdir:1,x:seat[0],y:seat[1],q:[],dir:'d',wd:0,moving:false,wait:1.2,sit:true,mode:'sit',bi:0,pick:0,far:0}}return _koy}
+function koyPos(){if(!_koy){const seat=KOY_SEAT;_koy={cx:(KOY_HUT.x0-.55)*TS,cy:(KOY_HUT.y0+2.5)*TS,cdir:-1,x:seat[0],y:seat[1],q:[],dir:'d',wd:0,moving:false,wait:1.2,sit:true,mode:'sit',bi:0,pick:0,far:0}}return _koy}
 /* หาทางเดินด้วย BFS บนตารางช่อง (หลบสิ่งกีดขวาง/น้ำ) แล้วตัดจุดที่เรียงตรงกันออก */
 function koyPass(x,y){if(x<WX0||x>WX1||y<WY0||y>WY1)return false;try{if(isSolid(x,y))return false;const r=ground[y]&&ground[y][x];return r!==2&&r!==9}catch(e){return false}}
 function koyPath(from,to){const sx=Math.floor(from[0]/TS),sy=Math.floor(from[1]/TS),tx=Math.floor(to[0]/TS),ty=Math.floor(to[1]/TS);
@@ -9402,7 +9415,7 @@ function koyPath(from,to){const sx=Math.floor(from[0]/TS),sy=Math.floor(from[1]/
 function koyTravel(k,to){const p=koyPath([k.x,k.y],to);k.q=p||[to.slice()]}
 function koyStep(dt){const k=koyPos(),mode=koyMode();
  /* รถเข็นตามพี่ก้อย: ตอนนั่งพักจอดข้างกระท่อม ตอนเดินเก็บขยะเข็นไปด้วย */
- {if(k.moving)k.cd=k.dir;const cd=k.cd||'r',pk=k.mode==='sit'&&!k.q.length&&Math.hypot(k.x-KOY_SEAT[0],k.y-KOY_SEAT[1])<40,tx=pk?(KOY_HUT.x0+KOY_HUT.w+.55)*TS:k.x+(k.cs||1)*26,ty=pk?(KOY_HUT.y0+2.5)*TS:k.y+(cd==='u'?14:cd==='d'?5:12);if(!pk){if(cd==='l')k.cs=1;else if(cd==='r')k.cs=-1;else if(!k.cs)k.cs=1}if(k.cx===undefined||Math.hypot(k.cx-tx,k.cy-ty)>900){k.cx=tx;k.cy=ty}const dx=tx-k.cx,dy=ty-k.cy,d=Math.hypot(dx,dy),sp=Math.min(d,(k.moving?62:90)*dt);if(d>.5){k.cx+=dx/d*sp;k.cy+=dy/d*sp;if(pk&&Math.abs(dx)>1)k.cdir=dx<0?-1:1}else if(!k.cdir)k.cdir=1;if(!pk&&k.cs)k.cdir=k.cs}
+ {if(k.moving)k.cd=k.dir;const cd=k.cd||'r',pk=k.mode==='sit'&&!k.q.length&&Math.hypot(k.x-KOY_SEAT[0],k.y-KOY_SEAT[1])<40,tx=pk?(KOY_HUT.x0-.55)*TS:k.x+(k.cs||1)*26,ty=pk?(KOY_HUT.y0+2.5)*TS:k.y+(cd==='u'?14:cd==='d'?5:12);if(!pk){if(cd==='l')k.cs=1;else if(cd==='r')k.cs=-1;else if(!k.cs)k.cs=1}if(k.cx===undefined||Math.hypot(k.cx-tx,k.cy-ty)>900){k.cx=tx;k.cy=ty}const dx=tx-k.cx,dy=ty-k.cy,d=Math.hypot(dx,dy),sp=Math.min(d,(k.moving?62:90)*dt);if(d>.5){k.cx+=dx/d*sp;k.cy+=dy/d*sp;if(pk&&Math.abs(dx)>1)k.cdir=dx<0?-1:1}else if(!k.cdir)k.cdir=1;if(!pk&&k.cs)k.cdir=k.cs}
  if(mode!==k.mode){k.mode=mode;k.pick=0;k.sit=false;k.q=[];k.moving=false;k.wait=0}
  const dist=Math.hypot(P.x-k.x,P.y-k.y);
  /* อยู่ไกลผู้เล่นมาก: ย้ายไปจุดหมายของช่วงเวลานั้นทันที (ไม่ต้องเดินให้ไม่มีใครเห็น) */
@@ -9419,7 +9432,7 @@ function koyStep(dt){const k=koyPos(),mode=koyMode();
  if(k.mode==='bins'){if(far>3){koyTravel(k,dst);return}k.pick=3.6;k.dir='u';return}
  if(far>150&&k.wait<=0){koyTravel(k,dst);return}
  if(far>150){k.wait-=dt;return}
- k.wait-=dt;if(k.wait<=0){const a=Math.random()*6.283,r=14+Math.random()*34,tx=k.cx+Math.cos(a)*r,ty=k.cy+Math.sin(a)*r*.5;if(!isSolid(Math.floor(tx/TS),Math.floor(ty/TS))){k.q=[[tx,ty]];k.wait=2+Math.random()*3}else k.wait=.6}}
+ k.wait-=dt;if(k.wait<=0){const a=Math.random()*6.283,r=14+Math.random()*34,tx=k.cx+Math.cos(a)*r,ty=k.cy+Math.sin(a)*r*.5;if(!isSolid(Math.floor(tx/TS),Math.floor(ty/TS))&&!onLane(Math.floor(tx/TS),Math.floor(ty/TS))){k.q=[[tx,ty]];k.wait=2+Math.random()*3}else k.wait=.6}}
 /* เพิงพักโล่ง ๆ: แผ่นไม้ปูพื้น เสื่อ หลังคาผ้าใบ ไม่มีผนัง (วาดพื้นก่อนตัวละคร หลังคา/เสาทีหลัง) */
 function drawKoyHutFloor(){const X=KOY_HUT.x0*TS,Y=KOY_HUT.y0*TS,Wd=KOY_HUT.w*TS;
  g.fillStyle='#8d6a3f';g.fillRect(X+2,Y+TS*.75,Wd-4,TS*2.45);g.fillStyle='#a67c4a';for(let i=0;i<6;i++)g.fillRect(X+4,Y+TS*.85+i*13,Wd-8,6);
