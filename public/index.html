@@ -91,11 +91,15 @@ dialog p{font-size:.92rem;opacity:.8;margin-bottom:14px;line-height:1.5}
 .music:focus-visible{outline:3px solid var(--marigold);outline-offset:3px}
 .music[hidden],.acbtn[hidden]{display:none}
 .title{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#ntDlg{width:min(92vw,380px);text-align:center}
+#ntDlg{width:min(94vw,460px);text-align:center}
 #ntDlg[open]{animation:ntIn .28s cubic-bezier(.2,1.2,.4,1)}
 #ntDlg .bell{font-size:2.4rem;line-height:1;margin-bottom:4px}
 #ntDlg h2{margin-bottom:12px}
-#ntList{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow:auto;margin-bottom:16px;text-align:left}
+#ntList{display:flex;flex-direction:column;gap:10px;max-height:58vh;overflow:auto;overscroll-behavior:contain;margin-bottom:12px;padding:2px 2px 6px;text-align:left;outline:none}
+#ntList:focus,#ntList:focus-visible{outline:none}
+#ntCount{font-size:.8rem;opacity:.75;margin:-6px 0 10px}
+#ntList .nt.fresh{background:#fff8dc}
+#ntList .nw{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:#c0392b;color:#fff;font:700 .62rem 'Pridi',serif;vertical-align:middle}
 #ntList .nt{font-size:.92rem;padding:10px 12px}
 #ntOk{width:100%;min-height:50px;font:700 1.15rem 'Pridi',serif;color:var(--ink);background:var(--marigold);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
 #ntOk:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -493,6 +497,7 @@ dialog h2{font-family:'Chonburi','Pridi',serif;font-weight:400}
 <dialog id="ntDlg" aria-labelledby="ntTitle">
   <div class="bell" aria-hidden="true">📢</div>
   <h2 id="ntTitle">ประกาศจากทีมงาน</h2>
+  <div id="ntCount"></div>
   <div id="ntList"></div>
   <button id="ntOk" type="button">รับทราบ</button>
 </dialog>
@@ -516,7 +521,7 @@ dialog h2{font-family:'Chonburi','Pridi',serif;font-weight:400}
     <div id="lockSt" style="font-size:.8rem;min-height:1.2em"></div>
     <h2 style="margin-top:12px">📢 ประกาศ</h2>
     <select id="admK"><option value="update">✨ อัปเดต</option><option value="maint">🛠 ปิดปรับปรุง</option><option value="info">📢 ทั่วไป</option></select>
-    <textarea id="admTx" maxlength="200" placeholder="พิมพ์ข้อความประกาศ (สูงสุด 200 ตัวอักษร)"></textarea>
+    <textarea id="admTx" maxlength="500" placeholder="พิมพ์ข้อความประกาศ (สูงสุด 500 ตัวอักษร)"></textarea>
     <label class="alab" for="admAt">🕒 เวลาที่แสดงในประกาศ (ตั้งเองได้)</label>
     <input id="admAt" type="datetime-local">
     <div class="aq"><button class="ab" type="button" data-m="0">ตอนนี้</button><button class="ab" type="button" data-m="30">+30 นาที</button><button class="ab" type="button" data-m="60">+1 ชม.</button><button class="ab" type="button" data-m="1440">พรุ่งนี้</button></div>
@@ -611,14 +616,15 @@ dialog h2{font-family:'Chonburi','Pridi',serif;font-weight:400}
     var u=m<60?m+' นาที':m<1440?Math.floor(m/60)+' ชม.'+(m%60?' '+m%60+' นาที':''):Math.floor(m/1440)+' วัน';
     return df>0?'อีก '+u:u+'ที่แล้ว';
   }
+  var SEEN=[];
   function paintNotice(items,el,del){
     el.innerHTML='';
     (items||[]).forEach(function(n){
       var k=ICON[n.k]?n.k:'info',at=+n.at||+n.t||0,fut=at>Date.now();
-      var d=document.createElement('div');d.className='nt '+k+(fut?'':' past');
+      var d=document.createElement('div'),isNew=!del&&n.id&&SEEN.indexOf(n.id)<0;d.className='nt '+k+(fut?'':' past')+(isNew?' fresh':'');
       var ic=document.createElement('span');ic.className='ni';ic.textContent=ICON[k];
       var bd=document.createElement('div');bd.className='nb';
-      if(!del){var lb=document.createElement('span');lb.className='nl';lb.textContent=LABEL[k];bd.appendChild(lb)}
+      if(!del){var lb=document.createElement('span');lb.className='nl';lb.textContent=LABEL[k];bd.appendChild(lb);if(isNew){var nw=document.createElement('span');nw.className='nw';nw.textContent='ใหม่';lb.appendChild(nw)}}
       var tx=document.createElement('span');tx.className='nx';tx.textContent=n.text||'';bd.appendChild(tx);
       if(at){var tm=document.createElement('time');tm.appendChild(document.createTextNode('🕒 '+fmtAt(at)));
         var cd=document.createElement('span');cd.className='cd';cd.textContent=relAt(at);tm.appendChild(cd);bd.appendChild(tm)}
@@ -628,14 +634,16 @@ dialog h2{font-family:'Chonburi','Pridi',serif;font-weight:400}
     });
   }
   function seenIds(){try{return JSON.parse(localStorage.getItem('bsj_notice_seen')||'[]')}catch(e){return[]}}
-  function markSeen(){try{localStorage.setItem('bsj_notice_seen',JSON.stringify(ntItems.map(function(n){return n.id}).slice(0,20)))}catch(e){}}
+  function markSeen(){try{localStorage.setItem('bsj_notice_seen',JSON.stringify(ntItems.map(function(n){return n.id}).slice(0,60)))}catch(e){}}
   function closeNotice(){markSeen();if(ntDlg.close)ntDlg.close();else ntDlg.removeAttribute('open')}
   function loadNotice(){
     fetch('/api/notice',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
       ntItems=d.items||[];
       var seen=seenIds(),fresh=ntItems.some(function(n){return seen.indexOf(n.id)<0});
       if(!fresh||document.querySelector('dialog[open]'))return; /* โชว์เมื่อมีประกาศใหม่ และไม่มีหน้าต่างอื่นเปิดอยู่ */
-      paintNotice(ntItems,ntList);
+      SEEN=seen;var nf=ntItems.filter(function(n){return seen.indexOf(n.id)<0}).length;
+      document.getElementById('ntCount').textContent='ทั้งหมด '+ntItems.length+' รายการ • ใหม่ '+nf+' รายการ';
+      paintNotice(ntItems,ntList);ntList.scrollTop=0;
       if(ntDlg.showModal)ntDlg.showModal();else ntDlg.setAttribute('open','');
     }).catch(function(){});
   }
