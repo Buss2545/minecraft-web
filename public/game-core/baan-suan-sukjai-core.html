@@ -4838,9 +4838,36 @@ const MP=(()=>{
   function onJbErr(m){toast(m.err==='locked'?'🔒 ใส่รหัสผิดหลายครั้ง ลองใหม่ใน '+Math.ceil((m.wait||300)/60)+' นาที':m.err==='pw'?'🔑 รหัสแอดมินไม่ถูกต้อง':m.err==='url'?'🎵 ลิงก์ต้องเป็น https:// เท่านั้น':'🎵 เฉพาะหัวห้องหรือแอดมินที่ตั้งเพลงห้องได้',3000);if(m.err==='pw'||m.err==='locked')JB.pw=''}
  function jbSend(type,o){if(!M.on||!M.ws||M.ws.readyState!==1){toast('🎵 ต้องออนไลน์ในห้องก่อน');return false}try{M.ws.send(JSON.stringify(Object.assign({type,pw:M.pvpHost?'':JB.pw},o||{})));return true}catch(e){return false}}
  const jbShow=()=>!!(M.on&&(M.pvpHost||JB.pw||JB.url));
+ /* 🇹🇭 วิทยุออนไลน์ของไทย: โหลดรายชื่อสถานีไทยทั้งหมดที่ยังออนไลน์จาก radio-browser.info (ฐานข้อมูลสาธารณะ ตรวจสถานะสตรีมเป็นระยะ)
+    เฉพาะสตรีม https (เบราว์เซอร์บล็อกสตรีม http บนเว็บ https) และไม่ใช่ HLS (.m3u8 เล่นใน <audio> ไม่ได้บน Chrome/Android) • แคช 12 ชม. ในเครื่อง
+    หัวห้อง/แอดมินเลือกสถานี → ส่ง jb:set (url = ลิงก์สตรีม) → ทุกคนในห้องฟังสถานีเดียวกัน (สตรีมสด ไม่มีการเลื่อนเวลาให้ตรงกัน) */
+ const THR={list:null,q:'',pg:0,tok:0},THR_API=['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://at1.api.radio-browser.info'],THR_PG=20;
+ async function thrLoad(force){
+  if(THR.list&&!force)return THR.list;
+  if(!force){try{const c=JSON.parse(localStorage.getItem('bssj_thr')||'null');if(c&&Date.now()-c.t<432e5&&Array.isArray(c.l)&&c.l.length)return THR.list=c.l}catch(e){}}
+  const qs='/json/stations/search?countrycode=TH&hidebroken=true&order=clickcount&reverse=true&limit=1000';
+  for(const b of THR_API){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);const r=await fetch(b+qs,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)continue;const j=await r.json();if(!Array.isArray(j))continue;
+    const seen=new Set(),l=[];for(const x of j){const u=String(x.url_resolved||x.url||'').trim(),n=String(x.name||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+     if(!n||!/^https:\/\/\S{4,600}$/i.test(u)||+x.hls===1||+x.lastcheckok===0||seen.has(u))continue;seen.add(u);l.push({n:Array.from(n).slice(0,40).join(''),u,c:String(x.codec||'').slice(0,8),b:+x.bitrate||0})}
+    if(l.length){THR.list=l;try{localStorage.setItem('bssj_thr',JSON.stringify({t:Date.now(),l}))}catch(e){}return l}}catch(e){}}
+  return null}
+ async function thrMenu(force){
+  const tok=++THR.tok;
+  if(!THR.list||force){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'ปิด',alt:1,fn:()=>{THR.tok++;closeM()}}]);
+   const l=await thrLoad(force);if(tok!==THR.tok)return;
+   if(!l)return card('🇹🇭 วิทยุออนไลน์ไทย','⚠️ โหลดรายชื่อสถานีไม่ได้ (ต้องมีอินเทอร์เน็ต) ลองใหม่อีกครั้ง',[{t:'🔄 ลองใหม่',fn:()=>thrMenu(true)},{t:'← กลับ',alt:1,fn:jbMenu}])}
+  const q=THR.q.toLowerCase(),L=THR.list.filter(x=>!q||x.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(L.length/THR_PG));THR.pg=Math.max(0,Math.min(THR.pg,np-1));
+  const it=L.slice(THR.pg*THR_PG,(THR.pg+1)*THR_PG).map(x=>({t:'📻 '+x.n+(x.c||x.b?' • '+[x.c,x.b?x.b+'k':''].filter(Boolean).join(' '):''),fn:()=>{if(jbSend('jb:set',{url:x.u,title:x.n}))closeM()}}));
+  if(!it.length)it.push({t:'ไม่พบสถานีที่ค้นหา',dis:true,fn:()=>{}});
+  it.push({t:'🔍 ค้นหาชื่อสถานี'+(q?' (ตอนนี้: "'+THR.q+'")':''),alt:1,fn:()=>{const v=prompt('พิมพ์ชื่อสถานี (เว้นว่าง = ทั้งหมด)',THR.q);if(v==null)return;THR.q=v.trim();THR.pg=0;thrMenu()}});
+  if(THR.pg>0)it.push({t:'‹ หน้าก่อน',alt:1,fn:()=>{THR.pg--;thrMenu()}});
+  if(THR.pg<np-1)it.push({t:'หน้าถัดไป ›',alt:1,fn:()=>{THR.pg++;thrMenu()}});
+  it.push({t:'🔄 โหลดรายชื่อใหม่',alt:1,fn:()=>thrMenu(true)},{t:'← กลับ',alt:1,fn:jbMenu});
+  card('🇹🇭 วิทยุออนไลน์ไทย ('+L.length+' สถานี)','หน้า '+(THR.pg+1)+'/'+np+' • แตะสถานีเพื่อเปิดให้ทั้งห้องฟัง\n(สตรีมสด • สถานีที่เป็นลิงก์ http หรือ HLS เล่นในเกมไม่ได้ จึงไม่อยู่ในรายการ)',it)}
  function jbMenu(){
   const can=!!(M.on&&(M.pvpHost||JB.pw)),it=[];
   if(can){
+   it.push({t:'🇹🇭 วิทยุออนไลน์ไทย (เลือกสถานีเปิดให้ทั้งห้อง)',fn:()=>thrMenu()});
    it.push({t:'🔗 วางลิงก์ MP3 แล้วเปิดเพลงให้ทั้งห้อง',fn:()=>{const u=(prompt('วางลิงก์ไฟล์ MP3 (ต้องขึ้นต้น https://)',JB.url)||'').trim();if(!u)return;
     if(!/^https:\/\/\S{4,600}$/i.test(u))return toast('🎵 ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง');
     const t=(prompt('ชื่อเพลง (ไม่ใส่ก็ได้)','')||'').trim();if(jbSend('jb:set',{url:u,title:t}))closeM()}});
@@ -5584,25 +5611,30 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   else if(a==='lock'&&T.st==='trade'){T.theirLocked=true;renderTrade()}
   else if(a==='stale'&&T.st==='trade'){T.locked=false;renderTrade()}
   else if(a==='commit'&&T.st==='trade')applyCommit(cleanOff(m.mine),cleanOff(m.theirs))}
+ /* 🤝 หน้าแลกของแบบช่องไอเทม (สไตล์เดียวกับกระเป๋า/หีบ): ช่อง "ข้อเสนอของฉัน" • "ข้อเสนอของเขา" • "กระเป๋า" — แตะของในกระเป๋า = ใส่ข้อเสนอ, แตะของในข้อเสนอ = เอากลับ
+    (โปรโตคอลกับเซิร์ฟเวอร์เหมือนเดิม: offer/lock/commit) • ตารางกระเป๋าเรียงตามที่เปิดหน้านี้ ไม่ย้ายช่องตอนของหมด และช่องข้อเสนอมีขั้นต่ำ 10 ช่อง → แตะรัวๆ ตารางไม่เลื่อนหนีนิ้ว */
  function openTrade(){
-  clearTimeout(T.tmo);T.st='trade';T.mine={money:0,items:{}};T.theirs={money:0,items:{}};T.locked=false;T.theirLocked=false;T.tv=0;T.busy=false;
+  clearTimeout(T.tmo);T.st='trade';T.mine={money:0,items:{}};T.theirs={money:0,items:{}};T.locked=false;T.theirLocked=false;T.tv=0;T.busy=false;T.q=1;
   const c=h('div',{class:'card',style:'max-height:86vh;overflow-y:auto'});
-  const ui=T.ui={items:{},mb:[]};
+  const ui=T.ui={mb:[],qb:[]};
+  const catSort=(a,b)=>{const x=info(a),y=info(b);return String(x.cat).localeCompare(String(y.cat),'th')||String(x.n).localeCompare(String(y.n),'th')};
+  T.ord=Object.keys(S.inv).filter(k=>S.inv[k]>0&&okKey(k)).sort(catSort);
   c.append(h('h3',{},'🤝 แลกของกับ '+T.name));
   ui.status=h('div',{class:'sub'},'');c.append(ui.status);
-  c.append(h('div',{class:'sub'},'📤 ของที่คุณให้'));
+  ui.inf=h('div',{class:'mcInfo'},'แตะของในกระเป๋า = ใส่ในข้อเสนอ • แตะของในข้อเสนอ = เอากลับ');
+  c.append(h('div',{class:'tabs sm'},...[[1,'×1'],[10,'×10'],[9999,'ทั้งหมด']].map(([q,t])=>{const b=h('button',{class:T.q===q?'on':'',onclick:()=>{T.q=q;ui.qb.forEach(x=>x.b.classList.toggle('on',x.q===q))}},t);ui.qb.push({q,b});return b})));
+  c.append(h('div',{class:'mcHead'},'📤 ของที่คุณให้'));
+  ui.gm=h('div',{class:'mcg o5'});c.append(ui.gm);
   ui.mTxt=h('b',{},'฿0');
   const mrow=h('div',{class:'row'},h('span',{},'💰 เงิน (มี ฿'+S.money+') → ',ui.mTxt));
   [[-100,'−100'],[-10,'−10'],[10,'+10'],[100,'+100']].forEach(([d,t])=>{const b=h('button',{onclick:()=>chg('money',d)},t);ui.mb.push(b);mrow.append(b)});
   c.append(mrow);
-  let _lc='';const catSort=(a,b)=>{const x=info(a),y=info(b);return String(x.cat).localeCompare(String(y.cat),'th')||String(x.n).localeCompare(String(y.n),'th')};
-  Object.keys(S.inv).filter(k=>S.inv[k]>0&&okKey(k)).sort(catSort).forEach(k=>{
-   if(info(k).cat!==_lc){_lc=info(k).cat;c.append(h('div',{class:'sub',style:'margin-top:6px'},'— '+_lc+' —'))}
-   const i=info(k),tx=h('b',{},'0'),bm=h('button',{onclick:()=>chg(k,-1)},'−'),bp=h('button',{onclick:()=>chg(k,1)},'+');
-   ui.items[k]={tx,bm,bp};c.append(h('div',{class:'row'},h('span',{},icx(k,i),i.n+' (มี '+S.inv[k]+') → ',tx),bm,bp))});
-  if(!Object.keys(ui.items).length)c.append(h('div',{class:'sub'},'(ยังไม่มีไอเทมในกระเป๋า แต่แลกเงินได้)'));
-  c.append(h('div',{class:'sub',style:'margin-top:8px'},'📥 ของที่ '+T.name+' ให้'));
-  ui.theirs=h('div',{class:'sub',style:'white-space:pre-line'},'');c.append(ui.theirs);
+  c.append(h('div',{class:'mcHead'},'📥 ของที่ '+T.name+' ให้'));
+  ui.gt=h('div',{class:'mcg o5'});c.append(ui.gt);
+  ui.tMoney=h('div',{class:'pill'},'');c.append(ui.tMoney);
+  c.append(h('div',{class:'mcHead'},'🎒 กระเป๋า (แตะ = ใส่ข้อเสนอ)'));
+  ui.gb=h('div',{class:'mcg o5'});c.append(ui.gb,ui.inf);
+  if(!T.ord.length)c.append(h('div',{class:'sub'},'(ยังไม่มีไอเทมในกระเป๋า แต่แลกเงินได้)'));
   ui.ok=h('button',{class:'b',onclick:()=>{if(!T||T.locked||T.busy)return;if(!Object.keys(T.mine.items).length&&!T.mine.money&&!Object.keys(T.theirs.items).length&&!T.theirs.money)return toast('ยังไม่มีอะไรให้แลก');T.locked=true;tsend({act:'lock',to:T.peer,sv:T.tv});renderTrade()}},'✅ ยืนยัน');
   ui.cx=h('button',{class:'b alt',onclick:()=>{if(!T)return;T.busy=true;tsend({act:'cancel',to:T.peer});renderTrade();setTimeout(()=>{if(T&&T.busy&&T.st==='trade'){endTrade()}},4000)}},'ยกเลิกการแลก');
   c.append(ui.ok,ui.cx);
@@ -5612,13 +5644,19 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   if(k==='money'){T.mine.money=Math.max(0,Math.min(S.money,T.mine.money+d))}
   else{const n=Math.max(0,Math.min(have(k),(T.mine.items[k]||0)+d));if(n)T.mine.items[k]=n;else delete T.mine.items[k]}
   T.locked=false;T.theirLocked=false;
-  tsend({act:'offer',to:T.peer,money:T.mine.money,items:T.mine.items});renderTrade()}
+  tsend({act:'offer',to:T.peer,money:T.mine.money,items:T.mine.items});sfx('tap');renderTrade()}
  function renderTrade(){
   if(!T||T.st!=='trade'||!T.ui)return;const u=T.ui,lk=T.locked||T.busy;
+  /* วาดช่องใหม่ แต่คงโฟกัส (จอย/คีย์บอร์ด) ไว้ที่ช่องลำดับเดิม */
+  const fill=(g,sl)=>{const a=document.activeElement,fi=a&&g.contains(a)?[...g.children].indexOf(a.closest('.slot')||a):-1;g.replaceChildren(...sl);if(fi>=0&&g.children[fi]){try{g.children[fi].focus({preventScroll:true})}catch(e){}}};
   u.mTxt.textContent='฿'+T.mine.money;u.mb.forEach(b=>b.disabled=lk);
-  Object.keys(u.items).forEach(k=>{const n=T.mine.items[k]||0,e=u.items[k];e.tx.textContent=n;e.bm.disabled=lk||n<=0;e.bp.disabled=lk||n>=have(k)});
-  u.theirs.textContent=offText(T.theirs);
-  u.status.textContent=T.busy?'กำลังยกเลิก…':T.locked?'✅ คุณยืนยันแล้ว รอ '+T.name+' ยืนยัน':T.theirLocked?'✅ '+T.name+' ยืนยันแล้ว — ตรวจของแล้วกดยืนยันได้เลย':'เลือกของที่จะแลก แล้วกดยืนยัน (ถ้ามีใครแก้ ต้องยืนยันใหม่)';
+  const offK=Object.keys(T.mine.items),mine=offK.map(k=>{const i=info(k),n=T.mine.items[k],sl=mcSlot(slIc(k),n,{tip:i.n+' ×'+n+' • แตะ = เอากลับ',info:u.inf,ct1:1,click:()=>chg(k,-T.q)});sl.disabled=lk;return sl});
+  const mg=h('div',{});mcPad(mg,mine.length,10,5);fill(u.gm,[...mine,...mg.children]);
+  const th=Object.keys(T.theirs.items).map(k=>{const i=info(k),n=T.theirs.items[k];return mcSlot(slIc(k),n,{tip:i.n+' ×'+n,info:u.inf,ct1:1,nodis:1})});
+  const tg=h('div',{});mcPad(tg,th.length,10,5);fill(u.gt,[...th,...tg.children]);
+  u.tMoney.textContent=T.theirs.money?'💰 เงินที่ได้: ฿'+T.theirs.money:'💰 เงินที่ได้: —';
+  fill(u.gb,T.ord.map(k=>{const i=info(k),left=Math.max(0,have(k)-(T.mine.items[k]||0)),sl=mcSlot(slIc(k),left,{tip:i.n+' ×'+left+' • แตะ = ใส่ข้อเสนอ',info:u.inf,ct1:1,click:()=>{if(left>0)chg(k,T.q)}});if(left<=0)sl.style.opacity='.35';sl.disabled=lk;return sl}));
+  u.status.textContent=T.busy?'กำลังยกเลิก…':T.locked?'✅ คุณยืนยันแล้ว รอ '+T.name+' ยืนยัน':T.theirLocked?'✅ '+T.name+' ยืนยันแล้ว — ตรวจของแล้วกดยืนยันได้เลย':'เลือกของที่จะแลก แล้วกดยืนยัน (ถ้ามีใครแก้ข้อเสนอ ต้องยืนยันใหม่)';
   u.ok.disabled=lk;u.ok.textContent=T.locked?'⏳ รออีกฝ่ายยืนยัน':'✅ ยืนยัน'}
  function applyCommit(mine,theirs){
   const n=T.name;
@@ -5865,7 +5903,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    else if(m.act==='ack'){const d=(m.req|0)-(m.n|0);if(d>0&&m.k)addInv(m.k,d);if(m.n>0){sfx('coin');toast('🏪 ส่ง'+iname(m.k)+' ×'+m.n+' เข้าสหกรณ์แล้ว')}else toast('🏪 สหกรณ์ไม่รับของชิ้นนี้แล้ว (ครบโควตา)')}
    else if(m.act==='rw'){if(m.ok){const r=COOP.rw[(m.g|0)%COOP.rw.length],mn=rwd(r.m);S.money+=mn;addInv(r.g[0],r.g[1]);const st=S.stat=S.stat||{};st.coop=(st.coop||0)+1;addXP('farm',60);sfx('level');toast('🏪 รับรางวัลสหกรณ์! +฿'+mn+' + '+r.gn,3400);save();try{badgeCheck()}catch(e){}}else toast('🏪 คุณรับรางวัลข้อนี้ไปแล้ว')}
    if(COOP.h)try{COOP.h()}catch(e){}}};
- return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,_t:{onTrade:m=>onTrade(m),T:()=>T,M},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
