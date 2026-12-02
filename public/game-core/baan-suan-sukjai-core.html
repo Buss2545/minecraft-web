@@ -17348,17 +17348,20 @@ function fridgeMenu(){
  c.append(h('button',{class:'b alt',onclick:closeM},'ปิด'));show(c)}
 
 /* ---------- fishing minigame ---------- */
+let FISHG=null; /* จอย/คีย์บอร์ดบังคับ "ยก" ผ่านตัวนี้ (เดิมจอยแค่ยิง click ซึ่งไม่ใช่การกดค้าง → ยกไม่ได้เลย) */
 function fishGame(id){
  const f=FISH[id],c=h('div',{class:'card'});let pos=.55,fy=.5,tg=.5,prog=.3,hold=false,tmr=0,done=false;
  const barH=clamp(.28-(f.diff-25)*.0018+lvOf('fish')*.012+(OUTD[S.outfit]&&OUTD[S.outfit].fish?.04:0)+(S.buff&&S.buff.k==='fish'?.06:0),.12,.45);
- c.append(h('h3',{},'🎣 ปลากัดเบ็ด!'),h('div',{class:'sub'},'กดค้างปุ่ม "ยก" ให้แถบเขียวทับปลา จนหลอดเต็ม'));
+ c.append(h('h3',{},'🎣 ปลากัดเบ็ด!'),h('div',{class:'sub'},'กดค้างปุ่ม "ยก" ให้แถบเขียวทับปลา จนหลอดเต็ม\n(คีย์บอร์ด: ค้าง Space / E / Enter / ↑ • จอย: ค้าง A / RT • แตะค้างตรงไหนของหน้าต่างก็ได้)'));
  const track=h('div',{class:'ftrack'}),zone=h('div',{class:'fzone'}),fi=h('div',{class:'ffish'},f.ic),pb=h('div',{class:'fprog'},h('i',{}));track.append(zone,fi);
  c.append(h('div',{class:'frow'},track,pb));
  const btn=h('button',{class:'b',style:'text-align:center;touch-action:none;margin-top:10px'},'⬆ ยก (กดค้าง)');
  const dn=e=>{e.preventDefault();hold=true},up=()=>{hold=false};
  btn.addEventListener('pointerdown',dn);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);
  c.append(btn,...((OPT.skipFish&&sfReady())?[h('button',{class:'b alt',onclick:()=>{const L=fUse('sk'),msg='⏩ ข้ามมินิเกมตกปลา • '+fEnd('sk',L);end(true);setTimeout(()=>toast(msg,3800),2900)}},'⏩ ข้ามมินิเกม (ได้ปลาเลย)')]:[]),h('button',{class:'b alt',onclick:()=>end(false,true)},'ปล่อยปลา'));
- const kd=e=>{if(e.code==='Space'){hold=true;e.preventDefault()}},ku=e=>{if(e.code==='Space')hold=false};addEventListener('keydown',kd);addEventListener('keyup',ku);
+ const HK=/^(Space|KeyE|Enter|NumpadEnter|ArrowUp|KeyW)$/,kd=e=>{if(HK.test(e.code)){hold=true;e.preventDefault()}},ku=e=>{if(HK.test(e.code)){hold=false;e.preventDefault()}};addEventListener('keydown',kd,true);addEventListener('keyup',ku,true);
+ c.addEventListener('pointerdown',e=>{if(!e.target.closest('button')||e.target===btn)hold=true});c.addEventListener('pointerup',up);
+ FISHG={hold:v=>{hold=!!v}};
  const iv=setInterval(()=>{tmr+=.03;
   if(tmr>.7){tmr=0;tg=Math.random()*(1-.1)+.05}
   fy+=(tg-fy)*(.02+f.diff*.0006);
@@ -17367,7 +17370,7 @@ function fishGame(id){
   zone.style.top=(pos*100)+'%';zone.style.height=(barH*100)+'%';fi.style.top=(fy*100-4)+'%';pb.firstChild.style.height=(prog*100)+'%';zone.classList.toggle('in',inb);
   if(prog>=1)end(true);else if(prog<=0)end(false);
  },30);
- function end(win,cancel){if(done)return;done=true;clearInterval(iv);removeEventListener('keydown',kd);removeEventListener('keyup',ku);closeM();
+ function end(win,cancel){if(done)return;done=true;FISHG=null;clearInterval(iv);removeEventListener('keydown',kd,true);removeEventListener('keyup',ku,true);closeM();
   if(win)fishCatch(id);
   else toast(cancel?'ปล่อยปลาไปแล้ว':'ปลาหลุดไปได้ 🐟 ลองใหม่นะ')}
  show(c);
@@ -18334,7 +18337,7 @@ function gpPoll(dt){
  else if(on){
   GP.x=GP.y=0;GP.run=0;
   const gvO=M.querySelector('.gbox canvas[data-own]'),gvC=M.querySelector('.gbox canvas:not([data-own])');if(!gvO&&!gvC){GP.gf=false;if(GPG.dn||GPG.pl||Object.values(GPG.k).some(Boolean))gpGameRel()}
-  if(M.querySelector('.ftrack')){/* มินิเกมที่ต้องกดจังหวะ: A = กดเหมือนแตะ */ if(pr(0)){const bt=M.querySelector('button');if(bt)bt.click()}}
+  if(M.querySelector('.ftrack')){/* มินิเกมตกปลา: กดค้าง A / RT / RB = ยก (ปล่อย = แถบจมลง) • B = ปล่อยปลา */ if(FISHG){const hd=b(0)||b(7)||b(5)||b(gbi('mok'));if(hd!==!!GP.fh){GP.fh=hd;FISHG.hold(hd)}}else GP.fh=false; /* ส่งเฉพาะตอนสถานะปุ่มเปลี่ยน ไม่ทับคีย์บอร์ดที่กดค้างอยู่ */if(pr(1)){const bs=[...M.querySelectorAll('button')];const rl2=bs.find(x=>/ปล่อยปลา/.test(x.textContent));if(rl2)rl2.click()}}
   else if((gvO||gvC)&&(!GP.gf||pr(9))){/* 🎮 กำลังเล่นเกมในคลัง: B=กลับ • Start=สลับไปเลือกปุ่มเมนู */
    if(GP.gf){GP.gf=false;toast('🎮 กลับไปเล่นเกม',900)}
    else if(pr(gbi('mback'))||pr(1)){gpGameRel();gpGameBack()}else if(pr(9)){GP.gf=true;gpGameRel();const c0=M.querySelector('.gcur');if(c0)c0.classList.remove('on');toast('🎮 โหมดเลือกปุ่มเมนู (กด Start อีกครั้งเพื่อกลับไปเล่น)',1800)}
