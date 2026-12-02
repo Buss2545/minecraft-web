@@ -5683,7 +5683,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
   function carryBtn(on){let b=document.getElementById('carryDrop');
    if(!on){if(b)b.remove();return}
    if(!b){b=document.createElement('button');b.id='carryDrop';b.style.cssText='position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 96px);max-width:90vw;padding:8px 16px;border-radius:18px;border:2px solid #fff;background:rgba(40,110,80,.94);color:#fff;font:bold 14px Mali,sans-serif;white-space:pre-line';b.onclick=()=>carryDrop(true,'⬇️ วางเพื่อนลงแล้ว');document.body.appendChild(b)}
-   b.textContent=(CY&&CY.fun)?'🤲 อุ้ม '+CY.name+' อยู่\n(แตะเพื่อวางลง)':'🤲 อุ้ม '+(CY?CY.name:'')+' อยู่ → พาไปคลินิกใบเตย/โรงพยาบาล\n(แตะเพื่อวางลง)'}
+   b.textContent=(CY&&CY.fun)?'🤲 อุ้ม '+CY.name+' อยู่\n(แตะ หรือกด G / จอย B เพื่อวางลง)':'🤲 อุ้ม '+(CY?CY.name:'')+' อยู่ → พาไปคลินิกใบเตย/โรงพยาบาล\n(แตะ หรือกด G / จอย B เพื่อวางลง)'}
   /* อุ้มเล่นๆ (คนที่ไม่ได้ล้ม) ใช้โมเดลล้ม/ถูกอุ้ม (DN) เดิม แต่ไม่เสีย HP ไม่มีนับเวลา ไม่ส่งไปรักษา */
   function funStart(f,nm){
    if(DN.on||!S||!started||(scene!=='w'&&scene!=='i')||M.du)return void csend({act:'no',to:f,reason:'busy'});
@@ -5756,11 +5756,13 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    if(!started||!S)return;
    if(!paused&&!DN.by){DN.t-=dt;if(DN.t<=0)return downEnd('self')}
    if(DN.by&&performance.now()-DN.t0by>(DN.fun?FUN_MAX:DN_CARRY_MAX)){DN.by='';DN.byName='';toast('⬇️ ถูกวางลงแล้ว');if(DN.fun)downEnd('fun');else send(true)}
-   dnBar(DN.fun?'🤲 '+(DN.byName||'เพื่อน')+' กำลังอุ้มคุณอยู่\n(แตะตรงนี้เพื่อลงจากอ้อมแขน)':DN.by?'🤲 '+(DN.byName||'เพื่อน')+' กำลังอุ้มคุณไปรักษา':'💫 คุณล้มอยู่ รอเพื่อนมาอุ้มไปรักษา\nฟื้นเองใน '+Math.max(1,Math.ceil(DN.t))+' วิ')}
+   dnBar(DN.fun?'🤲 '+(DN.byName||'เพื่อน')+' กำลังอุ้มคุณอยู่\n(แตะตรงนี้ หรือกด G / จอย B เพื่อลงจากอ้อมแขน)':DN.by?'🤲 '+(DN.byName||'เพื่อน')+' กำลังอุ้มคุณไปรักษา':'💫 คุณล้มอยู่ รอเพื่อนมาอุ้มไปรักษา\nฟื้นเองใน '+Math.max(1,Math.ceil(DN.t))+' วิ')}
   function carryDrop(tell,msg){
    if(!CY)return;const id=CY.id;CY=null;carryBtn(false);
    if(tell)csend({act:'drop',to:id});
    if(msg)toast(msg,3000)}
+  /* ปุ่มลัดคีย์บอร์ด/จอย: คนอุ้ม = วางลง • คนถูกอุ้มเล่นๆ = ลงจากอ้อมแขน (เดิมต้องแตะแถบบนจอเท่านั้น) */
+  function carryKey(){if(CY&&CY.st==='carry'){carryDrop(true,'⬇️ วางเพื่อนลงแล้ว');return true}if(DN.on&&DN.fun){funLeave();return true}return false}
   function carryReset(){if(CY){CY=null;carryBtn(false)}if(DN.on){DN.by='';DN.byName=''}if(DN.ask){clearTimeout(DN.ask.tm);DN.ask=null}}
   function carryTick(){
    if(!CY)return;const now=performance.now();
@@ -5863,7 +5865,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    else if(m.act==='ack'){const d=(m.req|0)-(m.n|0);if(d>0&&m.k)addInv(m.k,d);if(m.n>0){sfx('coin');toast('🏪 ส่ง'+iname(m.k)+' ×'+m.n+' เข้าสหกรณ์แล้ว')}else toast('🏪 สหกรณ์ไม่รับของชิ้นนี้แล้ว (ครบโควตา)')}
    else if(m.act==='rw'){if(m.ok){const r=COOP.rw[(m.g|0)%COOP.rw.length],mn=rwd(r.m);S.money+=mn;addInv(r.g[0],r.g[1]);const st=S.stat=S.stat||{};st.coop=(st.coop||0)+1;addXP('farm',60);sfx('level');toast('🏪 รับรางวัลสหกรณ์! +฿'+mn+' + '+r.gn,3400);save();try{badgeCheck()}catch(e){}}else toast('🏪 คุณรับรางวัลข้อนี้ไปแล้ว')}
    if(COOP.h)try{COOP.h()}catch(e){}}};
- return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
@@ -18299,6 +18301,10 @@ document.addEventListener('keydown',e=>{if(started)return;const T=document.getEl
  const m={ArrowUp:[-1,'y'],ArrowDown:[1,'y'],ArrowLeft:[-1,'x'],ArrowRight:[1,'x']}[e.key];if(m){e.preventDefault();tNav(m[0],m[1]);return}
  if((e.key==='Enter'||e.key===' ')&&a&&a.tagName==='I'&&T.contains(a)){e.preventDefault();a.click()}
  if(e.key==='PageUp'){e.preventDefault();tTab(-1)}if(e.key==='PageDown'){e.preventDefault();tTab(1)}});
+/* ฉากเต็มจอแบบ rideTrip (รถสองแถว/ประตู/ทำอาหาร/ตัดผม/เทศกาล/คลอด/สรุปการขาย) เดิมข้ามได้แค่แตะจอ → คีย์บอร์ด/จอยกดไม่ได้ (ฉากรถตอนเริ่มเกมโหมดเล่นด้วยกันค้าง) */
+const SCENE_CV=['rideCv','cookCv','hairCv','festCv','birthCv','shipCv','doorCv'];
+function sceneCv(){for(const id of SCENE_CV){const c=document.getElementById(id);if(c&&c.isConnected)return c}return null}
+function sceneSkip(){const c=sceneCv();if(!c)return false;const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerType:'touch',button:0}));return true}
 function gpPoll(dt){
  if(OPT.gp===0){if(GP.on){GP.on=0;GP.x=GP.y=GP.run=0;GP.pv=[]}return}
  const p=gpPad();
@@ -18323,6 +18329,7 @@ function gpPoll(dt){
    if(dir&&(GP.rep===0||GP.tdir!==dir)){tNav(dir,Math.abs(x)>Math.abs(y)?'x':'y');GP.rep=GP.tdir===dir?.14:.32}if(!dir)GP.rep=0;GP.tdir=dir;
    if(pr(0))tAct();if(pr(9)){const sb=$('#startBtn');if(sb&&sb.offsetParent)sb.click()}
    if(pr(3)){const d=$('#diceLook');if(d)d.click()}if(pr(4))tTab(-1);if(pr(5))tTab(1)}}
+ else if(sceneCv()){GP.x=GP.y=0;GP.run=0;if(pr(0)||pr(1)||pr(2)||pr(3)||pr(9)||pr(gbi('mok'))||pr(gbi('mback')))sceneSkip()}
  else if(CS.on&&CS.adv){GP.x=GP.y=0;GP.run=0;if(pr(0)||pr(gbi('mok'))||pr(15))CS.adv();else if(pr(1)||pr(9)||pr(gbi('mback')))CS.skp()}
  else if(on){
   GP.x=GP.y=0;GP.run=0;
@@ -18340,6 +18347,7 @@ function gpPoll(dt){
     else{if(pr(gbi('mtp')))mTab(-1);if(pr(gbi('mtn')))mTab(1);if(pr(gbi('mup')))mPage(-1);if(pr(gbi('mdn')))mPage(1)}
    if(Math.abs(ry)>.1){const sc=M.querySelector('.sbody')||M.querySelector('.card');if(sc)sc.scrollTop+=ry*520*dt}}
  }else if(!paused){
+  if((pr(1)||pr(gbi('mback')))&&MP.carryKey&&MP.carryKey()){GP.x=GP.y=0;GP.run=0;GP.pv=Array.from(p.buttons,(_,i)=>b(i));return}
   GP.x=x;GP.y=y;GP.run=b(gbi('run'))?1:0;
    if(pr(gbi('act')))pressA(false);if(rl(gbi('act')))releaseA();
    if(pr(gbi('jump')))doJump();
@@ -18437,6 +18445,8 @@ addEventListener('keydown',e=>{
  if(typingTarget(e)&&e.code!=='Escape')return;
  if(e.isTrusted&&IM!=='kbd'&&/^(Arrow|Key|Digit|Space|Enter|Tab)/.test(e.code)){IM_SET('kbd');if(started&&!kbHinted){kbHinted=true;toast('⌨️ เดิน WASD/ลูกศร • ทำ Space/E • เครื่องมือ 1-9 • กระเป๋า I • แผนที่ M • ภารกิจ Q • ช่วยเหลือ H',5200)}}
  keys[e.code]=true;if(!started)return;
+ if(sceneCv()){e.preventDefault();if(!e.repeat&&/^(Space|Enter|NumpadEnter|KeyE|KeyZ|KeyX|Escape|Backspace)$/.test(e.code))sceneSkip();return}
+ if(!e.repeat&&!M.classList.contains('on')&&(e.code==='KeyG'||e.code==='Escape')&&MP.carryKey&&MP.carryKey()){e.preventDefault();return}
  if(CS.on&&CS.adv){e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='Backspace'||e.code==='KeyS'||e.code==='KeyX')CS.skp();else if(/^(Space|Enter|NumpadEnter|KeyE|KeyZ|ArrowRight|ArrowDown|KeyD)$/.test(e.code))CS.adv();return}
  if(!e.repeat&&!M.classList.contains('on')){if(e.code==='KeyC'){pressSp()}if(e.code==='KeyB')bikeToggle();if(e.code==='KeyR')toggleRun();if(e.code==='KeyZ'||e.code==='KeyX'){const s=skSlots()[e.code==='KeyX'?1:0];if(s)sklUse(s)}}
  const on=M.classList.contains('on'),bottom=M.classList.contains('bottom');
