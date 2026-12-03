@@ -7363,7 +7363,7 @@ const TRAF_RT=[
  [[82.5,14.5],[71.5,14.5],[71.5,-15]],                                              /* 1 มาจากตะวันออก → ขึ้นเหนือไปสารใจ */
  [[72.5,-15],[72.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]],         /* 2 สารใจ → ถนนสายหลัก → วงแหวนตะวันตก/เหนือ → กลับขึ้นเหนือ */
  [[82.5,14.5],[-7.5,14.5],[-7.5,-11.5],[71.5,-11.5],[71.5,-15]]];                    /* 3 ตะวันออก → ผ่านหมู่บ้านทั้งสาย → ขึ้นเหนือไปสารใจ */
-const TRAF_PR=[.5,.5,.13,.13]; /* โอกาสมีรถต่อ "ช่วง 9 วินาที" ของแต่ละเส้นทาง */
+const TRAF_PR=[.62,.62,.2,.2]; /* โอกาสมีรถต่อ "ช่วง 9 วินาที" ของแต่ละเส้นทาง */
 /* ช่องที่อยู่บนเลนรถวิ่ง (ใช้กันไม่ให้ NPC/รถเข็นไปยืนขวางทาง) */
 function onLane(tx,ty,m){m=m==null?.75:m;const cx=tx+.5,cy=ty+.5;for(const r of TRAF_RT)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];
  if(a[0]===b[0]){if(Math.abs(cx-a[0])<=m&&cy>=Math.min(a[1],b[1])-m&&cy<=Math.max(a[1],b[1])+m)return true}
@@ -7386,22 +7386,34 @@ function trafAt(T){
  return out}
 /* รถวิ่งเข้าใกล้ NPC ที่ยืนอยู่บนเลน: NPC ขยับหลบออกข้างทางเล็กน้อย (ผู้เล่นเจอรถบีบแตรอยู่แล้ว) แล้วบีบแตรเตือนเหมือนกัน */
 const TRAF_DT={dt:.016};
+/* อุบัติเหตุเล็กน้อย: รถชนผู้เล่นที่ยืนขวาง → -50 HP (ไม่ตาย เหลือ 1 ก็พอ) รถเบรก ผู้เล่นถูกดันออกข้างทาง */
+const TRAF_HIT=50,TRAF_MSG=['คนขับตกใจ เบรกเอี๊ยด แล้วโบกมือขอโทษ','คนขับลดกระจกตะโกน "ระวังหน่อยครับ!"','รถสะดุ้งหยุด คนขับบีบแตรยาว'];
+function trafCrash(c){const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.x*TS)>=0?1:-1,st=Math.min(TRAF_DT.dt,.1)*150;
+ for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}
+ c.brk=1.3;if((TRAF.hitCd||0)>0)return;TRAF.hitCd=6;
+ const old=S.hp;S.hp=Math.max(1,S.hp-TRAF_HIT);const lost=Math.round(old-S.hp);
+ try{sfx('ouch_'+(S.gender==='f'?'f':'m')+'2',{vol:.95});buzz(180);tone(220,.25,'sawtooth',.06,0,OPT.sfx)}catch(e){}
+ try{floatTxt('-'+lost+' HP')}catch(e){}try{hud()}catch(e){}save();
+ toast('🚗💥 โดนรถชน! -'+lost+' HP\n'+TRAF_MSG[Math.floor(Math.random()*TRAF_MSG.length)]+' • ยืนขวางถนนอีกจะถูกปรับนะ',4800)}
 function trafDodge(c,dx,dy){if(!S||!S.npcR)return;const act=[];NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)act.push(r)});SK.forEach(k=>{if(k.r&&!k.r.inside&&k.t!=='monk')act.push(k.r)});
  for(const r of act){if(r.moving)continue;const rx=r.x/TS-c.x,ry=r.y/TS-c.y,fw=rx*dx+ry*dy,lat=rx*dy-ry*dx;
   if(fw<-.8||fw>4.5||Math.abs(lat)>1.15)continue;
   const sg=lat>=0?1:-1,st=Math.max(.5,Math.min(TRAF_DT.dt,.1)*60);
   for(const q of [sg,-sg]){const ox=dy*q,oy=-dx*q,nx=r.x+ox*st,ny=r.y+oy*st;if(free(nx,ny)&&((ground[Math.floor(ny/TS)]||[])[Math.floor(nx/TS)]!==9)){r.x=nx;r.y=ny;r.ox2=(r.ox2||0)+ox*st;r.oy2=(r.oy2||0)+oy*st;break}}
   if(TRAF.hk<=0&&!c.hk&&fw>0&&fw<4){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}}
-function trafficTick(dt){TRAF_DT.dt=dt;
+function trafficTick(dt){TRAF_DT.dt=dt;if(TRAF.hitCd>0)TRAF.hitCd-=dt;
  if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){if(CARS.length){CARS.length=0;TRAF.live.clear()}return}
  const list=trafAt(trafNow()/1000),seen=new Set(),px=P.x/TS,py=P.y/TS;
  for(const n of list){seen.add(n.id);let c=TRAF.live.get(n.id);
   if(!c){c=n;if(c.k==='song'){const al=NPCS.filter(q=>q.look);c.who=al.length&&c.ri%2===0?al[c._h%al.length].name:null}c.hk=0;TRAF.live.set(c.id,c);CARS.push(c)}
-  else{c.s=n.s;c.x=n.x;c.y=n.y;c.dir=n.dir;c.al=n.al}
+  else{c.s=n.s;c.al=n.al;
+   /* เบรกหลังชนคน: รถช้าลง/หยุดชั่วครู่ (เฉพาะในเครื่องนี้) แล้วค่อยเร่งตามเวลากลางทัน */
+   if(c.brk>0){c.lag=(c.lag||0)+dt;c.brk-=dt}else if(c.lag>0)c.lag=Math.max(0,c.lag-dt*.4);
+   if(c.lag>0){const q=trafPos(TRAF_RT[c.ri],Math.max(0,n.s-c.lag*TRAF_SPD));c.x=q.x;c.y=q.y;c.dir=q.dir}else{c.x=n.x;c.y=n.y;c.dir=n.dir}}
   /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
   const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
   trafDodge(c,dx,dy);
-  if(carHit(P.x,P.y)){/* รถชนเข้าหาผู้เล่น: ดันผู้เล่นออกข้างทางเบาๆ ไม่ให้ติดอยู่ในตัวรถ */const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.x*TS)>=0?1:-1,st=Math.min(dt,.1)*150;for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}}
+  if(carHit(P.x,P.y))trafCrash(c)
   if(fw>0&&fw<4&&lat<1&&TRAF.hk<=0&&!c.hk){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}
  for(let i=CARS.length-1;i>=0;i--)if(!seen.has(CARS[i].id)){TRAF.live.delete(CARS[i].id);CARS.splice(i,1)}
  TRAF.hk-=Math.min(dt,.1)}
