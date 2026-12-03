@@ -380,7 +380,15 @@ export class GameRoom extends DurableObject {
     {
       const h2 = await this.getHost();
       const amHost = !!h2 && (h2.playerId === playerId || (!!uid && h2.uid === uid));
-      server.send(JSON.stringify({ type: "pvp", on: !!this.pvp, host: amHost }));
+      let hostName = h2?.name || "";
+      if (h2) {
+        for (const w of this.ctx.getWebSockets()) {
+          const at = w.deserializeAttachment();
+          if (at && (at.playerId === h2.playerId || (h2.uid && at.uid === h2.uid)) && at.name) { hostName = at.name; break; }
+        }
+        if (amHost && name) hostName = name;
+      }
+      server.send(JSON.stringify({ type: "pvp", on: !!this.pvp, host: amHost, hostName: String(hostName || "").slice(0, 24) }));
     }
     try {
       const posts = (await this.ctx.storage.get("posts")) || [];

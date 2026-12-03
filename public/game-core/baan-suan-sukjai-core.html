@@ -4753,7 +4753,7 @@ const MP=(()=>{
   try{M.ws.send(JSON.stringify({type:'chat',id:M.id,text}));return true}catch(e){return false}}
  function upd(){if(!M.room)return;socHook();const u=buildUI();if(!u)return;
   const n=Math.max(M.online,M.rp.size+1);
-  u.pill.textContent=M.on?'🌐 ออนไลน์ '+n+' คน · ห้อง '+M.room+(M.pvp?' · ⚔️PvP':''):'⚠️ ออฟไลน์ — กำลังเชื่อมต่อใหม่…';
+  u.pill.textContent=M.on?'🌐 ออนไลน์ '+n+' คน · ห้อง '+M.room+(M.hostName?' · 👑'+(M.pvpHost?'ห้องของคุณ':'ของ '+M.hostName):'')+(M.pvp?' · ⚔️PvP':''):'⚠️ ออฟไลน์ — กำลังเชื่อมต่อใหม่…';
   u.pill.style.background=M.on?(M.pvp?'rgba(170,50,40,.92)':'rgba(40,140,70,.88)'):'rgba(150,60,40,.88)';}
  /* ฟองคำพูดเหนือหัว (วาดด้วยระบบ canvas เดิม) */
  function bubble(x,y,text,a){
@@ -5029,7 +5029,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
      เลือดหมด = ล้มแล้วฟื้นหน้าไร่ ไม่ข้ามวัน ไม่เสียเงิน (ต่างจากสลบในเหมือง) */
   function pvpOn(){return !!(M.on&&M.du&&!M.du.over&&!(M.du.intro>performance.now())&&S&&scene==='i'&&curInt&&curInt.id==='arena')}
   function pvpToggle(){toast('⚔️ ตีกันในเมืองไม่ได้แล้ว\nแตะตัวผู้เล่น → ท้าดวล เพื่อไปสู้กันที่ลานประลอง',3200)}
-  function onPvp(m){const was=M.pvp;M.pvp=!!m.on;M.pvpSeen=1;clearTimeout(M.pvpTm);if(typeof m.host==='boolean')M.pvpHost=m.host;
+  function onPvp(m){const was=M.pvp;M.pvp=!!m.on;M.pvpSeen=1;clearTimeout(M.pvpTm);if(typeof m.host==='boolean')M.pvpHost=m.host;if(typeof m.hostName==='string'){M.hostName=m.hostName.replace(/[<>]/g,'').slice(0,24);try{upd()}catch(e){}}
    if(M.pvp!==was){
     if(typeof m.by==='string')note(M.pvp?'⚔️ '+(m.by||'หัวห้อง')+' เปิดโหมด PvP\nถือดาบตีกันได้ในหมู่บ้าน (ในอาคาร/เหมืองปลอดภัย)':'🕊️ ปิดโหมด PvP แล้ว',M.pvp?'warn':'ok');
     else if(M.pvp)note('⚔️ ห้องนี้เปิดโหมด PvP อยู่\nถือดาบตีกันได้ในหมู่บ้าน','warn')}
@@ -18858,7 +18858,10 @@ if(hasSave()){$('#contBtn').style.display='block';$('#contBtn').addEventListener
 /* เปิดมาจาก "เข้าห้องออนไลน์ กับเพื่อน": ปุ่มเล่นต่อ/เริ่มใหม่ บอกเลขห้องที่เลือกไว้ แทนคำว่า "เล่นต่อจากที่บันทึก" */
 (()=>{try{const q=new URLSearchParams(location.search),r=(q.get('room')||q.get('roomId')||q.get('r')||'').trim().slice(0,64);if(!r||q.get('split')||q.get('lroom'))return;
  const no=r.replace(/^room[-_]?/i,'').replace(/[<>&"]/g,''),nm='ห้อง '+no;
- $('#title').classList.add('roomui');$('#roomBanner b').textContent='🌐 ห้อง '+no;$('#roomBanner small').textContent=(q.get('mode')==='create'?'สร้างห้องใหม่ • ':'')+'สร้างตัวละครของคุณ แล้วเข้าไปเล่นกับเพื่อนในฟาร์มเดียวกัน';
+ $('#title').classList.add('roomui');$('#roomBanner b').textContent='🌐 ห้อง '+no;const bs=$('#roomBanner small'),sb=document.createElement('span');sb.id='roomOwner';sb.style.cssText='display:block;margin-top:4px;font-size:clamp(13px,3.6vw,16px)';
+ bs.textContent='สร้างตัวละครของคุณ แล้วเข้าไปเล่นกับเพื่อนในห้องเดียวกัน';bs.after(sb);
+ if(q.get('mode')==='create')sb.textContent='👑 ห้องใหม่ • คุณจะเป็นเจ้าของห้องนี้';
+ else{sb.textContent='👑 กำลังเช็กเจ้าของห้อง…';fetch('/api/rooms',{cache:'no-store'}).then(x=>x.json()).then(d=>{const it=(d.rooms||[]).find(z=>z.id===r);sb.textContent=it&&it.host?'👑 ห้องของ '+String(it.hostName||'หัวห้อง').replace(/[<>]/g,'').slice(0,24):'👑 ห้องว่าง • ยังไม่มีเจ้าของ'}).catch(()=>{sb.textContent=''})}
  $('#contBtn').textContent='🌐 เข้า'+nm;$('#startBtn').textContent='🌾 เริ่มเกมใหม่ แล้วเข้า'+nm;
  const tg=$('#startBtn').parentNode;if(tg&&!$('#roomHint')){const d=document.createElement('div');d.id='roomHint';d.style.cssText='text-align:center;font-weight:700;margin:0 0 8px;color:#2b6a3a';d.textContent='🌐 กำลังจะเข้าออนไลน์ • '+nm;tg.insertBefore(d,tg.firstChild)}}catch(e){}})();
 $('#impBtn').addEventListener('click',e=>{e.preventDefault();impFile.click()});
