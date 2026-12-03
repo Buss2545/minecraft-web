@@ -1714,6 +1714,8 @@ for(const k in ROCKS)solid[ROCKS[k].y][ROCKS[k].x]=1; // static base; broken one
 // ห้องน้ำสาธารณะ: เพิ่มหลังสุ่มต้นไม้/หินเสร็จ เพื่อไม่ให้ตำแหน่งต้นไม้และหินในเซฟเก่าเลื่อน
 (()=>{const b=bld({id:'wc',type:'wc',x1:21,x2:23,y1:S1,y2:S2,d:22,roof:'#2f8f8a',wall:'#e6efe9',label:'ห้องน้ำสาธารณะ'});BID.wc=b;
  for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++){const k=x+','+y;if(TR[k]){const i=trees.indexOf(TR[k]);if(i>=0)trees.splice(i,1);delete TR[k]}if(ROCKS[k])delete ROCKS[k]}})();
+/* ทุ่งหญ้าขยายไปทางตะวันออกตามระดับโรงนา (x32–43) — เคลียร์ต้นไม้ในแนวขยาย (ทำหลังสร้างโลก จึงไม่กระทบตำแหน่งต้นไม้อื่น) */
+(()=>{for(let y=22;y<=28;y++)for(let x=32;x<=43;x++){const k=x+','+y;if(TR[k]){const i=trees.indexOf(TR[k]);if(i>=0)trees.splice(i,1);delete TR[k];solid[y][x]=0}if(ROCKS[k]){delete ROCKS[k];solid[y][x]=0}}})();
 /* ===== สร้างพื้นที่ขยาย ซ้าย/ขวา/บน ===== */
 const NEWPOND=[{x1:-17,y1:-9,x2:-11,y2:-4},{x1:74,y1:-9,x2:80,y2:-4},{x1:-18,y1:22,x2:-12,y2:28}];
 (()=>{const R2=rng(2026),inW=(x,y)=>x>=WX0&&x<=WX1&&y>=WY0&&y<=WY1,isNew=(x,y)=>x<0||x>=MW||y<0;
@@ -7065,7 +7067,12 @@ function growGrass(){
   else{if(!grWildOk(nx,ny)||grCount(nx,ny,2)>6)continue;G[nx+','+ny]=1;n++;nw++}}
  for(const k of young)G[k]=G[k]+1;
  /* ทุ่งข้างโรงนา: ต่อให้โล่งหมดก็ฟื้นเองช้าๆ (หน่อใหม่โผล่เป็นครั้งคราว แล้วลามต่อได้) */
- if(barnBuilt()&&Math.random()<.4*mul){for(let i=0;i<10;i++){const x=PEN.x1+Math.floor(Math.random()*(PEN.x2-PEN.x1+1)),y=PEN.y1+Math.floor(Math.random()*(PEN.y2-PEN.y1+1));if(grPlantOk(x,y)){G[x+','+y]=3;n++;break}}}
+ if(barnBuilt()){/* ทุ่งข้างโรงนา: หน่อใหม่งอกทุกเช้าตามขนาดทุ่ง (~45% ของช่อง/วัน • ฤดูหนาวไม่ต่ำกว่า .7) ให้พอสัตว์ที่เลี้ยง ไม่ใช่ 1 หน่อ/วัน */
+  const pm=Math.min(1.5,Math.max(.7,mul)),E=[];
+  const PR=penR();for(let y=PR.y1;y<=PR.y2;y++)for(let x=PR.x1;x<=PR.x2;x++)if(!G[x+','+y]&&grPlantOk(x,y))E.push([x,y]);
+  for(let i=E.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=E[i];E[i]=E[j];E[j]=t}
+  const w=Math.min(E.length,Math.round((PR.x2-PR.x1+1)*(PR.y2-PR.y1+1)*.45*pm));
+  for(let i=0;i<w;i++){G[E[i][0]+','+E[i][1]]=3;n++}}
  /* หน่อป่าใหม่โผล่ห่างๆ ตามแมพ (วันละไม่กี่จุด) */
  let want=Math.floor(2*mul+Math.random());
  for(let i=0;i<40&&want>0&&nw<GR_WILD&&n<GR_CAP;i++){
@@ -8427,7 +8434,10 @@ function updatePet(dt){const p=S.pet;if(!p)return;
 /* ---- v7 โรงนา: สัตว์อยู่ในโรงนา ปล่อยออกทุ่งหญ้าได้ + ดูแล/ความสนิท/สุขภาพ/ผลผลิต/ผสมพันธุ์/ลูกสัตว์ ---- */
 const ASP={chicken:24,duck:20,sheep:18,cow:13,buffalo:11};
 const ANAMES={chicken:['ไข่ดาว','ข้าวสาร','พริกไทย','ปุยฝ้าย','ทองหยอด','ถั่วงา'],duck:['แจ๊บ','ก้อนเมฆ','เป็ดน้อย','ลูกชุบ','น้ำใส','ปลาทู'],cow:['ลายจุด','นมเย็น','ดอกรัก','บุญมา','ขนมครก','มะลิ'],sheep:['สำลี','ปุยนุ่น','ฟองนม','มาร์ชแมลโลว์','ขนฟู','น้ำตาลปึก'],buffalo:['ทองแท่ง','ไอ้ดำ','ตะวัน','บุญเลี้ยง','ใจดี','เขาโง้ง']};
-const PAST={x1:PEN.x1*TS+14,x2:(PEN.x2+1)*TS-14,y1:PEN.y1*TS+18,y2:(PEN.y2+1)*TS-6}; /* ทุ่งหญ้าข้างโรงนา (ไม่มีรั้ว) */
+const PEN_X2=[31,35,39,43]; /* ขอบตะวันออกของทุ่งตามระดับโรงนา 0–3 (กว้าง 8/12/16/20 ช่อง) */
+const penR=()=>({x1:PEN.x1,y1:PEN.y1,x2:PEN_X2[Math.max(0,Math.min(3,(S&&S.barnLv)|0))],y2:PEN.y2});
+const PAST={x1:PEN.x1*TS+14,x2:(PEN.x2+1)*TS-14,y1:PEN.y1*TS+18,y2:(PEN.y2+1)*TS-6};
+function penSync(){const r=penR();PAST.x2=(r.x2+1)*TS-14} /* ทุ่งหญ้าข้างโรงนา (ไม่มีรั้ว) */
 const BARN_DOOR={x:(BID.barn.d+1)*TS,y:(BID.barn.y2+1)*TS+10}; /* หน้าประตูโรงนา */
 const GRAZE_SEC=45; /* อยู่ทุ่งครบกี่วินาทีถึงนับว่ากินหญ้าอิ่ม */
 const clamp100=v=>Math.max(0,Math.min(100,Math.round(v)));
@@ -8440,7 +8450,7 @@ const BARN_UPN=['สร้างโรงนาหลังแรก เลี�
 const barnBuilt=()=>!!(S&&S.barnB);
 const barnLv=()=>Math.max(0,Math.min(3,(S&&S.barnLv)|0)),barnCap=()=>BARN_TIERS[barnLv()][0];
 const barnNext=()=>barnBuilt()?(barnLv()>=3?-1:barnLv()+1):0; /* ช่องใน BARN_TIERS ของขั้นต่อไป (-1 = สุดแล้ว) */
-function barnSite(){/* ที่โรงนาตันเมื่อสร้างเสร็จ/กำลังก่อสร้าง • ที่ว่างเดินผ่านได้ ยกเว้นช่องป้าย */
+function barnSite(){try{penSync()}catch(e){}/* ที่โรงนาตันเมื่อสร้างเสร็จ/กำลังก่อสร้าง • ที่ว่างเดินผ่านได้ ยกเว้นช่องป้าย */
  const b=BID.barn,on=barnBuilt()||!!(S&&S.bup);for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++)solid[y][x]=on?1:0;
  if(!on){solid[b.y2][b.x1]=1;solid[b.y2][b.x1+1]=1;solid[b.y1+1][b.x1+3]=1}} /* ช่องป้าย + กองหิน + กองไม้ ตัน — ที่เหลือเดินผ่านได้ */
 function barnBuildMenu(){const n=NPC.khaohom,ix=barnNext();
@@ -8454,7 +8464,7 @@ function barnBuildMenu(){const n=NPC.khaohom,ix=barnNext();
 function barnWake(){/* ตื่นเช้า: งานก่อสร้างของข้าวหอมเสร็จ */
  if(!S.bup)return '';const ix=S.bup-1;S.bup=0;let m;
  if(ix===0){S.barnB=1;S.barnLv=0;S.grP=1;try{seedPasture()}catch(e){console.error(e)}m=' • ข้าวหอมสร้างโรงนาเสร็จแล้ว (โรยหญ้าในทุ่งข้างโรงนาให้ด้วย)! ไปซื้อสัตว์ที่ฟาร์มกาฟิวได้เลย'}
- else{S.barnLv=Math.min(3,ix);m=' • ข้าวหอมขยายโรงนาเสร็จแล้ว! เลี้ยงสัตว์ได้ '+barnCap()+' ตัว'}
+ else{const o=penR().x2;S.barnLv=Math.min(3,ix);try{penSync();const R=penR();for(let y=R.y1;y<=R.y2;y++)for(let x=o+1;x<=R.x2;x++)if(grPlantOk(x,y)&&Math.random()<.5){S.gr[x+','+y]=4}}catch(e){console.error(e)}m=' • ข้าวหอมขยายโรงนาเสร็จแล้ว ทุ่งหญ้ากว้างขึ้นด้วย! เลี้ยงสัตว์ได้ '+barnCap()+' ตัว'}
  delete INT.barn;barnSite();return m}
 function barnBox(){const o=INT.barn||mkInt('barn');return{x1:1.5*TS,x2:(o.w-1.5)*TS,y1:4*TS,y2:(o.h-1.6)*TS}}
 function enterBarnPos(a){const o=INT.barn||mkInt('barn');a.x=(o.ex+1)*TS+(Math.random()-.5)*24;a.y=(o.h-2)*TS;a.tx=a.x;a.ty=a.y;a.wait=Math.random()*2}
@@ -8478,9 +8488,9 @@ function stepAnimal(a,dt,B){const dx=a.tx-a.x,dy=a.ty-a.y,dd=Math.hypot(dx,dy);
 const feedHave=()=>(S.inv.feed|0)+(S.inv['place:grass']|0);
 function takeFeed(n){n=n||1;if(feedHave()<n)return false;const f=Math.min(S.inv.feed|0,n);if(f>0)addInv('feed',-f);if(n-f>0)addInv('place:grass',-(n-f));return true}
 const grazeNeed=a=>(!aAdult(a)||a.t==='chicken'||a.t==='duck')?1:a.t==='sheep'?2:3; /* จำนวนกอที่ต้องกินจนอิ่ม */
-function pastGrass(){const o=[];if(!S||!S.gr)return o;for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++){const v=S.gr[x+','+y];if(v===2||v===4)o.push([x,y])}return o}
+function pastGrass(){const o=[];if(!S||!S.gr)return o;const R=penR();for(let y=R.y1;y<=R.y2;y++)for(let x=R.x1;x<=R.x2;x++){const v=S.gr[x+','+y];if(v===2||v===4)o.push([x,y])}return o}
 function seedPasture(){/* โรยหญ้าตั้งต้นให้ทุ่ง (หญ้าที่ปลูก ลามเองได้) */
- if(!S.gr)S.gr={};let n=0;for(let y=PEN.y1;y<=PEN.y2;y++)for(let x=PEN.x1;x<=PEN.x2;x++)if(grPlantOk(x,y)&&Math.random()<.5){S.gr[x+','+y]=4;n++}return n}
+ if(!S.gr)S.gr={};let n=0;const R=penR();for(let y=R.y1;y<=R.y2;y++)for(let x=R.x1;x<=R.x2;x++)if(grPlantOk(x,y)&&Math.random()<.5){S.gr[x+','+y]=4;n++}return n}
 function pickGrass(a){
  const L=pastGrass();if(!L.length)return false;
  const taken=new Set();S.animals.forEach(o=>{if(o!==a){if(o.gk)taken.add(o.gk);if(o.eating)taken.add(o.eating)}});
