@@ -1990,7 +1990,7 @@ const BI_IC={tv:'📺',bed:'🛏️',kbed:'🧸',stove:'🍳',fridge:'🧊',ward
 const BI_SELL={sofa:150,plant:40,rug:100,lamp:70,shelf:120,box:20,frame:40,clock:60,calendar:20}; /* ราคาขายของประจำบ้าน (เตียง/เตาเตียงเด็ก/ตู้เย็น/ตู้เสื้อผ้า/กระจก/โต๊ะคอม ขายไม่ได้ เพราะเป็นระบบหลักของบ้าน) */
 const FURN_TALL=new Set(['stove','fridge','wardrobe','cabinet','shelf']); /* ของสูงที่พิงผนังได้ (เริ่มแถว 1) */
 /* ระดับบ้านที่ใช้จริง: บ้านร่วม (คู่แต่งงาน/ปาร์ตี้) ต้องตรงกันทั้งสองฝั่ง — คู่ใช้ระดับสูงสุดของสองคน • ลูกปาร์ตี้ใช้ของหัวหน้า */
-function effHL(){const own=(typeof S!=='undefined'&&S&&S.houseLv)||0;try{if(!fsOn()||(PLK()&&PLK().room))return own;const u=PLK().uid;let h=-1;M.rp.forEach(r=>{if(r.uid===u&&typeof r.hl==='number')h=Math.max(h,r.hl)});if(h<0)return own;return married()?Math.max(own,h):(ptGuest()?h:own)}catch(e){return own}}
+function effHL(){const own=(typeof S!=='undefined'&&S&&S.houseLv)||0;try{if(!fsOn()||(PLK()&&PLK().room)||(married()&&S.pm&&S.pm.sep))return own;const u=PLK().uid;let h=-1;M.rp.forEach(r=>{if(r.uid===u&&typeof r.hl==='number')h=Math.max(h,r.hl)});if(h<0)return own;return married()?Math.max(own,h):(ptGuest()?h:own)}catch(e){return own}}
 /* ยืนข้างเตียงของเรา (ทุกระดับบ้าน: เตียงบ้านระดับ 3 อยู่ห้องนอนใหญ่ ไม่ใช่มุมเดิม) */
 function bedSide(){try{const o=curInt,b=o&&o.all&&o.all.find(q=>q.t==='bed');if(b){P.x=(b.x+b.w+.4)*TS;P.y=(b.y+1.9)*TS;return}}catch(e){}P.x=3.4*TS;P.y=3.9*TS}
 function mkInt(id){
@@ -5288,7 +5288,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
  /* ---------- ไร่ร่วมของคู่แต่งงาน (ข้อ 1: ดูไร่ของคู่แบบอ่านอย่างเดียว) ----------
     ไร่จริงยังอยู่ในเซฟของแต่ละคน ส่งแค่ภาพสรุป (พิกัด/น้ำ/ปุ๋ย/พืช) ให้คู่ผ่านเซิร์ฟเวอร์ แสดงเป็นเส้นประสีชมพูเฉพาะช่องที่เราไม่ได้ขุด */
  /* บ้านร่วมของคู่แต่งงาน: key เดียวกันทั้งสองคน (เรียง uid แล้วแฮช) เปิดใช้เมื่อเปิดสวิตช์ 🌾 */
- function coupleKey(){if(!fsOn()||!S.pid||!PLK()||!PLK().uid||(PLK().room))return'';const a=[S.pid,PLK().uid].sort().join('|');let h=5381;for(let i=0;i<a.length;i++)h=((h<<5)+h+a.charCodeAt(i))>>>0;return'c'+h.toString(36)}
+ function coupleKey(){if(!fsOn()||!S.pid||!PLK()||!PLK().uid||(PLK().room)||(married()&&S.pm&&S.pm.sep))return'';const a=[S.pid,PLK().uid].sort().join('|');let h=5381;for(let i=0;i<a.length;i++)h=((h<<5)+h+a.charCodeAt(i))>>>0;return'c'+h.toString(36)}
  /* บ้านของสองคนอาจใหญ่ไม่เท่ากัน (houseLv) → บีบตำแหน่งตัวคู่ให้อยู่ในห้องของเรา */
  function rpos(r){if(!(scene==='i'&&curInt&&curInt.id==='player'))return r;return{x:Math.max(TS*1.3,Math.min((curInt.w-1.3)*TS,r.x)),y:Math.max(TS*2.3,Math.min((curInt.h-1)*TS,r.y))}}
  const FSG={map:null,with:0,pend:new Map(),hl:{water:0,plant:0,fert:0,harvest:0,dig:0,clear:0},t:0,chk:0,sent:'',last:'',lastT:0,shown:0};
@@ -5324,6 +5324,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   FSG.map=fsClean(m.s);FSG.t=performance.now();
   if(!FSG.shown){FSG.shown=1;note('🌾 ไร่ของ '+PLK().name+' ปรากฏเป็นเส้นประสีชมพู','ok')}}
  function fsTick(now){
+  if(window.__ptOld&&M.ws&&M.ws.readyState===1){const o=window.__ptOld;window.__ptOld=null;try{M.ws.send(JSON.stringify({type:'divorce',uid:o.uid}))}catch(e){}try{toast('🎉 ระบบปาร์ตี้ถูกยกเลิกแล้ว — เปลี่ยนเป็นฟาร์มตามห้อง (ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้อง)\nไร่และของในเซฟของคุณไม่ได้หายไปไหน',7000)}catch(e){}try{save()}catch(e){}}
   if(now-FSG.chk<700)return;FSG.chk=now;
   if(!M.on||!S||!started)return;
   helpFlush(now);
@@ -5468,8 +5469,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    if(S.pm.st==='dating')it.push({t:'💍 ขอแต่งงาน'+(S.inv.ring?'':' – ต้องมีแหวนหมั้น'),dis:!S.inv.ring,fn:ok(()=>reqMarry(r,'wed'))});
    else{it.push({t:'💞 คู่ชีวิตของคุณ',dis:1,fn:()=>{}});it.push({t:'💋 จูบ',fn:ok(()=>reqMarry(r,'kiss'))});if(S.kidWait)it.push({t:'🍼 รอต้อนรับสมาชิกใหม่ วันที่ '+dateStr(S.kidWait),dis:1,fn:()=>{}});else if(S.kid)it.push({t:'👶 ลูกของเรา: '+S.kid.n,dis:1,fn:()=>{}});else it.push({t:'👶 ชวนมีลูก (ถามว่าพร้อมไหม)',fn:ok(()=>reqMarry(r,'kid'))})}}
   else if(!S.pm&&!S.dating&&!S.engaged&&!S.spouse)it.push({t:'💐 ขอเป็นแฟน'+(S.inv.bouquet?'':' – ต้องมีช่อดอกไม้'),dis:!S.inv.bouquet,fn:ok(()=>reqMarry(r,'date'))});
-  if(inPt){it.push({t:'🎉 อยู่ในปาร์ตี้เดียวกัน'+(S.pt.host?' (คุณเป็นหัวหน้า)':' (ช่วยงานบ้านและไร่ของเขาได้)'),dis:1,fn:()=>{}});it.push({t:S.pt.host?'🚪 ไล่ออกจากปาร์ตี้':'🚪 ออกจากปาร์ตี้',fn:ok(()=>leaveParty())})}
-  else if(!S.pt&&r.uid)it.push({t:'🎉 ชวนเข้าปาร์ตี้'+(married()?' – ใช้ไม่ได้ตอนแต่งงาน':' (ให้เข้าบ้าน+ช่วยงานไร่ของคุณ)'),dis:married(),fn:ok(()=>reqMarry(r,'party'))});
+  /* ระบบปาร์ตี้ 1 ต่อ 1 ถูกแทนที่ด้วย "ฟาร์มตามห้อง" (ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้องอัตโนมัติ) */
   it.push({t:'🚩 รายงานผู้เล่นนี้',alt:1,fn:ok(()=>reportMenu(r))});
   it.push({t:'ปิด',alt:1,fn:ok(closeM)});
   let ph=null;{const pf=MP.pf(r.id);if(pf&&(pf.n||pf.p)){ph=h('div',{style:'display:flex;gap:10px;align-items:center;margin:0 0 8px'});
@@ -5508,7 +5508,8 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
  function reqMarry(r,stage){
   if(R||T)return;
   if(!r.uid)return toast('⚠️ ผู้เล่นคนนี้ยังใช้เกมเวอร์ชันเก่า ยังไม่รองรับ');
-  if(stage==='party'){if(S.pt)return toast('คุณอยู่ในปาร์ตี้แล้ว');if(married())return toast('ตอนแต่งงานแล้วใช้ไร่ร่วมกับคู่ชีวิตอยู่ ชวนปาร์ตี้ไม่ได้')}
+  if(stage==='party')return toast('🎉 ไม่มีปาร์ตี้แล้ว — ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้องอัตโนมัติ');
+  if(false){if(S.pt)return toast('คุณอยู่ในปาร์ตี้แล้ว');if(married())return toast('ตอนแต่งงานแล้วใช้ไร่ร่วมกับคู่ชีวิตอยู่ ชวนปาร์ตี้ไม่ได้')}
   if(stage==='date'&&(!S.inv.bouquet||!romFree()))return toast(S.inv.bouquet?'ตอนนี้ยังขอเป็นแฟนไม่ได้':'ต้องมีช่อดอกไม้ก่อน');
   if(stage==='wed'&&(!S.inv.ring||!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='dating')))return toast(S.inv.ring?'ต้องเป็นแฟนกันก่อน':'ต้องมีแหวนหมั้นก่อน');
   if(stage==='kid'&&(!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='married')||S.kid||S.kidWait))return toast(S.kid||S.kidWait?'ครอบครัวเรามีสมาชิกใหม่แล้ว/กำลังรออยู่':'ต้องแต่งงานกันก่อน');
@@ -5523,6 +5524,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   if(a==='req'){
    if(R||T||paused||!S||!started){mSend({act:'no',to:f,reason:'busy'});return}
    const stage=m.stage==='wed'?'wed':m.stage==='party'?'party':m.stage==='kid'?'kid':m.stage==='kiss'?'kiss':'date',uid=String(m.uid||'').slice(0,40);
+   if(stage==='party')return; /* ปาร์ตี้เดิมเลิกใช้ */
    if(stage==='date'&&S.pm&&S.pm.st==='married'&&S.pm.uid===uid){dropMate();try{save()}catch(e){}hud();place()}
     const can=uid&&(stage==='kiss'?(S.pm&&S.pm.uid===uid&&S.pm.st==='married'):stage==='kid'?(S.pm&&S.pm.uid===uid&&S.pm.st==='married'&&!S.kid&&!S.kidWait):stage==='wed'?(S.pm&&S.pm.uid===uid&&S.pm.st==='dating'):stage==='party'?(!S.pt&&!married()):romFree());
    if(!can){mSend({act:'no',to:f,reason:'taken'});return}
@@ -5971,7 +5973,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    else if(m.act==='ack'){const d=(m.req|0)-(m.n|0);if(d>0&&m.k)addInv(m.k,d);if(m.n>0){sfx('coin');toast('🏪 ส่ง'+iname(m.k)+' ×'+m.n+' เข้าสหกรณ์แล้ว')}else toast('🏪 สหกรณ์ไม่รับของชิ้นนี้แล้ว (ครบโควตา)')}
    else if(m.act==='rw'){if(m.ok){const r=COOP.rw[(m.g|0)%COOP.rw.length],mn=rwd(r.m);S.money+=mn;addInv(r.g[0],r.g[1]);const st=S.stat=S.stat||{};st.coop=(st.coop||0)+1;addXP('farm',60);sfx('level');toast('🏪 รับรางวัลสหกรณ์! +฿'+mn+' + '+r.gn,3400);save();try{badgeCheck()}catch(e){}}else toast('🏪 คุณรับรางวัลข้อนี้ไปแล้ว')}
    if(COOP.h)try{COOP.h()}catch(e){}}};
- return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,_t:{sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,_t:{coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
@@ -6700,7 +6702,7 @@ function normState(d0){
  for(const k of ['spouse','dating','engaged'])if(d[k]!=null&&!okId(d[k]))d[k]=null;
  d.wedDay=int(d.wedDay,0,99999,0);d.falls=int(d.falls,0,99999,0);d.gen=int(d.gen,0,999,0);
   d.pid=(typeof d.pid==='string'&&/^[A-Za-z0-9_\-]{6,40}$/.test(d.pid))?d.pid:'';d.rs=typeof d.rs==='string'?d.rs.slice(0,80):'';
-  {const pm=obj(d.pm),pu=String(pm.uid||'');d.pm=(/^[A-Za-z0-9_\-]{6,40}$/.test(pu)&&(pm.st==='dating'||pm.st==='married'))?{uid:pu,name:txt(pm.name,16,'ผู้เล่น'),st:pm.st,wd:int(pm.wd,0,99999,0)}:null}
+  {const pm=obj(d.pm),pu=String(pm.uid||'');d.pm=(/^[A-Za-z0-9_\-]{6,40}$/.test(pu)&&(pm.st==='dating'||pm.st==='married'))?{uid:pu,name:txt(pm.name,16,'ผู้เล่น'),st:pm.st,wd:int(pm.wd,0,99999,0),sep:pm.sep?1:0}:null}
   {const pt=obj(d.pt),pu2=String(pt.uid||'');d.pt=/^[A-Za-z0-9_\-]{6,40}$/.test(pu2)?{uid:pu2,name:txt(pt.name,16,'ผู้เล่น'),host:!!pt.host}:null}
   {const ik=d.ill&&d.ill.k;d.ill=(typeof ik==='string'&&DIS[ik])?{k:ik,d:int(d.ill.d,1,9,DIS[ik].days),fx:20}:null;d.illImm=int(d.illImm,0,99999,0);d.repel=int(d.repel,0,99999,0);const x0=obj(d.ilx);d.ilx={wet:num(x0.wet,0,9999,0),heat:num(x0.heat,0,9999,0),mosq:num(x0.mosq,0,9999,0),use:num(x0.use,0,99999,0),warn:0,hun:num(x0.hun,0,9999,0),dust:num(x0.dust,0,9999,0),mud:num(x0.mud,0,9999,0)}}
  if(d.npcR&&typeof d.npcR==='object')for(const k of Object.keys(d.npcR)){const r=d.npcR[k];if(r&&typeof r==='object'){r.x=num(r.x,WX0*TS,(WX1+1)*TS,0);r.y=num(r.y,WY0*TS,(WY1+1)*TS,0)/* FIX2 */;r.path=null}}
@@ -6729,7 +6731,7 @@ function loadSave(){try{const r=localStorage.getItem(SAVE);if(!r)return false;lo
  const sg=localStorage.getItem(SAVE+'_sig');
  if(sg){if(!sameHex(sg,sealLocal(r))){loadErr='ตรวจพบว่าเซฟถูกแก้ไขนอกเกม จึงโหลดไม่ได้';try{localStorage.setItem(SAVE+'_tampered',r)}catch(e){}return false}}
  else if(!ALLOW_UNSIGNED_LOCAL){loadErr='เซฟนี้ไม่มีลายเซ็นรับรอง จึงโหลดไม่ได้';return false}
- S=normState(JSON.parse(r));if(!S.pid)S.pid=newPid();delete S.npcImg
+ S=normState(JSON.parse(r));if(S.pt){window.__ptOld=S.pt;S.pt=null}if(!S.pid)S.pid=newPid();delete S.npcImg
  const d={sk:{},q:{},qdone:{},daily:[],side:[],ord:[],furn:{},chest:{},bin:[],owned:{casual:1},tools:{hoe:0,can:0,axe:0,pick:0,rod:0,sword:0},stump:{},broken:{},placed:{},weeds:{},forage:{},fishDex:{},mus:{},musR:{},hive:{},badge:{},fpond:{},jar:{},festDone:{},stat:{},cut:{},talkedSet:{},chaiN:{},npcR:{},animals:[],soil:{},inv:{},over:{},bagLv:0,jobs:{},jobDay:{}};
  for(const k in d)if(S[k]==null)S[k]=d[k];
  if(S.gr==null){S.gr={};try{scatterGrass()}catch(e){console.error(e)}}/* เซฟเก่า: โรยหญ้าป่าให้ครั้งแรก */
@@ -15931,6 +15933,7 @@ function npcMenu(n){
   if(n.id==='chai'){const fe=festToday();if(fe){const st=(FESTX[fe.k]&&FESTX[fe.k].win[0])||10,done=S.festDone[fe.k+yearN()];
    if(festOn(fe)&&!done)it.push({t:fe.ic+' '+(FESTX[fe.k]?'ประกาศเปิดงาน':'เข้าร่วม')+fe.n,fn:()=>festStart(fe)});
    else it.push({t:fe.ic+' วันนี้'+fe.n+(S.min/60<st?' (เริ่ม '+st+':00)':done?' (เข้าร่วมแล้ว)':' (จบงานแล้ว)'),dis:1,fn:()=>{}})}}
+  if(n.id==='chai'&&S.pm&&S.pm.st==='married'&&S.pm.uid)it.push({t:S.pm.sep?'🏠 บ้านคู่: ตอนนี้ "แยกบ้าน" (แตะเพื่อกลับไปอยู่บ้านร่วมกัน)':'🏠 บ้านคู่: ตอนนี้ "อยู่บ้านร่วมกัน" (แตะเพื่อขอแยกบ้าน)',fn:()=>{S.pm.sep=S.pm.sep?0:1;try{save()}catch(e){}closeM();toast(S.pm.sep?'🏠 ลุงชัยจดไว้แล้ว: ต่างคนต่างอยู่บ้านตัวเอง (ไร่ร่วมยังใช้ได้) • เปลี่ยนกลับได้ที่ลุงชัยเสมอ':'🏠 ลุงชัยจดไว้แล้ว: กลับมาอยู่บ้านร่วมกับคู่ (ต้องอยู่ในห้องเดียวกัน)',5200)}});
   if(n.id==='chai'&&divorceMates().length)it.push({t:'💔 ขอหย่า (ทะเบียนสมรส)',fn:()=>divorceMenu(n)});
   gfBtn(n,it);it.push({t:'ปิด',alt:1,fn:closeM});
   const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
