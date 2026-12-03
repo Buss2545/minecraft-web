@@ -2078,7 +2078,15 @@ export class GameRoom extends DurableObject {
         n++;
       }
     }
-    send(target, { act: "snap", from: me.playerId, name, hl, furn, fp });
+    const sold = {};
+    n = 0;
+    if (d.sold && typeof d.sold === "object" && !Array.isArray(d.sold)) {
+      for (const k of Object.keys(d.sold)) {
+        if (n >= HOME_MAX) break;
+        if (d.sold[k] && /^b[0-3]\|[a-z]{2,10}@\d{1,2},\d{1,2}$/.test(k)) { sold[k] = 1; n++; }
+      }
+    }
+    send(target, { act: "snap", from: me.playerId, name, hl, furn, fp, sold });
   }
 
   // หย่า (ผู้เล่นไปขอที่ลุงชัยในเกมแล้ว): แจ้งอีกฝ่ายตาม uid ถ้าออนไลน์ส่งทันที ถ้าไม่อยู่เก็บไว้ส่งตอนเข้าห้อง

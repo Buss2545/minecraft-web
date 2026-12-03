@@ -4615,7 +4615,7 @@ const MP=(()=>{
     if(act==='revive')this.dv({type:'carry',act:'revived',from:T});
     return this.fw(T,{type:'carry',act,fun:m.fun===1?1:0,reason:m.reason==='busy'?'busy':'decline'})
    }else if(t==='hv'){
-    if(act==='ask'||act==='deny'||act==='snap')return this.fw(T,{type:'hv',act,hl:m.hl,furn:m.furn,fp:m.fp})
+    if(act==='ask'||act==='deny'||act==='snap')return this.fw(T,{type:'hv',act,hl:m.hl,furn:m.furn,fp:m.fp,sold:m.sold})
    }else if(t==='duel'){
     if(act==='req'){if(this.du||this.tr)return this.dv({type:'duel',act:'no',from:T,reason:'busy'});return this.fw(T,{type:'duel',act:'req'})}
     if(act==='no'){if(this.dq&&this.dq.f===T)this.dq=null;return this.fw(T,{type:'duel',act:'no',reason:m.reason==='busy'?'busy':'decline'})}
@@ -4658,7 +4658,7 @@ const MP=(()=>{
     const d=this.du;if(!d||d.w!==F||Date.now()-d.t<2300||Date.now()-d.iv<700)return;let dmg=Math.max(1,Math.min(40,e.dmg|0||1));if((this.du&&this.du.sh||0)>Date.now())dmg=Math.max(1,Math.round(dmg*.35));d.hp=Math.max(0,d.hp-dmg);d.iv=Date.now();
     this.dv({type:'pvp:hit',from:F,name:nm,dmg,cr:e.cr?1:0,hp:d.hp,max:100});if(d.hp<=0)this.fin(F,'ko',true)
    }else if(e.type==='hv'){
-    const o={type:'hv',act,from:F,name:nm};if(act==='snap'){o.hl=e.hl;o.furn=e.furn;o.fp=e.fp}if(act==='deny')delete o.from;return this.dv(o)}}
+    const o={type:'hv',act,from:F,name:nm};if(act==='snap'){o.hl=e.hl;o.furn=e.furn;o.fp=e.fp;o.sold=e.sold}if(act==='deny')delete o.from;return this.dv(o)}}
   send(d){if(this.readyState!==1)return;let m;try{m=JSON.parse(d)}catch(e){return}const t=m&&m.type;
    if(t==='chat'){m.name=this.me().n;const j=JSON.stringify(m);this.bc.postMessage({from:this.id,d:j});this.dv(m);return}
    if(t==='player:state'||t==='player:join'||t==='player:leave'){this.bc.postMessage({from:this.id,d:String(d)});return}
@@ -6969,15 +6969,16 @@ function enterBld(b){
  S.px=P.x;S.py=P.y;sfx('tap');doorAnim(b,'in',()=>{toScene('i',b.id)},()=>toast(b.label))
 }
 /* ===== 🏠 เข้าชมบ้านเพื่อน: ฝั่งเจ้าของสร้างผังย่อ • ฝั่งผู้ชมสลับค่าเฟอร์นิเจอร์ชั่วคราว (ห้ามเซฟระหว่างชม) ===== */
-function hvSnap(){const furn={},fp={};for(const k of FURN_ORDER){const n=furnCount(k);if(n)furn[k]=n}let n=0;const pos=S.furnPos||{};for(const k in pos){const p=pos[k];if(n>=60)break;if(Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])){fp[k]=[p[0],p[1]];n++}}return{hl:(S.houseLv|0),furn,fp}}
+function hvSnap(){const furn={},fp={};for(const k of FURN_ORDER){const n=furnCount(k);if(n)furn[k]=n}let n=0;const pos=S.furnPos||{};for(const k in pos){const p=pos[k];if(n>=60)break;if(Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])){fp[k]=[p[0],p[1]];n++}}const sold={};let ns=0;for(const k in (S.sold||{})){if(ns>=60)break;if(S.sold[k]&&/^b[0-3]\|[a-z]{2,10}@\d{1,2},\d{1,2}$/.test(k)){sold[k]=1;ns++}}return{hl:(S.houseLv|0),furn,fp,sold}}
 function startVisit(m,name){if(VIS||!S)return;const hl=Math.max(0,Math.min(3,m.hl|0)),furn={},fp={};
  if(m.furn&&typeof m.furn==='object')for(const k of FURN_ORDER){const n=+m.furn[k];if(n>0)furn[k]=Math.min(FURN_MAX,Math.floor(n))}
  if(m.fp&&typeof m.fp==='object'){let n=0;for(const k in m.fp){if(n++>=60)break;const p=m.fp[k];if(Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])&&/^[\w|@,#-]{1,30}$/.test(k))fp[k]=[p[0],p[1]]}}
  closeM();try{save()}catch(e){}
- VIS={name:String(name||'เพื่อน').slice(0,16),bk:{furn:S.furn,furnPos:S.furnPos,houseLv:S.houseLv,pet:S.pet}};
- S.furn=furn;S.furnPos=fp;S.houseLv=hl;S.pet=null;delete INT.player;
+ const sold={};if(m.sold&&typeof m.sold==='object'){let n=0;for(const k in m.sold){if(n++>=60)break;if(m.sold[k]&&/^b[0-3]\|[a-z]{2,10}@\d{1,2},\d{1,2}$/.test(k))sold[k]=1}}
+ VIS={name:String(name||'เพื่อน').slice(0,16),bk:{furn:S.furn,furnPos:S.furnPos,houseLv:S.houseLv,pet:S.pet,sold:S.sold}};
+ S.furn=furn;S.furnPos=fp;S.sold=sold;S.houseLv=hl;S.pet=null;delete INT.player;
  edgeFade(()=>{toScene('i','player');toast('👀 กำลังชมบ้านของ '+VIS.name+' (ดูได้อย่างเดียว) เดินออกทางประตูเมื่อพอแล้ว',4200);sfx('tap')})}
-function endVisit(){if(!VIS)return;const b=VIS.bk;S.furn=b.furn;S.furnPos=b.furnPos;S.houseLv=b.houseLv;S.pet=b.pet;VIS=null;delete INT.player}
+function endVisit(){if(!VIS)return;const b=VIS.bk;S.furn=b.furn;S.furnPos=b.furnPos;S.sold=b.sold;S.houseLv=b.houseLv;S.pet=b.pet;VIS=null;delete INT.player}
 function leaveInt(){if(curInt&&CT_EXIT[curInt.id]!=null){const cx=CT_EXIT[curInt.id];toScene('i','city');P.x=cx*TS;P.y=3.6*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id.startsWith('hth_')){const hn=HTR_BY[curInt.id.slice(4)];if(hn){const dd=htDoor(hn);toScene('i','hometown');P.x=dd[0]*TS;P.y=(dd[1]+1.2)*TS;P.dir='d';sfx('tap');return}}if(curInt&&curInt.id==='bathbed'){toScene('i','bath');P.x=10.5*TS;P.y=3.6*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='oldhome'){toScene('i','hometown');P.x=HT_DOOR[0]*TS;P.y=(HT_DOOR[1]+1.2)*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='hometown'){if(EDGE_BUSY||CS.on||Date.now()<HT_EXITING)return;htExitMenu();return}if(curInt&&curInt.id==='ending'){if(EDGE_BUSY||CS.on)return;ENDING_RUN=0;edgeFade(()=>{toScene('w');const q=endingBackSpot();P.x=(q[0]+.5)*TS;P.y=q[1]*TS+20;P.dir='r';sfx('tap');save()});return}if(curInt&&curInt.id==='arena'){try{MP.duelQuit()}catch(e){}return}if(curInt&&(curInt.id==='kutisuk'||curInt.id==='kutijai')){const dd=curInt.id==='kutisuk'?2:8;toScene('i','kuti');P.x=(dd+1)*TS;P.y=2.8*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='yuriroom'){toScene('i','school');P.x=3.5*TS;P.y=2.8*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='staffroom'){toScene('i','school');P.x=8.5*TS;P.y=2.8*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='hospital'){toScene('i','city');P.x=5.5*TS;P.y=3.6*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='gym'){toScene('i','city');P.x=31.5*TS;P.y=3.6*TS;P.dir='d';sfx('tap');return}if(curInt&&curInt.id==='city')return cityLeave();const b=BID[curInt.id];if(!b)return;const out=()=>{toScene('w');P.x=(b.d+1)*TS;P.y=(b.y2+1)*TS+22;P.dir='d';if(b.id==='player'&&S.pet)petLeaveHome();save()};if(VIS||b.type==='cityroom'||b.type==='cave')return out();doorAnim(b,'out',out)}
 
 /* ---------- movement & collision ---------- */
