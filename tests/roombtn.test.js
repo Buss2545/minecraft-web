@@ -10,6 +10,7 @@ const {ok,TMP}=require('./lib');const fs=require('fs'),path=require('path'),cp=r
  let {p,errs}=await open();
  ok((await p.textContent('#startBtn')).includes('เข้าห้อง 3'),'ปุ่มเริ่มใหม่บอกเข้าห้อง 3: '+await p.textContent('#startBtn'));
  ok((await p.textContent('#roomHint'))?.includes('ห้อง 3'),'มีป้ายบอกห้องเหนือปุ่ม');
+ ok(await p.evaluate(()=>document.getElementById('title').classList.contains('roomui')&&getComputedStyle(document.getElementById('roomBanner')).display==='block'&&document.querySelector('#roomBanner b').textContent.includes('ห้อง 3')),'หน้าสร้างตัวละครใช้ธีมห้องออนไลน์ มีป้ายห้อง 3');
  ok(!errs.length,'ไม่มี error '+errs[0]);
  ({p,errs}=await open(0,1));
  const t=await p.textContent('#contBtn');ok(/เข้าห้อง 3/.test(t)&&!/^▶/.test(t),'มีเซฟ: ปุ่มเปลี่ยนเป็น "'+t+'"');
@@ -18,4 +19,5 @@ const {ok,TMP}=require('./lib');const fs=require('fs'),path=require('path'),cp=r
  await p2.goto('https://x.test/game.html');await p2.waitForTimeout(600);
  ok((await p2.textContent('#startBtn')).includes('เริ่มเกมใหม่')&&!(await p2.textContent('#startBtn')).includes('ห้อง'),'เล่นคนเดียว: ข้อความเดิม');
  ok(!(await p2.$('#roomHint')),'เล่นคนเดียว: ไม่มีป้ายห้อง');
+ ok(await p2.evaluate(()=>!document.getElementById('title').classList.contains('roomui')&&getComputedStyle(document.getElementById('roomBanner')).display==='none'),'เล่นคนเดียว: หน้าตาเดิม ไม่ใช้ธีมห้อง');
  await b.close();process.exit(require('./lib').fails()?1:0)})().catch(e=>{console.error(e);process.exit(1)});
