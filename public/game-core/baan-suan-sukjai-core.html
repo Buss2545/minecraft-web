@@ -13225,17 +13225,22 @@ const LAWS=[
  {id:'noon',n:'พักเที่ยงเงียบสงบ',ic:'🍚',fine:20,d:'ช่วง 12:00–13:00 ชาวบ้านพักกินข้าว ห้ามเดินส่งเสียงในเขตบ้านเรือน (ไร่ ทะเล เหมือง ไม่เกี่ยว)'},
  {id:'dress',n:'แต่งกายสุภาพเข้าวัด',ic:'🛕',fine:0,blk:1,d:'ห้ามเข้าวัดด้วยชุดสงกรานต์ ชุดกีฬา ชุดน่ารัก หรือชุดแฟนตาซี • เปลี่ยนชุดแล้วเข้าได้ ไม่มีค่าปรับ'},
  {id:'litter',n:'ทิ้งขยะเป็นที่',ic:'🗑️',fine:25,d:'ห้ามทิ้งขยะ (รองเท้าเก่า) เรี่ยราดกลางหมู่บ้านต่อหน้าชาวบ้าน ให้ทิ้งที่ถังขยะ (ได้ค่าน้ำใจชิ้นละ ฿3)'},
+ {id:'road',n:'ห้ามยืนขวางถนน',ic:'🚗',fine:40,tk:1,d:'ห้ามยืนนิ่งขวางเลนรถตอนมีรถวิ่งเข้ามาใกล้ (รถบีบแตรเตือนก่อน) • ครั้งแรกตักเตือน ครั้งต่อไปออกใบสั่ง ต้องไปจ่ายค่าปรับที่สถานีตำรวจในเมืองใหญ่ ค้างเกิน 7 วันปรับเพิ่ม 50%'},
  {id:'school',n:'เดินเบาๆ เขตโรงเรียน',ic:'🏫',fine:35,d:'วันเรียน (จันทร์–ศุกร์ 08:30–16:00) ห้ามวิ่งในบริเวณโรงเรียนบ้านสวน (ฝั่งตะวันออกของหมู่บ้าน) เพราะเด็กๆ กำลังเรียนอยู่ ครูได้ยินเสียงวิ่งแม้ไม่เห็นตัว'}];
 const LAW_JAIL=50,LAW_DECAY=14,LAW_VZ=20.5;/* LAW_VZ: เขตหมู่บ้านคือ y < 20.5 ช่อง (ไร่/ทะเล/เหมืองอยู่นอกเขต) */
+const TK_LATE=7;
+const tkFee=t=>S.day-t.d>TK_LATE?Math.round(t.f*1.5):t.f;
 const lawMult=c=>c>=10?2:c>=5?1.5:1;
 function lawGet(){const w=S.law=S.law||{n:{},paid:0,k:{},kd:0};if(!w.last||typeof w.last!=='object')w.last={};return w}
 function lawBreak(id){const L=LAWS.find(x=>x.id===id),w=lawGet();if(!L||L.blk)return;const c=w.n[id]=(w.n[id]||0)+1;w.last[id]=S.day;
  if(c>=LAW_JAIL)return lawJail(L);
  if(c===1)return toast('⚖️ ผู้ใหญ่ลุงชัยตักเตือน: '+L.n+'\nครั้งแรกยกเว้นค่าปรับ ครั้งหน้าปรับ ฿'+L.fine+' • ความประพฤติดีทุก '+LAW_DECAY+' วัน สถิติจะลดลงเอง',5200);
+ if(L.tk){const f=Math.round(L.fine*lawMult(c));(w.tk=w.tk||[]).push({id,f,d:S.day});sfx('tap');buzz(90);return toast('🚓 ใบสั่ง: '+L.n+'\nค่าปรับ ฿'+f+' (ครั้งที่ '+c+') • ไปจ่ายที่สถานีตำรวจในเมืองใหญ่ (ข้างร้านแพรพรรณ)\nค้างเกิน '+TK_LATE+' วัน ปรับเพิ่ม 50%',6500)}
  const f=Math.min(S.money,Math.round(L.fine*lawMult(c)));S.money-=f;w.paid+=f;sfx('tap');buzz(90);
  toast('⚖️ ฝ่าฝืน: '+L.n+'\nเสียค่าปรับ ฿'+f+' (ครั้งที่ '+c+')'+(f<1?' • ไม่มีเงินจ่าย ลุงชัยเมตตาให้ผ่านไป':'')+(c>=30?'\n🚨 ผิดข้อนี้มา '+c+' ครั้งแล้ว! ครบ '+LAW_JAIL+' ลุงชัยจะส่งตัวเข้าคุก • ทำบุญลดโทษได้ที่ 📱 กฎหมู่บ้าน':''),c>=30?6500:4800)}
 /* ความประพฤติดี: ไม่ฝ่าฝืนข้อไหนครบ LAW_DECAY วัน สถิติข้อนั้นลด 1 (ไม่ต่ำกว่า 1 ดังนั้นคำเตือนครั้งแรกใช้ได้ครั้งเดียวตลอดเกม) */
 function lawDecay(){const w=lawGet();if(w.dd===S.day)return;w.dd=S.day;
+ if(w.tk&&w.tk.length){const tot=w.tk.reduce((a,t)=>a+tkFee(t),0),late=w.tk.some(t=>S.day-t.d>TK_LATE);setTimeout(()=>{try{toast('📩 มีใบสั่งค้างชำระ '+w.tk.length+' ใบ รวม ฿'+tot+(late?' (เลยกำหนด ปรับเพิ่มแล้ว)':'')+'\nไปจ่ายที่สถานีตำรวจในเมืองใหญ่',6000)}catch(e){}},2500)}
  for(const id of Object.keys(w.n)){let c=w.n[id]|0;if(c<=1)continue;let l=w.last[id];if(l===undefined||l>S.day){w.last[id]=S.day;continue}while(c>1&&S.day-l>=LAW_DECAY){c--;l+=LAW_DECAY}w.n[id]=c;w.last[id]=l}}
 const lawDonate=L=>Math.max(100,L.fine*8);
 function lawPardon(id){const L=LAWS.find(x=>x.id===id),w=lawGet(),c=w.n[id]|0;if(!L||c<2)return;const f=lawDonate(L);if(S.money<f)return toast('เงินไม่พอทำบุญ (ต้องใช้ ฿'+f+')');
@@ -13266,8 +13271,19 @@ function lawOnce(id,tag,heard){if(!heard&&!lawSeen())return false;const w=S.law=
 let _lawRunT=0;
 /* วิ่งจริงเท่านั้น (กดวิ่ง/Shift/ปุ่มวิ่ง) ต้องวิ่งต่อเนื่อง ~0.7 วิ ไม่นับจอยโยกสุดหรือแตะผ่านเฉยๆ */
 function lawRunning(){return !!(S&&S.energy>0&&P.moving&&!BIKE&&!P.sw&&(CTL==='tap'?RUNON:runKey()))}
+/* ยืนนิ่งขวางเลนรถ ขณะมีรถวิ่งเข้ามาใกล้ (ห่างไม่เกิน 4 ช่อง) เกิน 2.5 วิ → ผิดกฎ 'ห้ามยืนขวางถนน' (เว้น 60 วิ/ครั้ง) */
+const _LR={t:0,cd:0,px:0,py:0,warn:0,n:0,mv:0,now:0};
+function lawRoad(){const nw=performance.now(),dt=_LR.now?Math.min(.2,(nw-_LR.now)/1000):.016;_LR.now=nw;if(_LR.cd>0)_LR.cd-=dt;
+ _LR.n+=dt;if(_LR.n>=.3){_LR.mv=Math.hypot(P.x-_LR.px,P.y-_LR.py)>1.5;_LR.px=P.x;_LR.py=P.y;_LR.n=0}
+ const mv=_LR.mv;
+ let hit=false;if(!mv&&(typeof RIDE==='undefined'||!RIDE)&&!(typeof CY!=='undefined'&&CY&&CY.st==='carry')){const px=P.x/TS,py=P.y/TS;
+  for(const c of CARS){const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);if(fw>0&&fw<4&&lat<.9&&c.al>.5){hit=true;break}}}
+ if(!hit){_LR.t=Math.max(0,_LR.t-dt*2);return}
+ _LR.t+=dt;if(_LR.t>.8&&!_LR.warn){_LR.warn=1;toast('🚗 รถกำลังมา ถอยออกจากถนนด่วน! (ห้ามยืนขวางถนน)',2200)}
+ if(_LR.t>2.5&&_LR.cd<=0){_LR.t=0;_LR.warn=0;_LR.cd=60;lawBreak('road')}}
 function lawTick(){if(!S||scene!=='w')return;const h=S.min/60;lawDecay();
  _lawRunT=lawRunning()?_lawRunT+1:0;const RN=_lawRunT>=40;
+ lawRoad();
  if(ceremony()&&P.moving&&P.x<NX0*TS&&P.y<LAW_VZ*TS){const cm=h<12?h-8:h-18;if(cm>.15&&lawOnce('flag',h<12?'am':'pm'))lawBreak('flag')}
  if(wanPhra()&&RN&&P.x>=50*TS&&P.x<NX0*TS&&P.y<=13*TS&&lawOnce('temple',''))lawBreak('temple');
  if(h>=12&&h<13&&RN&&P.y<20.5*TS&&lawOnce('noon',''))lawBreak('noon');
@@ -13380,6 +13396,7 @@ function strPhone(c,ref){const t=strGet(),sc=strSchSync(),subs=strSubs();
   strAwards(ref),strTrBanner(),t.chat?h('div',{style:'margin-top:6px;padding:8px;border-radius:8px;background:#0e1a2b;color:#cfe8ff;font-size:12.5px;white-space:pre-line'},'💬 แชทผู้ชมล่าสุด\n'+t.chat):null)}
 function lawList(c){const box=h('div',{}),rr=()=>{box.innerHTML='';fill()};c.append(box);
  const fill=()=>{const w=lawGet(),tot=Object.values(w.n).reduce((a,b)=>a+b,0);
+  if(w.tk&&w.tk.length)box.append(h('div',{class:'pill',style:'background:#ffe3e0'},'📩 ใบสั่งค้างชำระ '+w.tk.length+' ใบ รวม ฿'+w.tk.reduce((q,t)=>q+tkFee(t),0)+' • จ่ายที่สถานีตำรวจในเมืองใหญ่'));
   box.append(h('div',{class:'pill'},'⚖️ ความประพฤติ: '+(tot===0?'พลเมืองดีเด่น 🏅':tot<4?'เรียบร้อยดี':'ควรปรับปรุง')+' • ค่าปรับสะสม ฿'+(w.paid||0)),h('div',{class:'sub'},'🚓 ล้างประวัติได้ที่สถานีตำรวจในเมืองใหญ่ (ข้างร้านแพรพรรณ) ด้วยการจ่ายค่าปรับ\nผิดครั้งแรกถูกตักเตือน ครั้งต่อไปปรับเงิน (ครั้งที่ 5 ขึ้นไป ×1.5 • ครั้งที่ 10 ขึ้นไป ×2)\nความประพฤติดี: ไม่ผิดข้อไหนครบ '+LAW_DECAY+' วัน สถิติข้อนั้นลดลง 1 เอง • ครบ '+LAW_JAIL+' ครั้งในข้อเดียว = ถูกจับเข้าคุก\n🙏 ทำบุญช่วยวัดเพื่อลดโทษได้ครั้งละ 3 ครั้ง'));
   LAWS.forEach(L=>{const n=(w.n||{})[L.id]||0,nx=w.last[L.id]!==undefined&&n>1?Math.max(0,LAW_DECAY-(S.day-w.last[L.id])):0;
    box.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:160px'},L.ic+' '+L.n+(L.blk?'  🚫 ห้ามทำ':'  ฿'+L.fine)+'\n',h('small',{},L.d)),
@@ -15063,13 +15080,18 @@ function playEnding(ov){
 /* 🏦 สาขาเมืองใหญ่: เดินเข้าประตูธนาคารในเมืองเพื่อฝาก/ถอน (ใช้บัญชีเดียวกับแอปธนาคารบนมือถือ/คอม) */
 function bankMenu(){cityCard('🏦 ธนาคารแสนสุข สาขาเมืองใหญ่',(c,ref)=>{c.append(h('div',{class:'sub'},'🧑‍💼 พนักงาน: ยินดีต้อนรับค่ะ ฝาก-ถอนได้ที่เคาน์เตอร์นี้เลย • เปิด 07:00–19:00'));bankApp(c,ref)})}
 /* ===== 🚓 สถานีตำรวจเมืองใหญ่: จ่ายค่าปรับล้างประวัติฝ่าฝืนกฎหมู่บ้าน (ลดเหลือ 1 = คำเตือนครั้งแรกที่ใช้ไปแล้ว) ===== */
+function tkPay(i){const w=lawGet(),t=(w.tk||[])[i];if(!t)return;const f=tkFee(t);if(S.money<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');S.money-=f;w.paid=(w.paid||0)+f;w.tk.splice(i,1);const st=S.stat=S.stat||{};st.fine=(st.fine|0)+1;sfx('coin');try{hud()}catch(e){}save();toast('🚓 จ่ายค่าปรับใบสั่ง ฿'+f+' เรียบร้อย',3200)}
+function tkPayAll(){const w=lawGet();while(w.tk&&w.tk.length&&S.money>=tkFee(w.tk[0]))tkPay(0)}
 const policeFee=(L,c)=>Math.round(L.fine*lawMult(c)*(c-1));
 function policeClear(id){const L=LAWS.find(x=>x.id===id),w=lawGet(),c=w.n[id]|0;if(!L||L.blk||c<2)return;const f=policeFee(L,c);/* นับครั้งที่จ่ายค่าปรับ (สำเร็จเมื่อเงินพอ) */if(S.money>=f){const st=S.stat=S.stat||{};st.fine=(st.fine|0)+1}
  if(S.money<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');S.money-=f;w.n[id]=1;w.last[id]=S.day;w.paid=(w.paid||0)+f;sfx('coin');try{hud()}catch(e){}save();
  toast('🚓 จ่ายค่าปรับ ฿'+f+' ล้างประวัติ "'+L.n+'" เรียบร้อย',3600)}
-function policeMenu(){cityCard('🚓 สถานีตำรวจเมืองใหญ่',(c,ref)=>{const w=lawGet(),list=LAWS.filter(L=>!L.blk&&(w.n[L.id]|0)>=2);
+function policeMenu(){cityCard('🚓 สถานีตำรวจเมืองใหญ่',(c,ref)=>{const w=lawGet(),list=LAWS.filter(L=>!L.blk&&!L.tk&&(w.n[L.id]|0)>=2);
+ if(w.tk&&w.tk.length){const tot=w.tk.reduce((a,t)=>a+tkFee(t),0);c.append(h('div',{class:'pill'},'📩 ใบสั่งค้างชำระ '+w.tk.length+' ใบ'));
+  w.tk.forEach((t,i)=>{const L=LAWS.find(x=>x.id===t.id)||{ic:'🚗',n:t.id},f=tkFee(t),late=S.day-t.d>TK_LATE;c.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:150px'},L.ic+' '+L.n+'\n',h('small',{},'ออกเมื่อวันที่ '+dateStr(t.d)+(late?' • เลยกำหนด +50%':''))),h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:S.money<f,onclick:()=>{tkPay(i);ref()}},'💸 จ่าย ฿'+f)))});
+  if(w.tk.length>1)c.append(h('button',{class:'b',disabled:S.money<tot,onclick:()=>{tkPayAll();ref()}},'💸 จ่ายใบสั่งทั้งหมด ฿'+tot))}
  c.append(h('div',{class:'sub'},'👮 สิบตำรวจเอกใจดี: สวัสดีครับ ถ้าเคยฝ่าฝืนกฎหมู่บ้านหลายครั้ง มาจ่ายค่าปรับเพื่อล้างประวัติได้ที่นี่ครับ (ลดเหลือ 1 ครั้ง) • ก่อนครบ '+LAW_JAIL+' ครั้งนะครับ ไม่งั้นต้องเข้าคุก!'));
- if(!list.length){c.append(h('div',{class:'pill'},'✅ ประวัติสะอาด ไม่มีค่าปรับค้าง'));return}
+ if(!list.length){if(!(w.tk&&w.tk.length))c.append(h('div',{class:'pill'},'✅ ประวัติสะอาด ไม่มีค่าปรับค้าง'));return}
  let all=0;list.forEach(L=>{const n=w.n[L.id],f=policeFee(L,n);all+=f;
   c.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:150px'},L.ic+' '+L.n+'\n',h('small',{},'ผิดสะสม ×'+n)),
    h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:S.money<f,onclick:()=>{policeClear(L.id);ref()}},'💸 จ่าย ฿'+f)))});
