@@ -1850,13 +1850,13 @@ export class GameRoom extends DurableObject {
   // เซิร์ฟเวอร์ใส่ uid ของผู้ส่งเอง ฝั่งรับจะรับเฉพาะ uid ที่ตรงกับคู่ในเซฟตัวเอง
   handleFarm(ws, d) {
     const me = ws.deserializeAttachment() || {};
-    if (!me.playerId || !me.uid) return;
+    if (!me.playerId) return; // ผู้เล่นโหมดทดลอง (ไม่มี uid) ส่งไร่ให้เจ้าของห้องดูได้ (อ่านอย่างเดียว)
     const to = String(d.to || "").slice(0, 40);
     if (!to || to === me.playerId) return;
     const peer = this.findWs(to);
     if (!peer) return;
-    if ((peer.deserializeAttachment() || {}).uid === me.uid) return;
-    const send = (obj) => { try { peer.send(JSON.stringify({ type: "farm", from: me.playerId, uid: me.uid, ...obj })); } catch {} };
+    if (me.uid && (peer.deserializeAttachment() || {}).uid === me.uid) return;
+    const send = (obj) => { try { peer.send(JSON.stringify({ type: "farm", from: me.playerId, uid: me.uid || "", ...obj })); } catch {} };
     if (d.off) return send({ off: 1 });
     if (!Array.isArray(d.s)) return;
     const now = Date.now();
