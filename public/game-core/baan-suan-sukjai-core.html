@@ -6912,7 +6912,10 @@ function curSolid(x,y){
  return x<0||y<0||x>=MINE.w||y>=MINE.h||MINE.g[y][x]==='#'||MINE.g[y][x]==='F'||MINE.rocks.some(r=>r.hp>0&&r.x===x&&r.y===y);
 }
 function pxSolid(px,py){return curSolid(Math.floor(px/TS),Math.floor(py/TS))}
-function free(x,y){return!(pxSolid(x-7,y-6)||pxSolid(x+7,y-6)||pxSolid(x-7,y+2)||pxSolid(x+7,y+2))}
+function free0(x,y){return!(pxSolid(x-7,y-6)||pxSolid(x+7,y-6)||pxSolid(x-7,y+2)||pxSolid(x+7,y+2))}
+function free(x,y){return free0(x,y)&&!carHit(x,y)}
+/* รถบนถนนเป็นของแข็ง: ผู้เล่น/NPC เดินทะลุไม่ได้ (กล่องรถยาว ~2.2 ช่อง กว้าง ~1.1 ช่อง) */
+function carHit(x,y){let L;try{L=CARS}catch(e){return false}if(!L.length)return false;for(const c of L){if(c.al<.35||c.x===undefined)continue;const hz=c.dir==='l'||c.dir==='r',dx=Math.abs(x-c.x*TS),dy=Math.abs(y-c.y*TS);if(hz?(dx<1.15*TS&&dy<.55*TS):(dx<.55*TS&&dy<1.15*TS))return true}return false}
 /* ศีลสงฆ์: ผู้เล่นหญิงเข้าใกล้พระไม่ได้ (ห้ามเดินเข้าไปในรัศมี) แต่ยืนคุยจากระยะห่างได้ */
 let monkWarnT=-9;
 const isFem=n=>!!n&&(n.g||(n.look&&n.look.g))==='f';
@@ -7398,6 +7401,7 @@ function trafficTick(dt){TRAF_DT.dt=dt;
   /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
   const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
   trafDodge(c,dx,dy);
+  if(carHit(P.x,P.y)){/* รถชนเข้าหาผู้เล่น: ดันผู้เล่นออกข้างทางเบาๆ ไม่ให้ติดอยู่ในตัวรถ */const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.x*TS)>=0?1:-1,st=Math.min(dt,.1)*150;for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}}
   if(fw>0&&fw<4&&lat<1&&TRAF.hk<=0&&!c.hk){c.hk=1;TRAF.hk=4;try{tone(360,.12,'square',.05,0,OPT.sfx);tone(460,.14,'square',.05,.16,OPT.sfx)}catch(e){}}}
  for(let i=CARS.length-1;i>=0;i--)if(!seen.has(CARS[i].id)){TRAF.live.delete(CARS[i].id);CARS.splice(i,1)}
  TRAF.hk-=Math.min(dt,.1)}
