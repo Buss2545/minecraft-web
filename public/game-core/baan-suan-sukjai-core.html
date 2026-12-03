@@ -5514,17 +5514,29 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   if(false){if(S.pt)return toast('คุณอยู่ในปาร์ตี้แล้ว');if(married())return toast('ตอนแต่งงานแล้วใช้ไร่ร่วมกับคู่ชีวิตอยู่ ชวนปาร์ตี้ไม่ได้')}
   if(stage==='date'&&(!S.inv.bouquet||!romFree()))return toast(S.inv.bouquet?'ตอนนี้ยังขอเป็นแฟนไม่ได้':'ต้องมีช่อดอกไม้ก่อน');
   if(stage==='wed'&&(!S.inv.ring||!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='dating')))return toast(S.inv.ring?'ต้องเป็นแฟนกันก่อน':'ต้องมีแหวนหมั้นก่อน');
+  if((stage==='sep'||stage==='join')&&!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='married'))return toast('ต้องเป็นคู่แต่งงานกันถึงจะตกลงเรื่องบ้านได้');
   if(stage==='kid'&&(!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='married')||S.kid||S.kidWait))return toast(S.kid||S.kidWait?'ครอบครัวเรามีสมาชิกใหม่แล้ว/กำลังรออยู่':'ต้องแต่งงานกันก่อน');
    if(stage==='kiss'){if(!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='married'))return toast('จูบได้เฉพาะคู่ที่แต่งงานกันแล้วเท่านั้น');if(!kissSame(r))return toast('ต้องอยู่ที่เดียวกับคู่ของคุณถึงจะจูบได้');if(!kissNear(r))return toast('เข้าใกล้คู่ของคุณอีกนิดนะ')}
    if(!mSend({act:'req',to:r.id,stage}))return toast('⚠️ ส่งคำขอไม่ได้ ลองใหม่อีกครั้ง');
   R={peer:r.id,name:r.name||'ผู้เล่น',stage,st:'wait'};
-  const w=stage==='party'?'ชวนเข้าปาร์ตี้':stage==='wed'?'ขอแต่งงาน':stage==='kid'?'ถามว่าพร้อมมีลูกหรือยัง':stage==='kiss'?'ขอจูบ':'ขอเป็นแฟน';
+  const w=stage==='sep'?'ขอแยกบ้าน':stage==='join'?'ขออยู่บ้านร่วมกัน':stage==='party'?'ชวนเข้าปาร์ตี้':stage==='wed'?'ขอแต่งงาน':stage==='kid'?'ถามว่าพร้อมมีลูกหรือยัง':stage==='kiss'?'ขอจูบ':'ขอเป็นแฟน';
   R.el=card('⏳ รอ '+R.name+' ตอบ…','ส่งคำ'+w+'แล้ว รออีกฝ่ายกดตอบรับหรือปฏิเสธ',[{t:'ยกเลิกคำขอ',alt:1,fn:()=>{mSend({act:'cancel',to:R&&R.peer});endMarry()}}]);
   R.tmo=setTimeout(()=>{if(R&&R.st==='wait'){mSend({act:'cancel',to:R.peer});const n=R.name;endMarry();toast(n+' ไม่ได้ตอบ')}},30000)}
  function onMarry(m){
   const f=String(m.from||'').slice(0,40),a=String(m.act||'');if(!f)return;
   if(a==='req'){
    if(R||T||paused||!S||!started){mSend({act:'no',to:f,reason:'busy'});return}
+   if(m.stage==='sep'||m.stage==='join'){
+    const sg=m.stage,u2=String(m.uid||'').slice(0,40),n2=String(m.name||'ผู้เล่น').slice(0,16);
+    if(!(u2&&S.pm&&S.pm.uid===u2&&S.pm.st==='married')){mSend({act:'no',to:f,reason:'taken'});return}
+    if((sg==='sep')===!!S.pm.sep){mSend({act:'no',to:f,reason:'decline'});return}
+    R={peer:f,name:n2,stage:sg,uid:u2,st:'ask'};
+    R.el=card('🏠 '+n2+(sg==='sep'?' ขอแยกบ้าน':' ขออยู่บ้านร่วมกัน'),sg==='sep'?'ต่างคนต่างอยู่บ้านตัวเอง (ไร่ร่วมยังใช้ได้)\nต้องตกลงทั้งคู่ถึงจะแยกได้':'กลับมาแวะเข้าบ้านกันและนอนบ้านเดียวกัน',[
+     {t:'💖 ตกลง',fn:()=>{if(R&&R.st==='ask'){R.st='accepting';mSend({act:'yes',to:f})}}},
+     {t:'ไว้ก่อน',alt:1,fn:()=>{mSend({act:'no',to:f,reason:'decline'});endMarry()}}]);
+    const sb=R.el&&R.el.querySelector&&R.el.querySelector('.sub');if(sb)sb.style.whiteSpace='pre-line';
+    R.tmo=setTimeout(()=>{if(R&&R.st==='ask'&&R.peer===f){mSend({act:'no',to:f,reason:'busy'});endMarry();toast('คำขอหมดเวลา')}},25000);
+    return}
    const stage=m.stage==='wed'?'wed':m.stage==='party'?'party':m.stage==='kid'?'kid':m.stage==='kiss'?'kiss':'date',uid=String(m.uid||'').slice(0,40);
    if(stage==='party')return; /* ปาร์ตี้เดิมเลิกใช้ */
    if(stage==='date'&&S.pm&&S.pm.st==='married'&&S.pm.uid===uid){dropMate();try{save()}catch(e){}hud();place()}
@@ -5542,15 +5554,26 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   else if(a==='cancel'){const n=R.name;endMarry();toast('คำขอกับ '+n+' ถูกยกเลิก')}
   else if(a==='ok')applyMarry(m)}
  /* หลังแต่งงาน: แต่ละคนเลือกเองว่าจะอยู่บ้านร่วมกัน หรือแยกบ้าน (เปลี่ยนทีหลังได้ที่ลุงชัย) */
+ /* คู่แต่งงานเปลี่ยนบ้านคู่ได้ต่อเมื่อตกลงกันทั้งสองฝ่าย: ขอไปยังคู่ในห้อง (ต้องออนไลน์ห้องเดียวกัน) */
+ function homeReq(want){
+  if(!(S.pm&&S.pm.st==='married'&&S.pm.uid))return false;
+  if(!!S.pm.sep===!!want){toast('ตอนนี้เป็นแบบนั้นอยู่แล้ว');return true}
+  let r=null;try{M.rp.forEach((v,id)=>{if(v&&v.uid===S.pm.uid)r=Object.assign({},v,{id:v.id||id})})}catch(e){}
+  if(!r||!M.on){toast('ต้องอยู่ในห้องออนไลน์เดียวกับคู่ของคุณ ถึงจะตกลงเรื่องบ้านได้');return true}
+  reqMarry(r,want?'sep':'join');return true}
+ /* หลังแต่งงาน: เลือกบ้านคู่ (แยกบ้านต้องให้คู่ตกลงด้วย) */
  function homeChoice(nm){
-  const set=v=>()=>{if(S.pm&&S.pm.st==='married'){S.pm.sep=v;try{save()}catch(e){}}closeM();toast(v?'🏠 เลือก "แยกบ้าน" แล้ว • เปลี่ยนได้ที่ลุงชัย':'🏠 เลือก "อยู่บ้านร่วมกัน" แล้ว • เปลี่ยนได้ที่ลุงชัย',3200)};
-  const c=card('🏠 จะอยู่บ้านแบบไหนดี?','คุณกับ '+nm+' เลือกได้ว่าจะแวะเข้าบ้านกันและนอนบ้านเดียวกัน\nหรือต่างคนต่างอยู่บ้านของตัวเอง\n(เปลี่ยนใจได้ทุกเมื่อที่บ้านลุงชัย)',[{t:'🏠 อยู่บ้านร่วมกัน',fn:set(0)},{t:'🚪 แยกบ้าน',alt:1,fn:set(1)}]);
+  const c=card('🏠 จะอยู่บ้านแบบไหนดี?','ค่าเริ่มต้นคืออยู่บ้านร่วมกัน\nถ้าอยากแยกบ้าน ต้องให้ '+nm+' ตกลงด้วย\n(เปลี่ยนได้ที่บ้านลุงชัย)',[{t:'🏠 อยู่บ้านร่วมกัน',fn:closeM},{t:'🚪 ขอแยกบ้าน',alt:1,fn:()=>{closeM();homeReq(1)}}]);
   const sb=c&&c.querySelector&&c.querySelector('.sub');if(sb)sb.style.whiteSpace='pre-line'}
  function applyMarry(m){
   const stage=R.stage,asker=R.st==='wait',nm=R.name,peerR=M.rp.get(R.peer),uid=String(m.uid||'').slice(0,40);
   endMarry();if(!uid)return;
    if(stage==='kid'){if(!(S.pm&&S.pm.uid===uid&&S.pm.st==='married')||S.kid||S.kidWait)return;kidTogether(nm,peerR,asker);return}
    if(stage==='kiss'){if(!(S.pm&&S.pm.uid===uid&&S.pm.st==='married'))return;kissGo(peerR);return}
+  if(stage==='sep'||stage==='join'){
+   if(!(S.pm&&S.pm.uid===uid&&S.pm.st==='married'))return;
+   S.pm.sep=stage==='sep'?1:0;try{save()}catch(e){}hud();
+   toast(stage==='sep'?'🏠 ตกลงกันแล้ว: ต่างคนต่างอยู่บ้านตัวเอง (ไร่ร่วมยังใช้ได้) • เปลี่ยนได้ที่ลุงชัย':'🏠 ตกลงกันแล้ว: กลับมาอยู่บ้านร่วมกัน',3600);return}
   if(stage==='party'){
    if(S.pt||married())return;
    S.pt={uid,name:nm,host:!!asker};FSG.pp=0;FSG.chk=0;FSG.sent='';FSG.last='';
@@ -5980,7 +6003,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    else if(m.act==='ack'){const d=(m.req|0)-(m.n|0);if(d>0&&m.k)addInv(m.k,d);if(m.n>0){sfx('coin');toast('🏪 ส่ง'+iname(m.k)+' ×'+m.n+' เข้าสหกรณ์แล้ว')}else toast('🏪 สหกรณ์ไม่รับของชิ้นนี้แล้ว (ครบโควตา)')}
    else if(m.act==='rw'){if(m.ok){const r=COOP.rw[(m.g|0)%COOP.rw.length],mn=rwd(r.m);S.money+=mn;addInv(r.g[0],r.g[1]);const st=S.stat=S.stat||{};st.coop=(st.coop||0)+1;addXP('farm',60);sfx('level');toast('🏪 รับรางวัลสหกรณ์! +฿'+mn+' + '+r.gn,3400);save();try{badgeCheck()}catch(e){}}else toast('🏪 คุณรับรางวัลข้อนี้ไปแล้ว')}
    if(COOP.h)try{COOP.h()}catch(e){}}};
- return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,_t:{homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,homeReq,_t:{onMarry,homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>(FSG.map&&FSG.map[k])||null,rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
@@ -15948,7 +15971,7 @@ function npcMenu(n){
   if(n.id==='chai'){const fe=festToday();if(fe){const st=(FESTX[fe.k]&&FESTX[fe.k].win[0])||10,done=S.festDone[fe.k+yearN()];
    if(festOn(fe)&&!done)it.push({t:fe.ic+' '+(FESTX[fe.k]?'ประกาศเปิดงาน':'เข้าร่วม')+fe.n,fn:()=>festStart(fe)});
    else it.push({t:fe.ic+' วันนี้'+fe.n+(S.min/60<st?' (เริ่ม '+st+':00)':done?' (เข้าร่วมแล้ว)':' (จบงานแล้ว)'),dis:1,fn:()=>{}})}}
-  if(n.id==='chai'&&S.pm&&S.pm.st==='married'&&S.pm.uid)it.push({t:S.pm.sep?'🏠 บ้านคู่: ตอนนี้ "แยกบ้าน" (แตะเพื่อกลับไปอยู่บ้านร่วมกัน)':'🏠 บ้านคู่: ตอนนี้ "อยู่บ้านร่วมกัน" (แตะเพื่อขอแยกบ้าน)',fn:()=>{S.pm.sep=S.pm.sep?0:1;try{save()}catch(e){}closeM();toast(S.pm.sep?'🏠 ลุงชัยจดไว้แล้ว: ต่างคนต่างอยู่บ้านตัวเอง (ไร่ร่วมยังใช้ได้) • เปลี่ยนกลับได้ที่ลุงชัยเสมอ':'🏠 ลุงชัยจดไว้แล้ว: กลับมาอยู่บ้านร่วมกับคู่ (ต้องอยู่ในห้องเดียวกัน)',5200)}});
+  if(n.id==='chai'&&S.pm&&S.pm.st==='married'&&S.pm.uid)it.push({t:S.pm.sep?'🏠 บ้านคู่: ตอนนี้ "แยกบ้าน" (แตะเพื่อกลับไปอยู่บ้านร่วมกัน)':'🏠 บ้านคู่: ตอนนี้ "อยู่บ้านร่วมกัน" (แตะเพื่อขอแยกบ้าน)',fn:()=>{closeM();if(!(typeof MP!=='undefined'&&MP.homeReq&&MP.homeReq(S.pm.sep?0:1)))toast('ต้องอยู่ในห้องออนไลน์กับคู่ของคุณ ถึงจะตกลงเรื่องบ้านได้')}});
   if(n.id==='chai'&&divorceMates().length)it.push({t:'💔 ขอหย่า (ทะเบียนสมรส)',fn:()=>divorceMenu(n)});
   gfBtn(n,it);it.push({t:'ปิด',alt:1,fn:closeM});
   const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
