@@ -388,7 +388,7 @@ export class GameRoom extends DurableObject {
         }
         if (amHost && name) hostName = name;
       }
-      server.send(JSON.stringify({ type: "pvp", on: !!this.pvp, host: amHost, hostName: String(hostName || "").slice(0, 24) }));
+      server.send(JSON.stringify({ type: "pvp", on: !!this.pvp, host: amHost, hostName: String(hostName || "").slice(0, 24), hostUid: String(h2?.uid || "").slice(0, 40) }));
     }
     try {
       const posts = (await this.ctx.storage.get("posts")) || [];
@@ -1860,8 +1860,12 @@ export class GameRoom extends DurableObject {
     if (d.off) return send({ off: 1 });
     if (!Array.isArray(d.s)) return;
     const now = Date.now();
-    if (now - (me.lastFarm || 0) < 400) return;
-    this.setAtt(ws, { lastFarm: now });
+    // กันส่งรัว: จำกัดต่อผู้รับ (เจ้าของห้องส่งให้สมาชิกหลายคนได้)
+    const lf = me.lastFarmTo || {};
+    if (now - (lf[to] || 0) < 400) return;
+    const nlf = { ...lf, [to]: now };
+    for (const k of Object.keys(nlf)) if (now - nlf[k] > 60000) delete nlf[k];
+    this.setAtt(ws, { lastFarmTo: nlf });
     const s = [];
     for (const e of d.s.slice(0, 350)) {
       if (!Array.isArray(e)) continue;
