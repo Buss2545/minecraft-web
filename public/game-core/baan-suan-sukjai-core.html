@@ -5328,7 +5328,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    o[x+','+y]=q}
   return o}
  function onFarm(m){
-  if(S&&started&&rmHost()&&fsOn()){/* เจ้าของห้อง: เห็นไร่ของสมาชิกแต่ละคนเป็นเส้นประด้วย (ดูอย่างเดียว) */
+  if(S&&started&&fsOn()&&(rmHost()||(rmGuest()&&String(m.uid||'')!==String(PLK().uid)))){/* เห็นไร่ของสมาชิกแต่ละคนเป็นเส้นประด้วย (ดูอย่างเดียว) */
    const id=String(m.from||'').slice(0,40);if(!id||!M.rp.has(id))return;
    FSG.gm=FSG.gm||new Map();
    if(m.off){FSG.gm.delete(id);return}
@@ -5355,14 +5355,11 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   {const ck=coupleKey(),here=!!(pr&&ck&&scene==='i'&&sk()==='i:player:'+ck&&pr.sc===sk());
    if(here&&!FSG.with)note((married()?'💍 ':'🎉 ')+PLK().name+' อยู่ในบ้านด้วยกันกับคุณ','ok');FSG.with=here?1:0}
   if(FSG.map&&(!pr||now-FSG.t>25000)){fsDrop();if(pr&&fsOn())note('🌾 ไม่ได้รับข้อมูลไร่ของคู่ (อาจสลับแท็บอยู่) ปิดมุมมองชั่วคราว','warn')}
-  if(rmHost()&&fsOn()){/* เจ้าของห้อง: ส่งไร่ให้สมาชิกทุกคนในห้อง (ส่งแยกต่อคน เฉพาะเมื่อไร่เปลี่ยนหรือครบ 8 วิ) */
+  if((rmHost()||rmGuest())&&fsOn()){/* เจ้าของห้อง: ส่งไร่ให้สมาชิกทุกคนในห้อง • สมาชิกก็ส่งไร่ตัวเองให้ทุกคนในห้องดูด้วย (เห็นกันและกัน) (ส่งแยกต่อคน เฉพาะเมื่อไร่เปลี่ยนหรือครบ 8 วิ) */
    const ps=rmViewers(),pk=fsPack(),key=JSON.stringify(pk);FSG.rm=FSG.rm||new Map();
    ps.forEach((r,i)=>{const o=FSG.rm.get(r.id);if(!o||o.key!==key||now-o.t>8000){setTimeout(()=>{if(fsSend({to:r.id,s:pk}))FSG.rm.set(r.id,{key,t:performance.now()})},i*450)}});
    FSG.rm.forEach((v,id)=>{if(!ps.some(r=>r.id===id))FSG.rm.delete(id)});
    if(FSG.gm)FSG.gm.forEach((v,id)=>{if(!M.rp.has(id)||now-v.t>25000)FSG.gm.delete(id)})}
-  else if(pr&&rmGuest()){/* สมาชิกห้อง: ส่งไร่ของตัวเองให้เจ้าของห้องดูด้วย (อ่านอย่างเดียว) */
-   const pk=fsPack(),key=JSON.stringify(pk);
-   if(key!==FSG.last||FSG.sent!==pr.id||now-FSG.lastT>8000){if(fsSend({to:pr.id,s:pk})){FSG.last=key;FSG.sent=pr.id;FSG.lastT=now}}}
   else if(pr&&!ptGuest()){const pk=fsPack(),key=JSON.stringify(pk);
    if(key!==FSG.last||FSG.sent!==pr.id||now-FSG.lastT>8000){if(fsSend({to:pr.id,s:pk})){FSG.last=key;FSG.sent=pr.id;FSG.lastT=now}}}
   else if(FSG.sent){fsSend({to:FSG.sent,off:1});FSG.sent='';FSG.last=''}}
@@ -6666,7 +6663,7 @@ function newGame(o){
   inv:{'seed:kang':8,'seed:chili':4,'seed:mari':4,feed:5,bait:5},tools:{hoe:0,can:0,axe:0,pick:0,rod:0,sword:0},water:25,
   soil:{},placed:{},weeds:{},gr:{},forage:{},stump:{},broken:{},animals:[],bin:[],furn:{},chest:{},outfit:'casual',owned:{casual:1,mohom:1},
   npc:{},npcR:{},spouse:null,dating:null,hotbar:0,seedSel:'kang',placeSel:null,chaiN:{},talkedSet:{},cut:{},
-  q:{},qdone:{},daily:[],side:[],ord:[],mq:0,mineMax:0,houseLv:0,hup:0,barnB:0,barnLv:0,bup:0,fishDex:{},mus:{},musR:{},hive:{},badge:{},fpond:{},jar:{},mach:{},buff:null,blessed:false,festDone:{},stat:{},jobs:{},jobDay:{},ev:null,engaged:null,wedDay:0,pet:null,petW:{t:o.pet==='cat'?'cat':'dog',n:o.pet==='cat'?'ส้มจี๊ด':'ถุงทอง',fl:1}};/* สัตว์เลี้ยงยังไม่มีตอนเริ่มเกม — มาถึงวันที่ 4 ด้วยคัทซีนรถสองแถว */
+  q:{},qdone:{},daily:[],side:[],ord:[],mq:0,mineMax:0,houseLv:0,hup:0,barnB:0,barnLv:0,penSd:0,bup:0,fishDex:{},mus:{},musR:{},hive:{},badge:{},fpond:{},jar:{},mach:{},buff:null,blessed:false,festDone:{},stat:{},jobs:{},jobDay:{},ev:null,engaged:null,wedDay:0,pet:null,petW:{t:o.pet==='cat'?'cat':'dog',n:o.pet==='cat'?'ส้มจี๊ด':'ถุงทอง',fl:1}};/* สัตว์เลี้ยงยังไม่มีตอนเริ่มเกม — มาถึงวันที่ 4 ด้วยคัทซีนรถสองแถว */
  NPCS.concat(SK).forEach(n=>{S.npc[n.id]={pts:0,talked:false,gifted:false,ev4:false,ev8:false}});
  try{barnSite()}catch(e){}
  initNPCR();try{scatterGrass()}catch(e){console.error(e)}spawnWeeds();spawnForage();newDaily();
@@ -6737,7 +6734,7 @@ function normState(d0){
  d.look=Object.assign({hair:HAIRS[1],shirt:SHIRTS[0],skin:SKINS[0],pants:PANTS[0],hs:'short',hat:0},d.look);/* หมวกฟางของชุดลำลองรวมเข้าระบบหมวก: ใครเคยสวมอยู่ → เปลี่ยนเป็นหมวกฟาง (ฟรี) ในตู้เสื้อผ้า หน้าตาเดิม ถอด/เปลี่ยนได้ */if(d.look.hat){if(!HWD[d.look.hw])d.look.hw='straw';d.look.hat=0}{const oh={};for(const k of Object.keys(obj(d.ownHs)))if(HAIRSTY.some(x=>x[0]===k)&&d.ownHs[k])oh[k]=1;oh[d.look.hs||'short']=1;d.ownHs=oh;const oc={};for(const k of Object.keys(obj(d.ownHc)))if(/^#[0-9a-fA-F]{6}$/.test(k)&&d.ownHc[k])oc[k]=1;if(/^#[0-9a-fA-F]{3,6}$/.test(d.look.hair||''))oc[d.look.hair]=1;d.ownHc=oc}d.vc=d.vc?cleanVC(d.vc):null;d.full=num(d.full,0,100,100);d.face=d.face==='mask'?'mask':'';d.umb=d.umb===0?0:1;
  d.tools=obj(d.tools);for(const k of Object.keys(d.tools))d.tools[k]=int(d.tools[k],0,3,0);
  d.sk=obj(d.sk);for(const k of Object.keys(d.sk))d.sk[k]=int(d.sk[k],0,99999,0);
- const inv={};for(const k of Object.keys(obj(d.inv))){if(!okItem(k))continue;const n=int(d.inv[k],0,STACK_CAP,0);if(n>0)inv[k]=n}d.inv=inv;d.bagLv=int(d.bagLv,0,3,0);d.barnLv=int(d.barnLv,0,3,0);{const c=obj(d.cbs);d.cbs={fast:int(c.fast,0,5,0),combo:int(c.combo,0,5,0),crit:int(c.crit,0,5,0)};['dash','aura','shield','drain','bolt','ring','frost','pw','regen','quake','gale','meteor'].forEach(k=>{d.cbs[k]=int(c[k],0,1,0)})}{const ov={};let c=0;for(const k of Object.keys(obj(d.over))){if(!okItem(k)||c>=24)continue;const n=int(d.over[k],0,STACK_CAP,0);if(n>0){ov[k]=n;c++}}d.over=ov}
+ const inv={};for(const k of Object.keys(obj(d.inv))){if(!okItem(k))continue;const n=int(d.inv[k],0,STACK_CAP,0);if(n>0)inv[k]=n}d.inv=inv;d.bagLv=int(d.bagLv,0,3,0);d.barnLv=int(d.barnLv,0,3,0);d.penSd=int(d.penSd,0,3,0);{const c=obj(d.cbs);d.cbs={fast:int(c.fast,0,5,0),combo:int(c.combo,0,5,0),crit:int(c.crit,0,5,0)};['dash','aura','shield','drain','bolt','ring','frost','pw','regen','quake','gale','meteor'].forEach(k=>{d.cbs[k]=int(c[k],0,1,0)})}{const ov={};let c=0;for(const k of Object.keys(obj(d.over))){if(!okItem(k)||c>=24)continue;const n=int(d.over[k],0,STACK_CAP,0);if(n>0){ov[k]=n;c++}}d.over=ov}
  const ch={};for(const k of Object.keys(obj(d.chest))){if(!okItem(k))continue;const n=int(d.chest[k],0,STACK_CAP*20,0);if(n>0)ch[k]=n}d.chest=ch;
  d.bin=(Array.isArray(d.bin)?d.bin:[]).filter(b=>b&&okItem(b.k)).slice(0,200).map(b=>({k:b.k,n:int(b.n,1,STACK_CAP,1)}));
  const ow={casual:1};for(const k of Object.keys(obj(d.owned)))if(OUT.some(o=>o.id===k)&&d.owned[k])ow[k]=1;d.owned=ow;
@@ -8500,7 +8497,10 @@ const BARN_UPN=['สร้างโรงนาหลังแรก เลี�
 const barnBuilt=()=>!!(S&&S.barnB);
 const barnLv=()=>Math.max(0,Math.min(3,(S&&S.barnLv)|0)),barnCap=()=>BARN_TIERS[barnLv()][0];
 const barnNext=()=>barnBuilt()?(barnLv()>=3?-1:barnLv()+1):0; /* ช่องใน BARN_TIERS ของขั้นต่อไป (-1 = สุดแล้ว) */
-function barnSite(){try{penSync()}catch(e){}/* ที่โรงนาตันเมื่อสร้างเสร็จ/กำลังก่อสร้าง • ที่ว่างเดินผ่านได้ ยกเว้นช่องป้าย */
+/* โรยหญ้าในส่วนทุ่งที่ขยายใหม่ (ครั้งเดียวต่อระดับ • เซฟเก่าที่โรงนาระดับ 1+ ก็ได้ตอนโหลด) */
+function penSeedNew(){if(!barnBuilt()||!S)return;const lv=barnLv(),sd=Math.max(0,Math.min(3,S.penSd|0));if(sd>=lv){S.penSd=Math.max(sd,lv);return}
+ if(!S.gr)S.gr={};const R=penR();for(let y=R.y1;y<=R.y2;y++)for(let x=PEN_X2[sd]+1;x<=R.x2;x++)if(grPlantOk(x,y)&&!S.gr[x+','+y]&&Math.random()<.5)S.gr[x+','+y]=4;S.penSd=lv}
+function barnSite(){try{penSync();penSeedNew()}catch(e){}/* ที่โรงนาตันเมื่อสร้างเสร็จ/กำลังก่อสร้าง • ที่ว่างเดินผ่านได้ ยกเว้นช่องป้าย */
  const b=BID.barn,on=barnBuilt()||!!(S&&S.bup);for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++)solid[y][x]=on?1:0;
  if(!on){solid[b.y2][b.x1]=1;solid[b.y2][b.x1+1]=1;solid[b.y1+1][b.x1+3]=1}} /* ช่องป้าย + กองหิน + กองไม้ ตัน — ที่เหลือเดินผ่านได้ */
 function barnBuildMenu(){const n=NPC.khaohom,ix=barnNext();
@@ -8514,7 +8514,7 @@ function barnBuildMenu(){const n=NPC.khaohom,ix=barnNext();
 function barnWake(){/* ตื่นเช้า: งานก่อสร้างของข้าวหอมเสร็จ */
  if(!S.bup)return '';const ix=S.bup-1;S.bup=0;let m;
  if(ix===0){S.barnB=1;S.barnLv=0;S.grP=1;try{seedPasture()}catch(e){console.error(e)}m=' • ข้าวหอมสร้างโรงนาเสร็จแล้ว (โรยหญ้าในทุ่งข้างโรงนาให้ด้วย)! ไปซื้อสัตว์ที่ฟาร์มกาฟิวได้เลย'}
- else{const o=penR().x2;S.barnLv=Math.min(3,ix);try{penSync();const R=penR();for(let y=R.y1;y<=R.y2;y++)for(let x=o+1;x<=R.x2;x++)if(grPlantOk(x,y)&&Math.random()<.5){S.gr[x+','+y]=4}}catch(e){console.error(e)}m=' • ข้าวหอมขยายโรงนาเสร็จแล้ว ทุ่งหญ้ากว้างขึ้นด้วย! เลี้ยงสัตว์ได้ '+barnCap()+' ตัว'}
+ else{S.barnLv=Math.min(3,ix);try{penSync();penSeedNew()}catch(e){console.error(e)}m=' • ข้าวหอมขยายโรงนาเสร็จแล้ว ทุ่งหญ้ากว้างขึ้นด้วย! เลี้ยงสัตว์ได้ '+barnCap()+' ตัว'}
  delete INT.barn;barnSite();return m}
 function barnBox(){const o=INT.barn||mkInt('barn');return{x1:1.5*TS,x2:(o.w-1.5)*TS,y1:4*TS,y2:(o.h-1.6)*TS}}
 function enterBarnPos(a){const o=INT.barn||mkInt('barn');a.x=(o.ex+1)*TS+(Math.random()-.5)*24;a.y=(o.h-2)*TS;a.tx=a.x;a.ty=a.y;a.wait=Math.random()*2}
