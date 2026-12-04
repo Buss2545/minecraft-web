@@ -16091,6 +16091,22 @@ function adminDieWipe(){if(!S)return;const nm=S.name;
  try{sfx('err');if(typeof buzz==='function')buzz(300)}catch(e){}
  const c=h('div',{class:'card',style:'text-align:center;padding:22px'},h('div',{style:'font-size:56px'},'☠️'),h('h3',{},nm+' เสียชีวิตแล้ว'),h('div',{class:'sub'},'ไร่ บ้าน และความทรงจำทั้งหมดหายไปพร้อมเซฟ\nไม่มีทายาทสืบทอดต่อ'),h('button',{class:'b',style:'text-align:center',onclick:()=>location.reload()},'🌱 เริ่มเกมใหม่'));
  show(c)}
+/* 📜 แอดมิน: ตัวจัดการภารกิจ — เลือกข้อ/ผ่านรัวๆ (ไม่ต้องรอคัตซีน)/จบเควสประจำวันและเควสรองทั้งหมด • หน้าต่างไม่รีโหลด กดรัวได้ */
+function adminQuests(){
+ const c=h('div',{class:'card'}),st=h('div',{class:'sub',style:'white-space:pre-line;font-weight:700'}),grid=h('div',{style:'display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;max-height:190px;overflow:auto'}),gb=[];
+ const upd=()=>{const m=MAINQ[S.mq];st.textContent=m?('ข้อปัจจุบัน '+(S.mq+1)+' / '+MAINQ.length+'\n'+m.t+'\n'+m.d+'\nความคืบหน้า '+(S.q.main|0)+' / '+m.n+' • รางวัล ฿'+rwd(m.rw)):'🎉 จบภารกิจหลักครบทุกข้อแล้ว';
+  gb.forEach((b,i)=>{b.style.opacity=i<S.mq?'.55':'1';b.style.outline=i===S.mq?'3px solid #ffd23f':'none';b.textContent=(i<S.mq?'✓':'')+(i+1)});hud()};
+ const adv=k=>{let n=0;for(let i=0;i<k;i++){const q=MAINQ[S.mq];if(!q)break;qUsed(q);S.money+=rwd(q.rw);addXP('farm',40);S.mq++;S.q.main=0;n++}QM.busy=0;try{QM.chk()}catch(e){}if(n){sfx('level');toast('✅ ผ่าน '+n+' ข้อ → ข้อ '+Math.min(S.mq+1,MAINQ.length),1200);save()}upd()};
+ const jump=i=>{S.mq=Math.max(0,Math.min(MAINQ.length,i));S.q.main=0;QM.busy=0;try{QM.chk()}catch(e){}sfx('tap');toast('🎯 ไปข้อ '+(S.mq+1)+(MAINQ[S.mq]?': '+MAINQ[S.mq].t:''),1600);save();upd()};
+ MAINQ.forEach((q,i)=>{const b=h('button',{class:'b alt',title:q.t,style:'min-width:42px;padding:5px 4px;font-size:12px',onclick:()=>jump(i)},String(i+1));gb.push(b);grid.append(b)});
+ c.append(h('h3',{},'📜 ภารกิจ (แอดมิน)'),st,
+  h('button',{class:'b',onclick:()=>adv(1)},'✅ ผ่าน + รับรางวัลข้อนี้ (กดรัวได้)'),
+  h('div',{style:'display:flex;gap:6px;margin-top:6px'},h('button',{class:'b alt',style:'flex:1',onclick:()=>adv(5)},'⏩ ผ่าน 5 ข้อ'),h('button',{class:'b alt',style:'flex:1',onclick:()=>adv(10)},'⏩ ผ่าน 10 ข้อ')),
+  h('div',{class:'sub',style:'margin-top:8px'},'🎯 เลือกข้อที่จะไปเลย (ข้อเดิมไม่รับรางวัลซ้ำ)'),grid,
+  h('button',{class:'b alt',onclick:()=>{let n=0;S.daily.forEach(q=>{if(!q.done){q.c=q.n;q.done=1;S.money+=rwd(q.rw);addXP('farm',20);n++}});sfx('coin');toast(n?'📌 จบเควสประจำวัน '+n+' ข้อ + รับรางวัลแล้ว':'เควสประจำวันจบหมดแล้ว');save();hud()}},'📌 จบเควสประจำวันทั้งหมด + รับรางวัล'),
+  h('button',{class:'b alt',style:'margin-top:4px',onclick:()=>{let n=0;S.side.slice().forEach(q=>{S.money+=rwd(q.rw);try{addPts(q.npc,60)}catch(e){}n++});S.side=[];sfx('coin');toast(n?'💌 จบเควสรอง '+n+' ข้อ (ไม่เสียของ) + รับรางวัลแล้ว':'ไม่มีเควสรอง');save();hud()}},'💌 จบเควสรองทั้งหมด (ไม่เสียของ) + รับรางวัล'),
+  h('button',{class:'b alt',style:'margin-top:8px',onclick:closeM},'ปิด'));
+ show(c);upd()}
 function adminScenes(){
  const rows=[];
  NPCS.concat(SK).forEach(n=>{
@@ -18207,6 +18223,7 @@ function adminPanel(){const done=m=>{save();hud();updTools();toast('✅ '+m)},B=
   B('npc','📋 กิจวัตร/ท่าทาง 6 ตัวละครพิเศษ (หลวงพี่สุข ครูพิมพ์ น้องกล้วย ยายสี กาฟิว ตาชาติ) + วาร์ป',adminNpc4),
   B('npc','💞 หัวใจทุกคน = 10',()=>{NPCS.forEach(n=>S.npc[n.id].pts=800);ysD().pts=800;done('ความสนิทเต็มทุกคน (รวมยายสี)')}),
   B('npc','💞 หัวใจทุกคน = 5 (ดูคัตซีน)',()=>{NPCS.forEach(n=>S.npc[n.id].pts=Math.max(S.npc[n.id].pts,400));ysD().pts=Math.max(ysD().pts,400);done('ตั้ง 5 หัวใจแล้ว (รวมยายสี)')}),
+  B('me','📜 ภารกิจ: เลือกข้อ / ผ่านรัวๆ / จบเควสทั้งหมด...',()=>{closeM();adminQuests()}),
   B('cut','🎬 ดูคัตซีนหัวใจ / งานแต่ง (ตัวอย่าง)',adminScenes),B('cut','🎬 ดูคัตซีนภารกิจหลัก ภาค 1 (ตัวอย่าง)',adminMQScenes),B('cut','⚖️ ดูคัตซีนถูกจับเข้าคุก (ตัวอย่าง ไม่ลบเซฟ)',()=>{closeM();lawJail(LAWS[1],true)}),B('cut','💭 ดูคัตซีนคุณยาย ครบ 2 ปี (ตัวอย่าง)',()=>{closeM();grannyDream(true)}),B('cut','💭 รีเซ็ตคัตซีนคุณยาย (ให้เล่นจริงอีกครั้ง)',()=>{delete S.cut.gran2;S.gran=0;done('รีเซ็ตแล้ว')}),B('cut','🔁 รีเซ็ตคัตซีนหัวใจทุกคน (ให้เล่นใหม่)',()=>{NPCS.concat(SK).forEach(n=>[3,5,7,10].forEach(l=>delete S.cut['h'+l+'_'+n.id]));closeM();done('รีเซ็ตแล้ว ฉากจะเล่นเมื่อหัวใจถึงระดับ')}),B('test','🎲 สุ่มอีเวนต์เล็กๆ ทันที',()=>{closeM();runEvent(EVENTS[Math.floor(Math.random()*EVENTS.length)])}),B('rel','💍 ข้ามไปวันแต่งงาน (ถ้าหมั้นอยู่)',()=>{if(!S.engaged)return toast('ยังไม่ได้หมั้นกับใคร');S.wedDay=S.day;S.min=Math.max(S.min,540);closeM();done('วันแต่งงานมาถึงแล้ว')}),
   B('test','🥚 เรียกภูตจิ๋วมาข้างหน้า (ทดสอบ)',()=>{closeM();S.min=Math.max(S.min,17.5*60);if(S.ev)S.ev.done=1;const d=DV[P.dir];S.spr={day:S.day,x:P.x+d[0]*26,y:P.y+d[1]*26,done:false};toast('ภูตจิ๋วโผล่แล้ว!')}),
    B('me','🟣 ได้ผ้าขาวม้าสีม่วง (ทดสอบ)',()=>{addInv('purplecloth',1);done('ได้ผ้าขาวม้าสีม่วงแล้ว')}),
