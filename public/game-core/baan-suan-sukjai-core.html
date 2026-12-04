@@ -7536,13 +7536,14 @@ function trafAt(T){
 /* รถวิ่งเข้าใกล้ NPC ที่ยืนอยู่บนเลน: NPC ขยับหลบออกข้างทางเล็กน้อย (ผู้เล่นเจอรถบีบแตรอยู่แล้ว) แล้วบีบแตรเตือนเหมือนกัน */
 const TRAF_DT={dt:.016};
 /* อุบัติเหตุเล็กน้อย: รถชนผู้เล่นที่ยืนขวาง → -50 HP (ไม่ตาย เหลือ 1 ก็พอ) รถเบรก ผู้เล่นถูกดันออกข้างทาง */
-const TRAF_HIT=50,TRAF_MSG=['คนขับตกใจ เบรกเอี๊ยด แล้วโบกมือขอโทษ','คนขับลดกระจกตะโกน "ระวังหน่อยครับ!"','รถสะดุ้งหยุด คนขับบีบแตรยาว'];
+const TRAF_HIT=25,TRAF_MSG=['คนขับตกใจ เบรกเอี๊ยด แล้วโบกมือขอโทษ','คนขับลดกระจกตะโกน "ระวังหน่อยครับ!"','รถสะดุ้งหยุด คนขับบีบแตรยาว'];
 function trafCrash(c){const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.x*TS)>=0?1:-1,st=Math.min(TRAF_DT.dt,.1)*150;
  for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}
  c.brk=1.3;if((TRAF.hitCd||0)>0)return;TRAF.hitCd=6;
- const old=S.hp;S.hp=Math.max(1,S.hp-TRAF_HIT);const lost=Math.round(old-S.hp);
+ const old=S.hp;S.hp=Math.max(0,S.hp-TRAF_HIT);const lost=Math.round(old-S.hp),ko=S.hp<=0;
  try{sfx('ouch_'+(S.gender==='f'?'f':'m')+'2',{vol:.95});buzz(180);tone(220,.25,'sawtooth',.06,0,OPT.sfx)}catch(e){}
  try{floatTxt('-'+lost+' HP')}catch(e){}try{hud()}catch(e){}save();
+ if(ko){faint('ถูกรถชนจนสลบ… ชาวบ้านพาไปรักษาที่คลินิก');return}
  toast('🚗💥 โดนรถชน! -'+lost+' HP\n'+TRAF_MSG[Math.floor(Math.random()*TRAF_MSG.length)]+' • ยืนขวางถนนอีกจะถูกปรับนะ',4800)}
 function trafDodge(c,dx,dy){if(!S||!S.npcR)return;const act=[];NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)act.push(r)});SK.forEach(k=>{if(k.r&&!k.r.inside&&k.t!=='monk')act.push(k.r)});
  for(const r of act){if(r.moving)continue;const rx=r.x/TS-c.x,ry=r.y/TS-c.y,fw=rx*dx+ry*dy,lat=rx*dy-ry*dx;
@@ -9401,7 +9402,7 @@ function updateMine(dt){
   if(d<170){const sp=MON_STAT[o.t].sp*(1+o.tier*.06)*(o.hit>0?0:1)*dt;const nx=o.x+dx/d*sp,ny=o.y+dy/d*sp;if(MON_STAT[o.t].fly||!pxSolid(nx,ny)){o.x=nx;o.y=ny}}
   if(d<20&&m.inv<=0){const dmg=shDmg(Math.max(1,Math.round(MON_STAT[o.t].dmg*(1+MINE.fl*.03)+MINE.fl*.1)-defn()));/* ดาเมจโตเรียบตามชั้น (เดิมกระโดดขั้นบันได ×2 ×3 โหดเกิน) */S.hp-=dmg;m.inv=1;sfx('ouch_'+(S.gender==='f'?'f':'m')+(dmg>=8?'2':''),{vol:.95});buzz(120);floatTxt('-'+dmg+' HP');if(S.hp<=0){faint('ถูกมอนสเตอร์ในเหมืองจนสลบ… ใบเตยพาไปรักษาที่คลินิก')}}});
 }
-function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss})}
+function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
 function clinicWake(loss,tries){
  tries=tries||0;if(CS.on&&tries<12)return setTimeout(()=>clinicWake(loss,tries+1),700);
  const n=NPC.baitoey;
@@ -14243,7 +14244,7 @@ function faintCause(msg){return /มอนสเตอร์|สลบ/.test(msg
 /* บันทึกรายงานสุขภาพลงสมุดสุขภาพ (ตัวเลขตรงกับที่ sleepNow ทำจริง: HP เต็ม, พลังงานฟื้นครึ่งเดียว, เสี่ยงไข้เพิ่ม 15%) */
 function faintReport(cause,pre,opt){
  const mh=maxHp(),me=maxEn(),rest=Math.floor(me*.5);
- return '🩺 รายงานสุขภาพ (หมดสติ): '+FNT_WHY[cause]+' • ก่อนหมดสติ HP '+Math.max(0,Math.round(pre.hp))+'/'+mh+' พลังงาน '+Math.max(0,Math.round(pre.en))+'/'+me
+ return '🩺 รายงานสุขภาพ (หมดสติ): '+((opt&&opt.why)||FNT_WHY[cause])+' • ก่อนหมดสติ HP '+Math.max(0,Math.round(pre.hp))+'/'+mh+' พลังงาน '+Math.max(0,Math.round(pre.en))+'/'+me
   +' • หลังพักฟื้น HP '+mh+'/'+mh+' พลังงานฟื้นแค่ครึ่งเดียว '+rest+'/'+me+' (หลับไม่เต็มอิ่ม)'
   +(opt&&opt.loss?' • ค่ารักษา ฿'+opt.loss:'')
   +(opt&&opt.clinic?' • ใบเตยรักษาที่คลินิก':' • นอนพักข้างทางจนเช้า แล้วตื่นที่บ้าน')
