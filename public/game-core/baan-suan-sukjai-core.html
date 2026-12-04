@@ -9402,11 +9402,12 @@ function updateMine(dt){
   if(d<170){const sp=MON_STAT[o.t].sp*(1+o.tier*.06)*(o.hit>0?0:1)*dt;const nx=o.x+dx/d*sp,ny=o.y+dy/d*sp;if(MON_STAT[o.t].fly||!pxSolid(nx,ny)){o.x=nx;o.y=ny}}
   if(d<20&&m.inv<=0){const dmg=shDmg(Math.max(1,Math.round(MON_STAT[o.t].dmg*(1+MINE.fl*.03)+MINE.fl*.1)-defn()));/* ดาเมจโตเรียบตามชั้น (เดิมกระโดดขั้นบันได ×2 ×3 โหดเกิน) */S.hp-=dmg;m.inv=1;sfx('ouch_'+(S.gender==='f'?'f':'m')+(dmg>=8?'2':''),{vol:.95});buzz(120);floatTxt('-'+dmg+' HP');if(S.hp<=0){faint('ถูกมอนสเตอร์ในเหมืองจนสลบ… ใบเตยพาไปรักษาที่คลินิก')}}});
 }
-function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
-function clinicWake(loss,tries){
- tries=tries||0;if(CS.on&&tries<12)return setTimeout(()=>clinicWake(loss,tries+1),700);
+function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,car:/รถชน/.test(msg)?1:0,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
+function clinicWake(loss,tries,car){
+ tries=tries||0;if(CS.on&&tries<12)return setTimeout(()=>clinicWake(loss,tries+1,car),700);
  const n=NPC.baitoey;
  const pay=loss?'N:ค่ารักษาและยา ฿'+loss+' ฉันหักไปแล้วนะคะ ไม่ได้คิดกำไรเลยสักบาท':'N:ค่ารักษาคราวนี้ไม่ต้องจ่ายค่ะ ถือว่าฉันเลี้ยงเอง';
+ if(car)return playScene(mkSteps(['(ความมืดค่อยๆ จางลง… เสียงแตรรถยังก้องอยู่ในหัว กลิ่นยาหม่องลอยแตะจมูก)','(คุณลืมตาขึ้นบนเตียงคนไข้ในคลินิก แสงเช้าลอดผ่านผ้าม่านเข้ามา)','N:ตื่นแล้วเหรอคะ อย่าเพิ่งลุกเร็วนะ','N:เมื่อวานคนขับรถอุ้มคุณมาส่งหน้าคลินิก ตัวเขาสั่นไปหมดเลย ฉันเองก็ตกใจแทบแย่','P:ขอโทษที่ทำให้เป็นห่วง… ผมเดินไม่ดูรถเองแหละ','N:แผลถลอกกับรอยช้ำทำยาเรียบร้อยแล้ว นอนพักมาทั้งคืน ตอนนี้ปกติดีค่ะ',pay,'N:ถนนในหมู่บ้านรถวิ่งเร็วกว่าที่คิดนะคะ อย่ายืนขวางเลนหรือเดินตัดหน้ารถ ถ้าได้ยินเสียงแตรให้รีบถอยออกข้างทาง','N:สัญญากับฉันได้ไหมว่าจะมองซ้ายขวาก่อนข้ามถนนทุกครั้ง','P:สัญญา… ต่อไปจะมองรถก่อนเสมอ','(ใบเตยยิ้มบางๆ ยื่นแก้วน้ำอุ่นให้ แล้วช่วยพยุงคุณลุกจากเตียง)'],n,'indoor','sparkle',{title:'🏥 คลินิกใบเตย'}),()=>{toast('ฟื้นตัวเต็มที่แล้ว ออกไปทางประตูด้านล่างได้เลย',3000)});
  playScene(mkSteps(['(ความมืดค่อยๆ จางลง… กลิ่นยาหม่องลอยแตะจมูก)','(คุณลืมตาขึ้นบนเตียงคนไข้ในคลินิก แสงเช้าลอดผ่านผ้าม่านเข้ามา)','N:ตื่นแล้วเหรอคะ อย่าเพิ่งลุกเร็วนะ','N:เมื่อวานชาวบ้านหามคุณออกมาจากปากถ้ำเหมือง ตัวเย็นเฉียบ ฉันตกใจแทบแย่','P:ขอโทษที่ทำให้เป็นห่วง… ขอบคุณนะที่ช่วยไว้','N:แผลทำเรียบร้อยแล้ว ให้น้ำเกลือและนอนพักมาทั้งคืน ตอนนี้ชีพจรปกติดี',pay,'N:เหมืองไม่ใช่ที่ที่ควรบุกเดี่ยวๆ ถ้าจะลงไปอีก เตรียมดาบกับอาหารไปด้วย และอย่าฝืนตอนหมดแรง','N:สัญญากับฉันได้ไหมว่าจะระวังตัวให้มากกว่านี้','P:สัญญา… ต่อไปจะไม่ประมาทแล้ว','(ใบเตยยิ้มบางๆ ยื่นแก้วน้ำอุ่นให้ แล้วช่วยพยุงคุณลุกจากเตียง)'],n,'indoor','sparkle',{title:'🏥 คลินิกใบเตย'}),()=>{toast('ฟื้นตัวเต็มที่แล้ว ออกไปทางประตูด้านล่างได้เลย',3000)});
 }
 
@@ -9506,7 +9507,7 @@ function sleepNow(forced,msg,opt){
   if(!(opt&&opt.clinic)&&performance.now()-ROO_LAST>30000){ROO_LAST=performance.now();roosterSfx(1,0);roosterSfx(.38,.2,true);setTimeout(()=>floatTxt('🐓 เอ้กอี๊เอ้ก…'),400)}
   const fin2=(scn)=>{const parts=[];if(msg)parts.push(msg);if(shipN&&!scn)parts.push('ขายของจากลังได้ ฿'+shipV+' ('+shipN+' ชิ้น)');parts.push(msg2);
    toast(parts.join('\n'),4200);if(shipV&&!scn)sfx('coin');
-   if(opt&&opt.clinic)setTimeout(()=>clinicWake(opt.loss),900);else if(!(opt&&opt.oldhome))divineBreakfast()};
+   if(opt&&opt.clinic)setTimeout(()=>clinicWake(opt.loss,0,opt.car),900);else if(!(opt&&opt.oldhome))divineBreakfast()};
   /* ขายของในลัง → ฉากสรุปเต็มจอ (แตะข้ามได้) แล้วค่อยแจ้งข่าวเช้าวันใหม่ */
   if(!(shipN&&shipV&&shipScene(shipRows,shipV,shipN,shipBonus,()=>fin2(1))))fin2(0);
  },750+bd);
