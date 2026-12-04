@@ -5298,16 +5298,16 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
  /* ปาร์ตี้มัลติเพลเยอร์: S.pt={uid,name,host} • หัวหน้า(host)แชร์ไร่+บ้านให้สมาชิก • สมาชิกเข้าบ้านและช่วยงานไร่ของหัวหน้าได้ • ใช้ไม่พร้อมกับไร่ร่วมของคู่แต่งงาน */
  /* ฟาร์มร่วมตามห้อง (ตัวใหม่): ทุกคนที่เข้าห้องเป็นสมาชิกฟาร์มของ "เจ้าของห้อง" อัตโนมัติ (ไม่ต้องชวนปาร์ตี้) • เจ้าของห้องมีสมาชิกได้หลายคน
     ใช้เมื่อไม่ได้แต่งงาน/ไม่ได้อยู่ปาร์ตี้ 1 ต่อ 1 เดิม และทั้งสองฝ่ายล็อกอิน (ต้องมี uid) */
- const rmOn=()=>{if(!(M.on&&M.hostUid&&S&&!married()&&!(S.pt&&S.pt.uid)))return false;const u=AUTH.user&&AUTH.user.uid;return M.pvpHost?!!u:(!u||String(M.hostUid)!==String(u))}; /* คนโหมดทดลอง (ไม่มี uid) เป็นผู้ชมได้: ดูไร่เจ้าของห้องอย่างเดียว */
+ const rmOn=()=>!!(M.on&&M.hostUid&&S&&!married()&&!(S.pt&&S.pt.uid)&&AUTH.user&&AUTH.user.uid&&(M.pvpHost||String(M.hostUid)!==String(AUTH.user.uid))); /* ไร่ร่วมในห้อง: ต้องล็อกอินทั้งสองฝ่าย • โหมดทดลองใช้ไม่ได้ */
  function rmWhy(){
   if(!M.on||!S||married()||(S.pt&&S.pt.uid))return'';
-  if(!(AUTH.user&&AUTH.user.uid)){if(M.hostUid&&!M.pvpHost)return'🌾 โหมดทดลอง: ดูไร่ของเจ้าของห้องได้อย่างเดียว • ล็อกอินเพื่อช่วยงานและแบ่งผลผลิต';return M.rp.size?'🌾 เจ้าของห้องยังไม่ได้ล็อกอิน ไร่ร่วมในห้องจึงยังใช้ไม่ได้':''}
+  if(!(AUTH.user&&AUTH.user.uid))return M.rp.size?'🌾 ไร่ร่วมในห้องใช้ได้เฉพาะผู้ที่ล็อกอิน (โหมดทดลองใช้ไม่ได้) • สมัคร/ล็อกอินก่อนนะ':''
   if(!M.hostUid)return M.rp.size?'🌾 เจ้าของห้องยังไม่ได้ล็อกอิน ไร่ร่วมในห้องจึงยังใช้ไม่ได้':'';
   if(!rmOn())return '🌾 ไร่ร่วมใช้ไม่ได้: บัญชีที่ล็อกอินอยู่เป็นบัญชีเดียวกับเจ้าของห้อง (ต้องใช้คนละบัญชี)';
-  if(M.pvpHost){let n=0;M.rp.forEach(r=>{if(!r.uid)n++});if(n)return'🌾 มีเพื่อนโหมดทดลอง '+n+' คนในห้อง เขาดูไร่ของคุณได้อย่างเดียว (ช่วยงานต้องล็อกอิน)'}
+  if(M.pvpHost){let n=0;M.rp.forEach(r=>{if(!r.uid)n++});if(n)return'🌾 มีเพื่อน '+n+' คนในห้องที่ยังไม่ได้ล็อกอิน (โหมดทดลอง) จึงไม่เห็นไร่ของคุณ • ต้องให้เขาล็อกอินก่อน'}
   return''}
  const rmHost=()=>rmOn()&&!!M.pvpHost,rmGuest=()=>rmOn()&&!M.pvpHost;
- function rmViewers(){const a=[];M.rp.forEach(r=>{if(r.id&&String(r.uid||'')!==String(AUTH.user&&AUTH.user.uid||'x'))a.push(r)});return a}
+ function rmViewers(){const a=[];M.rp.forEach(r=>{if(r.id&&r.uid&&String(r.uid)!==String(AUTH.user&&AUTH.user.uid||'x'))a.push(r)});return a}
  function rmPeers(){const a=[];M.rp.forEach(r=>{if(r.uid&&String(r.uid)!==String(AUTH.user&&AUTH.user.uid))a.push(r)});return a}
  const ptOn=()=>!!(S&&S.pt&&S.pt.uid&&!married())||rmOn(),ptHost=()=>(S&&S.pt&&S.pt.uid&&!married())?!!S.pt.host:rmHost(),ptGuest=()=>ptOn()&&!ptHost(),lkOn=()=>married()||ptOn();
  const PLK=()=>{if(married())return S.pm;if(S&&S.pt&&S.pt.uid)return S.pt;if(rmGuest())return{uid:String(M.hostUid),name:M.hostName||'เจ้าของห้อง',host:false,room:1};if(rmHost()){const p=rmPeers()[0];return p?{uid:String(p.uid),name:p.name||'เพื่อน',host:true,room:1}:{uid:'',name:'เพื่อน',host:true,room:1}}return null};
@@ -5328,7 +5328,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    o[x+','+y]=q}
   return o}
  function onFarm(m){
-  if(S&&started&&fsOn()&&(rmHost()||(rmGuest()&&String(m.uid||'')!==String(PLK().uid)))){/* เห็นไร่ของสมาชิกแต่ละคนเป็นเส้นประด้วย (ดูอย่างเดียว) */
+  if(S&&started&&fsOn()&&m.uid&&(rmHost()||(rmGuest()&&String(m.uid)!==String(PLK().uid)))){/* เห็นไร่ของสมาชิกแต่ละคนเป็นเส้นประด้วย (ดูอย่างเดียว) */
    const id=String(m.from||'').slice(0,40);if(!id||!M.rp.has(id))return;
    FSG.gm=FSG.gm||new Map();
    if(m.off){FSG.gm.delete(id);return}

@@ -1217,7 +1217,7 @@ export class GameRoom extends DurableObject {
       if (act === "inv") { try { ws.send(JSON.stringify({ type: "pong", act: "no", from: to, why: "gone" })); } catch {} }
       return;
     }
-    if (me.uid && (peer.deserializeAttachment() || {}).uid === me.uid) return;
+    if ((peer.deserializeAttachment() || {}).uid === me.uid) return;
     const now = Date.now();
     if (act === "st" || act === "py") {
       if (now - (me.lastPg || 0) < 20) return;
@@ -1267,7 +1267,7 @@ export class GameRoom extends DurableObject {
       }
       return;
     }
-    if (me.uid && (peer.deserializeAttachment() || {}).uid === me.uid) return;
+    if ((peer.deserializeAttachment() || {}).uid === me.uid) return;
     try { peer.send(JSON.stringify(out)); } catch {}
   }
 
@@ -1850,13 +1850,13 @@ export class GameRoom extends DurableObject {
   // เซิร์ฟเวอร์ใส่ uid ของผู้ส่งเอง ฝั่งรับจะรับเฉพาะ uid ที่ตรงกับคู่ในเซฟตัวเอง
   handleFarm(ws, d) {
     const me = ws.deserializeAttachment() || {};
-    if (!me.playerId) return; // ผู้เล่นโหมดทดลอง (ไม่มี uid) ส่งไร่ให้เจ้าของห้องดูได้ (อ่านอย่างเดียว)
+    if (!me.playerId || !me.uid) return; // ไร่ร่วมใช้ได้เฉพาะผู้ที่ล็อกอิน
     const to = String(d.to || "").slice(0, 40);
     if (!to || to === me.playerId) return;
     const peer = this.findWs(to);
     if (!peer) return;
-    if (me.uid && (peer.deserializeAttachment() || {}).uid === me.uid) return;
-    const send = (obj) => { try { peer.send(JSON.stringify({ type: "farm", from: me.playerId, uid: me.uid || "", ...obj })); } catch {} };
+    if ((peer.deserializeAttachment() || {}).uid === me.uid) return;
+    const send = (obj) => { try { peer.send(JSON.stringify({ type: "farm", from: me.playerId, uid: me.uid, ...obj })); } catch {} };
     if (d.off) return send({ off: 1 });
     if (!Array.isArray(d.s)) return;
     const now = Date.now();
