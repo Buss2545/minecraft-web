@@ -5660,8 +5660,17 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    if(!M.on||!clock()){sleepNow(false);return}
    if(SZ||T||R)return toast('กำลังทำรายการอยู่ รอสักครู่');
    if(slept())return toast('วันนี้นอนไปแล้ว');
-   /* ไม่มีตัวเลือก "นอนบ้านเพื่อน" แล้ว: นอนได้เฉพาะบ้านตัวเอง/บ้านร่วมของคู่หรือปาร์ตี้ (ถ้าอยู่ด้วยกัน ระบบพาเข้าบ้านร่วมเอง) ไม่มีหน้าต่างให้เลือกอีก */
-   sleepSendReq('')}
+   /* ตัวเลือก "นอนบ้านใคร" เฉพาะคู่แต่งงาน/ปาร์ตี้เท่านั้น (ไม่ใช่เพื่อนทั่วไปในห้อง): ปกติบ้านร่วมกันอยู่แล้ว (ระบบพาเข้าบ้านร่วมเอง)
+      แต่ถ้าบ้านแยกกัน (เช่นคู่ที่เลือก "แยกบ้าน") ให้เลือกได้ว่าจะนอนบ้านเรา หรือบ้านของอีกฝ่าย */
+   const mine='i:player:'+(coupleKey()||M.id),opts=[],pu=(S.pm&&S.pm.st==='married'&&S.pm.uid)||(S.pt&&S.pt.uid)||'';
+   if(pu)M.rp.forEach(r=>{if(r.uid===pu&&r.hsk&&r.hsk!==mine&&opts.length<1)opts.push({k:r.hsk,n:String(r.name||'ผู้เล่น').slice(0,16)})});
+   if(!opts.length)return sleepSendReq('');
+   SZ={st:'pick'};
+   const it=[{t:'🏠 นอนบ้านของฉัน',fn:()=>{endSleepReq();sleepSendReq(mine)}}];
+   opts.forEach(q=>it.push({t:'🏡 นอนบ้านของ '+q.n,fn:()=>{endSleepReq();sleepSendReq(q.k)}}));
+   it.push({t:'🌙 ต่างคนต่างนอน (แบบเดิม)',fn:()=>{endSleepReq();sleepSendReq('')}});
+   it.push({t:'ยกเลิก',alt:1,fn:endSleepReq});
+   SZ.el=zCard('🛏 จะนอนที่ไหนดี?','เลือกบ้านที่จะไปนอนด้วยกัน\nแต่ละคนจะได้ที่นอนในห้องนั้น',it)}
   function sleepSendReq(at){
    if(!zSend({act:'req',at:at||''}))return toast('⚠️ ส่งคำขอไม่ได้ ลองใหม่อีกครั้ง');
    SZ={st:'wait'};
