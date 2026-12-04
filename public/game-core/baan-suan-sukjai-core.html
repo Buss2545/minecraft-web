@@ -7506,7 +7506,7 @@ function skSep(dt){
    (เดิมแต่ละเครื่องสุ่มรถเอง ไม่ตรงกัน และโผล่ขึ้นจากขอบซ้ายสุดของแมพที่ไม่มีถนน)
    เส้นทาง (ขับชิดซ้าย): มาจาก "ทางเหนือ ↑ สารใจ" (ถนน x=71-72) หรือจากปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) → ลงถนนสายหลัก → วนถนนวงแหวนหมู่บ้าน → ออกไปทางเหนืออีกครั้ง
    ขอบแมพ (ปลายเหนือ/ปลายตะวันออก) ค่อยๆ จาง-ชัด ไม่ผุดกลางอากาศ • ฝั่งตะวันตกสุดเป็นทางตัน ไม่มีรถเข้า/ออก • รถไม่หยุดรอผู้เล่น (เพื่อให้ตรงกันทุกเครื่อง) แต่บีบแตรเตือนเมื่อยืนขวางเลน */
-const TRAF_SLOT=9,TRAF_SPD=4.4,CARS=[],TRAF={t:0,hk:0,live:new Map()};
+const TRAF_TAIL=48,TRAF_SLOT=9,TRAF_SPD=4.4,CARS=[],TRAF={t:0,hk:0,live:new Map()};
 const TRAF_RT=[
  [[72.5,-15],[72.5,13.5],[82.5,13.5]],                                              /* 0 สารใจ → ปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) */
  [[82.5,14.5],[71.5,14.5],[71.5,-15]],                                              /* 1 มาจากตะวันออก → ขึ้นเหนือไปสารใจ */
@@ -7526,9 +7526,9 @@ function trafH(a){a=Math.imul((a|0)^0x9e3779b9,0x85ebca6b);a^=a>>>13;a=Math.imul
 /* รถทุกคันที่ "กำลังวิ่งอยู่" ณ เวลา T (วินาที) — ฟังก์ชันบริสุทธิ์: T เดียวกัน = ผลเดียวกันทุกเครื่อง */
 function trafAt(T){
  const out=[];
- TRAF_RT.forEach((r,ri)=>{const L=trafLen(r),life=L/TRAF_SPD,n1=Math.floor(T/TRAF_SLOT),n0=Math.floor((T-life)/TRAF_SLOT)-1;
+ TRAF_RT.forEach((r,ri)=>{const L=trafLen(r),life=(L+TRAF_TAIL)/TRAF_SPD,n1=Math.floor(T/TRAF_SLOT),n0=Math.floor((T-life)/TRAF_SLOT)-1;
   for(let n=n0;n<=n1;n++){const h=trafH(n*8+ri+1);if((h%1000)/1000>=TRAF_PR[ri])continue;
-   const t0=n*TRAF_SLOT+((h>>>10)%1000)/1000*TRAF_SLOT,s=(T-t0)*TRAF_SPD;if(s<0||s>=L)continue;
+   const t0=n*TRAF_SLOT+((h>>>10)%1000)/1000*TRAF_SLOT,s=(T-t0)*TRAF_SPD;if(s<0||s>=L+TRAF_TAIL)continue;
    const h2=trafH(h+101),h3=trafH(h+202),h4=trafH(h+303);let w=h2%100,ty=TRAF_TYPES[0];for(const t of TRAF_TYPES){if(w<t.w){ty=t;break}w-=t.w}
    const q=trafPos(r,s),al=Math.max(0,Math.min(1,s/3,(L-s)/3));
    out.push({id:ri+':'+n,ri,s,L,x:q.x,y:q.y,dir:q.dir,al,k:ty.k,v:TRAF_SPD,col:ty.k==='song'?SONG_COL[h3%SONG_COL.length]:TRAF_COL[h3%TRAF_COL.length],pax:ty.k==='song'?1+h4%4:0,seed:(h4%10000)/100,who:null,_h:h4})}});
@@ -7558,7 +7558,7 @@ function trafficTick(dt){TRAF_DT.dt=dt;if(TRAF.hitCd>0)TRAF.hitCd-=dt;
  if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){if(CARS.length){CARS.length=0;TRAF.live.clear()}return}
  const list=trafAt(trafNow()/1000),seen=new Set(),px=P.x/TS,py=P.y/TS;
  const obs=trafObs();
- for(const n of list){seen.add(n.id);let c=TRAF.live.get(n.id);
+ for(const n of list){if(!TRAF.live.has(n.id)&&n.s>=n.L)continue;seen.add(n.id);let c=TRAF.live.get(n.id);
   if(!c){c=n;if(c.k==='song'){const al=NPCS.filter(q=>q.look);c.who=al.length&&c.ri%2===0?al[c._h%al.length].name:null}c.hk=0;TRAF.live.set(c.id,c);CARS.push(c)}
   else{c.s=n.s;c.al=n.al;
    /* เบรกหลังชนคน: รถช้าลง/หยุดชั่วครู่ (เฉพาะในเครื่องนี้) แล้วค่อยเร่งตามเวลากลางทัน */
@@ -7567,7 +7567,9 @@ function trafficTick(dt){TRAF_DT.dt=dt;if(TRAF.hitCd>0)TRAF.hitCd-=dt;
     for(const o of CARS){if(o===c||o.dir!==c.dir||o.x===undefined||o.al<.3)continue;const fx=(o.x-c.x)*ddx+(o.y-c.y)*ddy,lt=Math.abs((o.x-c.x)*ddy-(o.y-c.y)*ddx);if(fx>.3&&fx<9&&lt<.7)ah=Math.min(ah,fx-1.2)}
     const tf=ah<9?Math.max(0,Math.min(1,(ah-2.2)/2.6)):1,sf0=c.sf==null?1:c.sf;c.sf=tf<sf0?Math.max(tf,sf0-dt*1.6):Math.min(tf,sf0+dt*.9);c.v=TRAF_SPD*c.sf;
     if(c.brk>0){c.lag=(c.lag||0)+dt;c.brk-=dt}else{c.lag=Math.min(10,(c.lag||0)+(1-c.sf)*dt);if(c.sf>.98&&c.lag>0)c.lag=Math.max(0,c.lag-dt*.4)}}
-   if(c.lag>0){const q=trafPos(TRAF_RT[c.ri],Math.max(0,n.s-c.lag*TRAF_SPD));c.x=q.x;c.y=q.y;c.dir=q.dir}else{c.x=n.x;c.y=n.y;c.dir=n.dir}}
+   const sd=Math.max(0,n.s-(c.lag||0)*TRAF_SPD);/* รถที่ถูกชะลอยังวิ่งต่อจนถึงปลายทางจริง (ไม่หายกลางถนน) */
+   if(sd>=n.L){seen.delete(c.id);continue}c.al=Math.max(0,Math.min(1,sd/3,(n.L-sd)/3));
+   if(c.lag>0){const q=trafPos(TRAF_RT[c.ri],sd);c.x=q.x;c.y=q.y;c.dir=q.dir}else{c.x=n.x;c.y=n.y;c.dir=n.dir}}
   /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
   const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
   trafDodge(c,dx,dy);
