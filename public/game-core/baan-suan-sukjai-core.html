@@ -5341,7 +5341,6 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   FSG.map=fsClean(m.s);FSG.t=performance.now();
   if(!FSG.shown){FSG.shown=1;note('🌾 ไร่ของ '+PLK().name+' ปรากฏเป็นเส้นประสีชมพู','ok')}}
  function fsTick(now){
-  if(window.__ptOld&&M.ws&&M.ws.readyState===1){const o=window.__ptOld;window.__ptOld=null;try{M.ws.send(JSON.stringify({type:'divorce',uid:o.uid}))}catch(e){}try{toast('🎉 ระบบปาร์ตี้ถูกยกเลิกแล้ว — เปลี่ยนเป็นฟาร์มตามห้อง (ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้อง)\nไร่และของในเซฟของคุณไม่ได้หายไปไหน',7000)}catch(e){}try{save()}catch(e){}}
   if(now-FSG.chk<700)return;FSG.chk=now;
   if(!M.on||!S||!started)return;
   {const w=rmWhy();if(w!==FSG.wh){FSG.wh=w;if(w)note(w,'warn')}} /* บอกเหตุผลเมื่อไร่ร่วมในห้องใช้ไม่ได้ (เดิมเงียบ ทำให้งงว่าทำไมไม่เห็นไร่) */
@@ -5488,7 +5487,8 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    if(S.pm.st==='dating')it.push({t:'💍 ขอแต่งงาน'+(S.inv.ring?'':' – ต้องมีแหวนหมั้น'),dis:!S.inv.ring,fn:ok(()=>reqMarry(r,'wed'))});
    else{it.push({t:'💞 คู่ชีวิตของคุณ',dis:1,fn:()=>{}});it.push({t:'💋 จูบ',fn:ok(()=>reqMarry(r,'kiss'))});if(S.kidWait)it.push({t:'🍼 รอต้อนรับสมาชิกใหม่ วันที่ '+dateStr(S.kidWait),dis:1,fn:()=>{}});else if(S.kid)it.push({t:'👶 ลูกของเรา: '+S.kid.n,dis:1,fn:()=>{}});else it.push({t:'👶 ชวนมีลูก (ถามว่าพร้อมไหม)',fn:ok(()=>reqMarry(r,'kid'))})}}
   else if(!S.pm&&!S.dating&&!S.engaged&&!S.spouse)it.push({t:'💐 ขอเป็นแฟน'+(S.inv.bouquet?'':' – ต้องมีช่อดอกไม้'),dis:!S.inv.bouquet,fn:ok(()=>reqMarry(r,'date'))});
-  /* ระบบปาร์ตี้ 1 ต่อ 1 ถูกแทนที่ด้วย "ฟาร์มตามห้อง" (ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้องอัตโนมัติ) */
+  if(inPt){it.push({t:'🎉 อยู่ในปาร์ตี้เดียวกัน'+(S.pt.host?' (คุณเป็นหัวหน้า)':' (ช่วยงานบ้านและไร่ของเขาได้)'),dis:1,fn:()=>{}});it.push({t:S.pt.host?'🚪 ไล่ออกจากปาร์ตี้':'🚪 ออกจากปาร์ตี้',fn:ok(()=>leaveParty())})}
+  else if(!S.pt&&r.uid)it.push({t:'🎉 ชวนเข้าปาร์ตี้'+(married()?' – ใช้ไม่ได้ตอนแต่งงาน':' (ให้เข้าบ้าน+ช่วยงานไร่ของคุณ)'),dis:married(),fn:ok(()=>reqMarry(r,'party'))});
   it.push({t:'🚩 รายงานผู้เล่นนี้',alt:1,fn:ok(()=>reportMenu(r))});
   it.push({t:'ปิด',alt:1,fn:ok(closeM)});
   let ph=null;{const pf=MP.pf(r.id);if(pf&&(pf.n||pf.p)){ph=h('div',{style:'display:flex;gap:10px;align-items:center;margin:0 0 8px'});
@@ -5527,8 +5527,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
  function reqMarry(r,stage){
   if(R||T)return;
   if(!r.uid)return toast('⚠️ ผู้เล่นคนนี้ยังใช้เกมเวอร์ชันเก่า ยังไม่รองรับ');
-  if(stage==='party')return toast('🎉 ไม่มีปาร์ตี้แล้ว — ทุกคนในห้องเป็นสมาชิกฟาร์มเจ้าของห้องอัตโนมัติ');
-  if(false){if(S.pt)return toast('คุณอยู่ในปาร์ตี้แล้ว');if(married())return toast('ตอนแต่งงานแล้วใช้ไร่ร่วมกับคู่ชีวิตอยู่ ชวนปาร์ตี้ไม่ได้')}
+  if(stage==='party'){if(S.pt)return toast('คุณอยู่ในปาร์ตี้แล้ว');if(married())return toast('ตอนแต่งงานแล้วใช้ไร่ร่วมกับคู่ชีวิตอยู่ ชวนปาร์ตี้ไม่ได้')}
   if(stage==='date'&&(!S.inv.bouquet||!romFree()))return toast(S.inv.bouquet?'ตอนนี้ยังขอเป็นแฟนไม่ได้':'ต้องมีช่อดอกไม้ก่อน');
   if(stage==='wed'&&(!S.inv.ring||!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='dating')))return toast(S.inv.ring?'ต้องเป็นแฟนกันก่อน':'ต้องมีแหวนหมั้นก่อน');
   if((stage==='sep'||stage==='join')&&!(S.pm&&S.pm.uid===r.uid&&S.pm.st==='married'))return toast('ต้องเป็นคู่แต่งงานกันถึงจะตกลงเรื่องบ้านได้');
@@ -5555,7 +5554,6 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
     R.tmo=setTimeout(()=>{if(R&&R.st==='ask'&&R.peer===f){mSend({act:'no',to:f,reason:'busy'});endMarry();toast('คำขอหมดเวลา')}},25000);
     return}
    const stage=m.stage==='wed'?'wed':m.stage==='party'?'party':m.stage==='kid'?'kid':m.stage==='kiss'?'kiss':'date',uid=String(m.uid||'').slice(0,40);
-   if(stage==='party')return; /* ปาร์ตี้เดิมเลิกใช้ */
    if(stage==='date'&&S.pm&&S.pm.st==='married'&&S.pm.uid===uid){dropMate();try{save()}catch(e){}hud();place()}
     const can=uid&&(stage==='kiss'?(S.pm&&S.pm.uid===uid&&S.pm.st==='married'):stage==='kid'?(S.pm&&S.pm.uid===uid&&S.pm.st==='married'&&!S.kid&&!S.kidWait):stage==='wed'?(S.pm&&S.pm.uid===uid&&S.pm.st==='dating'):stage==='party'?(!S.pt&&!married()):romFree());
    if(!can){mSend({act:'no',to:f,reason:'taken'});return}
@@ -6779,7 +6777,7 @@ function loadSave(){try{const r=localStorage.getItem(SAVE);if(!r)return false;lo
  const sg=localStorage.getItem(SAVE+'_sig');
  if(sg){if(!sameHex(sg,sealLocal(r))){loadErr='ตรวจพบว่าเซฟถูกแก้ไขนอกเกม จึงโหลดไม่ได้';try{localStorage.setItem(SAVE+'_tampered',r)}catch(e){}return false}}
  else if(!ALLOW_UNSIGNED_LOCAL){loadErr='เซฟนี้ไม่มีลายเซ็นรับรอง จึงโหลดไม่ได้';return false}
- S=normState(JSON.parse(r));if(S.pt){window.__ptOld=S.pt;S.pt=null}if(!S.pid)S.pid=newPid();delete S.npcImg
+ S=normState(JSON.parse(r));if(!S.pid)S.pid=newPid();delete S.npcImg
  const d={sk:{},q:{},qdone:{},daily:[],side:[],ord:[],furn:{},chest:{},bin:[],owned:{casual:1},tools:{hoe:0,can:0,axe:0,pick:0,rod:0,sword:0},stump:{},broken:{},placed:{},weeds:{},forage:{},fishDex:{},mus:{},musR:{},hive:{},badge:{},fpond:{},jar:{},festDone:{},stat:{},cut:{},talkedSet:{},chaiN:{},npcR:{},animals:[],soil:{},inv:{},over:{},bagLv:0,jobs:{},jobDay:{}};
  for(const k in d)if(S[k]==null)S[k]=d[k];
  if(S.gr==null){S.gr={};try{scatterGrass()}catch(e){console.error(e)}}/* เซฟเก่า: โรยหญ้าป่าให้ครั้งแรก */
