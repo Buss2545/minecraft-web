@@ -7058,6 +7058,14 @@ function curSolid(x,y){
 function pxSolid(px,py){return curSolid(Math.floor(px/TS),Math.floor(py/TS))}
 function free0(x,y){return!(pxSolid(x-7,y-6)||pxSolid(x+7,y-6)||pxSolid(x-7,y+2)||pxSolid(x+7,y+2))}
 function free(x,y){return free0(x,y)&&!carHit(x,y)}
+/* 🦘 กระโดดข้ามของเตี้ย (เฉพาะคอม/จอยที่กระโดดได้): ขณะลอยตัวอยู่ ช่องที่เป็น "รั้วเตี้ย" (กระเบื้องชนิด 10) หรือของที่วางในไร่ (หุ่นไล่กา รังผึ้ง โอ่ง เตาอบ ฯลฯ) ถือว่าผ่านได้ • ต้นไม้ หิน ตึก น้ำ ยังกั้นเหมือนเดิม • ลงพื้นแล้วถ้ายืนทับรั้วจะถูกดันไปฝั่งตรงหน้า (ไม่ได้ก็กลับที่เดิม) */
+function hopTile(x,y){if(scene!=='w'||x<0||y<0||TR[x+','+y]||ROCKS[x+','+y])return false;const pk=S&&S.placed&&S.placed[x+','+y];return (ground[y]||[])[x]===10||!!(pk&&PLACE_SOLID[pk])}
+function hopOk(x,y){if(scene!=='w'||typeof IM!=='undefined'&&IM==='touch'||!(JMP.z>5))return false;
+ for(const [ax,ay] of [[x-7,y-6],[x+7,y-6],[x-7,y+2],[x+7,y+2]]){const tx=Math.floor(ax/TS),ty=Math.floor(ay/TS);if(curSolid(tx,ty)&&!hopTile(tx,ty))return false}return !carHit(x,y)}
+function hopLand(){if(scene!=='w'||free0(P.x,P.y))return;const d=DV[P.dir]||DV.d;
+ for(let k=3;k<=56;k+=3){const x=P.x+d[0]*k,y=P.y+d[1]*k;if(free(x,y)){P.x=x;P.y=y;if(!hopLand.t){hopLand.t=1;try{toast('🦘 กระโดดข้ามรั้วได้ด้วยนะ',2200)}catch(e){}}return}}
+ for(let k=3;k<=56;k+=3){const x=P.x-d[0]*k,y=P.y-d[1]*k;if(free(x,y)){P.x=x;P.y=y;return}}
+ if(P.hs){P.x=P.hs[0];P.y=P.hs[1]}}
 /* รถบนถนนเป็นของแข็ง: ผู้เล่น/NPC เดินทะลุไม่ได้ (กล่องรถยาว ~2.2 ช่อง กว้าง ~1.1 ช่อง) */
 function carHit(x,y){let L;try{L=CARS}catch(e){return false}if(!L.length)return false;for(const c of L){if(c.al<.35||c.x===undefined)continue;const hz=c.dir==='l'||c.dir==='r',dx=Math.abs(x-c.x*TS),dy=Math.abs(y-c.y*TS);if(hz?(dx<1.15*TS&&dy<.55*TS):(dx<.55*TS&&dy<1.15*TS))return true}return false}
 /* ศีลสงฆ์: ผู้เล่นหญิงเข้าใกล้พระไม่ได้ (ห้ามเดินเข้าไปในรัศมี) แต่ยืนคุยจากระยะห่างได้ */
@@ -7077,7 +7085,8 @@ function monkPush(){if(!S||S.gender!=='f'||scene!=='w')return;
 function monkSpots(){const a=[];if(!S||S.gender!=='f')return a;SK.forEach(k=>{if(k.t!=='monk'||!k.r)return;if(scene==='w'){if(!k.r.inside)a.push({k,x:k.r.x,y:k.r.y})}else if(scene==='i'&&curInt){const rm=skRoom(k);if(rm&&rm===curInt.id){const sq=skSeat(k,rm);if(sq)a.push({k,x:sq[0]*TS,y:sq[1]*TS-8})}}});return a}
 function monkInFront(){const ms=monkSpots();if(!ms.length)return null;const d=DV[P.dir],py=scene==='i'?P.y-8:P.y;let best=null,bd=1e9;for(const m of ms){const vx=m.x-P.x,vy=m.y-py,pr=vx*d[0]+vy*d[1],pp=Math.abs(vx*d[1]-vy*d[0]);if(pr>0&&pr<=MONK_TALK&&pp<=TS*.9&&pr<bd){bd=pr;best=m.k}}return best}
 function tryMove(dx,dy){const ox=P.x,oy=P.y,ms=monkSpots(),py=()=>scene==='i'?P.y-8:P.y;
- const ok=(x,y)=>{if(!free(x,y))return false;for(const m of ms){const nd=Math.hypot(x-m.x,(scene==='i'?y-8:y)-m.y);if(nd<MONK_NEAR&&nd<Math.hypot(P.x-m.x,py()-m.y)){if(time-monkWarnT>3){monkWarnT=time;try{toast('🙏 ตามพระวินัย ผู้หญิงไม่ควรเข้าใกล้พระ • ยืนห่างๆ แล้วคุยกับท่านได้นะ',2800)}catch(_){}}return false}}return true};
+ if(scene==='w'&&!(JMP.z>0)&&free0(P.x,P.y))P.hs=[P.x,P.y];
+ const ok=(x,y)=>{if(!free(x,y)&&!hopOk(x,y))return false;for(const m of ms){const nd=Math.hypot(x-m.x,(scene==='i'?y-8:y)-m.y);if(nd<MONK_NEAR&&nd<Math.hypot(P.x-m.x,py()-m.y)){if(time-monkWarnT>3){monkWarnT=time;try{toast('🙏 ตามพระวินัย ผู้หญิงไม่ควรเข้าใกล้พระ • ยืนห่างๆ แล้วคุยกับท่านได้นะ',2800)}catch(_){}}return false}}return true};
  if(ok(P.x+dx,P.y))P.x+=dx;if(ok(P.x,P.y+dy))P.y+=dy;P.wd=(P.wd||0)+Math.hypot(P.x-ox,P.y-oy)}
 function target(){const d=DV[P.dir];return{x:Math.floor(P.x/TS)+d[0],y:Math.floor((P.y-4)/TS)+d[1]}}
 /* สลับอุปกรณ์อัตโนมัติ: หันหน้าเข้าช่องไหน ก็หยิบเครื่องมือที่ใช้กับช่องนั้น (ต้นไม้→ขวาน, หิน→ค้อน, พืชยังไม่รดน้ำ→บัวรดน้ำ, ดินว่างที่ขุดแล้ว→เมล็ด, วัชพืช/ต้นเหี่ยว→เคียว)
@@ -8784,7 +8793,7 @@ function inFarm(x,y){return !!farmRectAt(x,y)}
 function growBonus(){return 1}
 
 /* ===== tool animation (hoe / watering can) ===== */
-const SWD={hoe:{dur:.5,fire:.5},can:{dur:.8,fire:.42},axe:{dur:.55,fire:.5},pick:{dur:.65,fire:.5},sword:{dur:.42,fire:.45},seed:{dur:.5,fire:.5},rod:{dur:.9,fire:.5},hand:{dur:.5,fire:.45},eat:{dur:1.8,fire:9},drink:{dur:2.3,fire:9}},SWR={hoe:[-135,100],axe:[-125,105],pick:[-150,125],sword:[-120,110],rod:[-75,40]};let SWFX=[],RIP=[];const ROD_TIP={x:0,y:0,t:0};const SWF={dur:1.05,fire:.55},swd=s=>s.fill?SWF:(s.id==='eat'&&s.drink?SWD.drink:(s.id==='sword'&&cbL('fast')?{dur:SWD.sword.dur*cbFastMul(),fire:SWD.sword.fire}:SWD[s.id])),SWHS={hoe:1,axe:1,pick:1,sword:1},SWTR={sword:[.25,.72,17,.85,2.5],hoe:[.4,.72,14,.4,2],axe:[.35,.68,13,.45,2.5],pick:[.45,.78,14,.45,2.5]};
+const SWD={hoe:{dur:.5,fire:.5},can:{dur:.8,fire:.42},axe:{dur:.55,fire:.5},pick:{dur:.65,fire:.5},sword:{dur:.42,fire:.45},seed:{dur:.5,fire:.5},rod:{dur:.9,fire:.5},hand:{dur:.56,fire:.4},eat:{dur:1.8,fire:9},drink:{dur:2.3,fire:9}},SWR={hand:[-95,118],hoe:[-135,100],axe:[-125,105],pick:[-150,125],sword:[-120,110],rod:[-75,40]};let SWFX=[],RIP=[];const ROD_TIP={x:0,y:0,t:0};const SWF={dur:1.05,fire:.55},swd=s=>s.fill?SWF:(s.id==='eat'&&s.drink?SWD.drink:(s.id==='sword'&&cbL('fast')?{dur:SWD.sword.dur*cbFastMul(),fire:SWD.sword.fire}:SWD[s.id])),SWHS={hoe:1,axe:1,pick:1,sword:1},SWTR={hand:[.22,.6,14,.75,3],sword:[.25,.72,17,.85,2.5],hoe:[.4,.72,14,.4,2],axe:[.35,.68,13,.45,2.5],pick:[.45,.78,14,.45,2.5]};
 const SMALLTOOL=id=>id==='can'||id==='seed'||id==='hand';
 let _idMvAt=0;function idleSw(){if(!S||DN.on||P.sit||inWater()||(scene!=='w'&&scene!=='m'&&!(scene==='i'&&curInt&&curInt.id==='arena')))return null;const id=(scene==='i'?'sword':TOOLS[S.hotbar].id);if(id==='hand'&&S.hideSickle)return null;if(P.moving)_idMvAt=time;if(scene!=='i'&&(IDL.k||time-_idMvAt>.35))return null;/* ยืนว่าง/ท่า AFK = มือเปล่าอัตโนมัติ (เดิน/ทำงาน/ลานบุลลูกดาวยังถือตามเดิม) */return SWD[id]?{id,t:0,dir:P.dir,idle:true}:null}
 /* ===== ⚔️ SWORD COMBO ANIMATION (visual only) =====
@@ -8899,11 +8908,26 @@ function startSwing(id){if(DN.on||BIKE)return;const s={id,t:0,dir:P.dir,fired:fa
  if(id==='sword')try{swComboStart(s)}catch(e){}
  P.sw=s;P.moving=false;{const wn=id==='sword'?'sword':SFXSYN['sw_'+id]?'sw_'+id:'';if(wn&&!s.fill)setTimeout(()=>{try{sfx(wn)}catch(e){}},id==='rod'?90:50)}}
 function startEat(ic,col){if(!S||DN.on||P.sw||P.sit||S.fishing||inWater()||(scene!=='w'&&scene!=='m'&&scene!=='i'))return;P.em=null;P.sw={id:'eat',t:0,dir:P.dir,fired:true,ic:ic||'',drink:col?1:0,col:col||''};P.moving=false}
-function fillFx(s,p,dt){const t=target(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2;
- if(p>=.3&&!s.rip){s.rip=1;RIP.push({x:cx,y:cy,t:0});sfx('tap')}
- if(p>.38&&p<.72&&Math.random()<dt*16)SWFX.push({x:cx+(Math.random()-.5)*12,y:cy,vx:(Math.random()-.5)*50,vy:-50-Math.random()*40,g:300,l:.35,c:Math.random()<.5?'#bfe6ff':'#ffffff',s:2});
- if(p>.5&&p<.72&&Math.random()<dt*3)RIP.push({x:cx+(Math.random()-.5)*8,y:cy+(Math.random()-.5)*4,t:.15});
- if(p>.74&&p<.98&&Math.random()<dt*26)SWFX.push({x:P.x+(s.dir==='l'?-1:1)*30,y:P.y-12,vx:(Math.random()-.5)*8,vy:20,g:420,l:.34,c:'#5ab4ff',s:2})}
+function fillFx(s,p,dt){const t=target(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2,sg=s.dir==='l'?-1:1,R=Math.random;
+ /* จุ่มลงน้ำ: ละอองน้ำพุ่งเป็นรูปมงกุฎ + วงน้ำกระเพื่อม 3 ชั้น */
+ if(p>=.34&&!s.rip){s.rip=1;try{sfx('splash')}catch(e){}RIP.push({x:cx,y:cy,t:0});RIP.push({x:cx,y:cy,t:-.12});RIP.push({x:cx,y:cy,t:-.26});
+  for(let i=0;i<18;i++){const a=-Math.PI/2+(R()-.5)*1.7,v=70+R()*90;SWFX.push({x:cx+(R()-.5)*10,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:400,l:.5+R()*.2,c:i%3?'#bfe6ff':'#ffffff',s:2+(i%2)})}}
+ /* ตักน้ำเข้าบัว: ฟองอากาศผุดขึ้น + กระเพื่อมเบาๆ */
+ if(p>.4&&p<.7){if(R()<dt*20)SWFX.push({x:cx+(R()-.5)*14,y:cy+2,vx:(R()-.5)*8,vy:-26-R()*22,g:-12,l:.45,c:'#e8f6ff',s:2});if(R()<dt*4)RIP.push({x:cx+(R()-.5)*10,y:cy+(R()-.5)*4,t:.2})}
+ /* ยกขึ้น: น้ำไหลล้นหยดจากปากบัวลงพื้น */
+ if(p>.72&&p<1&&R()<dt*34){const q=(p-.72)/.28,hx=P.x+sg*(s.dir==='d'||s.dir==='u'?7:24)-sg*q*10;SWFX.push({x:hx+(R()-.5)*4,y:P.y-14+q*4,vx:(R()-.5)*10+sg*8,vy:14+R()*20,g:480,l:.42,c:R()<.5?'#5ab4ff':'#a6dcff',s:2})}
+ /* เต็มแล้ว: ประกายระยิบเหนือบัว */
+ if(p>=.93&&!s.sp){s.sp=1;for(let i=0;i<5;i++)SWFX.push({x:P.x+sg*18+(R()-.5)*14,y:P.y-22-R()*8,vx:(R()-.5)*20,vy:-24-R()*16,g:0,l:.5,c:i%2?'#ffffff':'#bfe6ff',s:2})}}
+/* 🚿 รดน้ำ: น้ำพรมเป็นฝอยจากหัวฝักบัวพุ่งเป็นวงโค้งลงช่องที่รด (กว้างตามระดับบัวรดน้ำ) พร้อมละอองกระเซ็นและวงน้ำตรงจุดตก */
+function pourFx(s,dt){const t=target(),side=s.dir==='l'||s.dir==='r',sg=s.dir==='l'?-1:1,sx=P.x+(side?sg*28:(s.dir==='d'?7:-7)),sy=P.y-14,R=Math.random,cells=(s.lv>1&&typeof canCells==='function')?canCells(s.lv,t,s.dir):[t];
+ s.pa=(s.pa||0)+dt*110;let n=0;
+ while(s.pa>=1&&n<4){s.pa--;n++;const c=cells[(R()*cells.length)|0],lx=(c.x+.5)*TS+(R()-.5)*20,ly=(c.y+.5)*TS+(R()-.5)*10,T=.34+R()*.12,gg=430,vx=(lx-sx)/T,vy=(ly-sy-.5*gg*T*T)/T;
+  SWFX.push({x:sx+(R()-.5)*5,y:sy+(R()-.5)*3,vx,vy,g:gg,l:T,c:['#5ab4ff','#a6dcff','#ffffff','#7cc7ff'][(R()*4)|0],s:2+R()*1.6});
+  SWFX.push({x:lx,y:ly,vx:(R()-.5)*34,vy:-22-R()*28,g:260,l:.2,dl:T,c:'#cfeeff',s:1.6});
+  if(R()<.07)RIP.push({x:lx,y:ly,t:-T})}}
+/* 🌾 เคียวกวาด: เศษหญ้าปลิวไปตามทิศฟาด */
+function scytheFx(s,dt,hit){const t=target(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2,sg=s.dir==='l'?-1:s.dir==='r'?1:(Math.random()<.5?-1:1),R=Math.random,C=['#6fbf5a','#3f9b3f','#9bd36a','#d9c46a'];
+ const n=hit?12:1;for(let i=0;i<n;i++)SWFX.push({x:cx+(R()-.5)*26,y:cy+(R()-.3)*10,vx:sg*(40+R()*120)+(R()-.5)*30,vy:-30-R()*60,g:260,l:.4+R()*.25,c:C[(R()*4)|0],s:hit?2.5+(i%2):2})}
 function eatTick(s,p){const nb=s.drink?(p<.32?0:Math.max(0,Math.min(3,Math.floor((p-.32)/.46*3-.65)+1))):(p<.34?0:p<.52?1:p<.7?2:3);
  if(nb>(s.nb||0)){s.nb=nb;const side=s.dir==='l'||s.dir==='r',sg=s.dir==='r'?1:-1,mx=P.x+(side?sg*4:s.dir==='u'?8:0),my=P.y-24;
   for(let i=0;i<(s.drink?3:6);i++)SWFX.push({x:mx+(Math.random()-.5)*6,y:my+4,vx:(Math.random()-.5)*60,vy:-20-Math.random()*40,g:260,l:.4,c:s.drink?[s.col,'#a6dcff','#ffffff'][i%3]:['#e8c98a','#c9a46b','#fff2cc'][i%3],s:2});sfx('tap')}
@@ -8912,26 +8936,32 @@ function swingFx(s,kind){const t=target(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2;
  if(s.id==='hoe'&&kind==='hit'){for(let i=0;i<9;i++)SWFX.push({x:cx+(Math.random()-.5)*10,y:cy+4,vx:(Math.random()-.5)*70,vy:-60-Math.random()*60,g:260,l:.45+Math.random()*.2,c:i%2?'#6b4a2a':'#8d6a3d',s:3})}
  else if(s.id==='axe'&&kind==='hit'){for(let i=0;i<8;i++)SWFX.push({x:cx+(Math.random()-.5)*8,y:cy-4,vx:(Math.random()-.5)*110,vy:-50-Math.random()*70,g:300,l:.5+Math.random()*.2,c:['#c9a46b','#8a5a2b','#e8d4a8'][i%3],s:3})}
  else if(s.id==='pick'&&kind==='hit'){for(let i=0;i<6;i++)SWFX.push({x:cx+(Math.random()-.5)*6,y:cy,vx:(Math.random()-.5)*150,vy:-40-Math.random()*90,g:380,l:.25+Math.random()*.1,c:i%2?'#ffe27a':'#fff6c8',s:2});for(let i=0;i<6;i++)SWFX.push({x:cx+(Math.random()-.5)*10,y:cy+2,vx:(Math.random()-.5)*90,vy:-50-Math.random()*60,g:320,l:.5,c:i%2?'#9aa0a8':'#6f757d',s:3})}
- else if(s.id==='hand'&&kind==='hit'){for(let i=0;i<6;i++)SWFX.push({x:cx+(Math.random()-.5)*14,y:cy,vx:(Math.random()-.5)*60,vy:-45-Math.random()*50,g:240,l:.45,c:i%2?'#6fbf5a':'#3f9b3f',s:3})}
+ else if(s.id==='hand'&&kind==='hit'){if(S&&S.hideSickle){for(let i=0;i<6;i++)SWFX.push({x:cx+(Math.random()-.5)*14,y:cy,vx:(Math.random()-.5)*60,vy:-45-Math.random()*50,g:240,l:.45,c:i%2?'#6fbf5a':'#3f9b3f',s:3})}else scytheFx(s,0,true)}
  else if(s.id==='sword'&&kind==='hit'){for(let i=0;i<7;i++)SWFX.push({x:cx+(Math.random()-.5)*14,y:cy-6+(Math.random()-.5)*10,vx:(Math.random()-.5)*130,vy:-30-Math.random()*60,g:200,l:.22+Math.random()*.12,c:i%2?'#ffffff':'#cfe8ff',s:2})}
+ else if(s.id==='seed'&&kind==='hit'&&s.lv>=2){/* 🌾 หว่านเมล็ด: เมล็ดกระจายเป็นพัดออกจากมือ ตกเป็นวงโค้งลงทั่วแปลง พร้อมฝุ่นดินตรงจุดตก */
+  const d=DV[s.dir]||DV.d,px=-d[1],py=d[0],sx=P.x+d[0]*10,sy=P.y-18,R=Math.random;
+  for(let i=0;i<30;i++){const a=R()*3,b=(R()-.5)*5,lx=(t.x+.5+d[0]*a+px*b)*TS+(R()-.5)*10,ly=(t.y+.5+d[1]*a+py*b)*TS+(R()-.5)*10,T=.32+R()*.18,gg=420;
+   SWFX.push({x:sx,y:sy,vx:(lx-sx)/T,vy:(ly-sy-.5*gg*T*T)/T,g:gg,l:T,c:['#d9b45a','#7a5a32','#6fbf5a','#e8d4a8'][i%4],s:2});
+   if(i%3===0)SWFX.push({x:lx,y:ly,vx:(R()-.5)*26,vy:-18-R()*18,g:200,l:.2,dl:T,c:'#8d6a3d',s:1.6})}}
  else if(s.id==='seed'&&kind==='hit'){for(let i=0;i<8;i++)SWFX.push({x:cx+(Math.random()-.5)*16,y:cy-22-Math.random()*8,vx:(Math.random()-.5)*34,vy:20+Math.random()*30,g:260,l:.42,c:['#d9b45a','#7a5a32','#6fbf5a'][i%3],s:2.5})}
  else if(s.id==='rod'&&kind==='hit'){for(let i=0;i<9;i++)SWFX.push({x:cx+(Math.random()-.5)*10,y:cy,vx:(Math.random()-.5)*60,vy:-70-Math.random()*50,g:300,l:.5,c:i%2?'#bfe6ff':'#ffffff',s:3})}
  else if(s.id==='can'){
   if(s.fill){if(kind==='hit'){for(let i=0;i<10;i++)SWFX.push({x:cx+(Math.random()-.5)*14,y:cy,vx:(Math.random()-.5)*90,vy:-80-Math.random()*70,g:320,l:.5,c:i%2?'#bfe6ff':'#ffffff',s:3});RIP.push({x:cx,y:cy,t:0});floatTxt('💧 น้ำเต็ม')}}
-  else{const sx=P.x+(s.dir==='l'?-1:1)*30,sy=P.y-14,n=kind==='hit'?5:1;/* สายน้ำไหลจากปากบัวลงพื้น */
-   for(let i=0;i<n;i++)SWFX.push({x:sx+(Math.random()-.5)*3,y:sy,vx:(cx-sx)*1.3+(Math.random()-.5)*10,vy:10+Math.random()*20,g:380,l:.34,c:i%2?'#5ab4ff':'#a6dcff',s:2.5});
-   if(kind==='hit')for(let i=0;i<4;i++)SWFX.push({x:cx+(Math.random()-.5)*10,y:cy,vx:(Math.random()-.5)*40,vy:-30-Math.random()*30,g:260,l:.3,c:'#a6dcff',s:2})}}}
-function updateSwing(dt){SWFX.forEach(f=>{f.l-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=f.g*dt});SWFX=SWFX.filter(f=>f.l>0);RIP.forEach(r=>r.t+=dt);RIP=RIP.filter(r=>r.t<.75);
+  else if(kind==='hit'){const cl=(s.lv>1&&typeof canCells==='function')?canCells(s.lv,t,s.dir):[t];/* ตอนน้ำถึงพื้น: ละอองฟุ้ง + วงน้ำทุกช่องที่รด */
+   cl.forEach(c=>{const x=(c.x+.5)*TS,y=(c.y+.5)*TS;RIP.push({x,y,t:0});for(let i=0;i<5;i++)SWFX.push({x:x+(Math.random()-.5)*14,y,vx:(Math.random()-.5)*44,vy:-30-Math.random()*34,g:260,l:.32,c:i%2?'#a6dcff':'#ffffff',s:2})})}}}
+function updateSwing(dt){SWFX.forEach(f=>{if(f.dl>0){f.dl-=dt;return}f.l-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=f.g*dt});SWFX=SWFX.filter(f=>f.l>0);RIP.forEach(r=>r.t+=dt);RIP=RIP.filter(r=>r.t<.75);
  const s=P.sw;if(!s)return;if(scene!=='w'&&scene!=='m'&&!(scene==='i'&&(s.id==='eat'||(curInt&&curInt.id==='arena')))){P.sw=null;return}const d=swd(s);if(s.id==='sword')SWC.end=swNow();if(s.hs>0)s.hs-=dt;else s.t+=dt;const p=s.t/d.dur;/* hs = หยุดเฟรมสั้นๆ ตอนกระทบ ให้รู้สึกหนักมือ */
  if(!s.fired&&p>=d.fire){s.fired=true;P.swFire=true;try{act()}finally{P.swFire=false}swingFx(s,'hit');if(s.id==='sword')try{swImpact(s)}catch(e){}if(SWHS[s.id])s.hs=.07}
- if(s.id==='can'){if(s.fill)fillFx(s,p,dt);else if(p>.3&&p<.85&&Math.random()<dt*30)swingFx(s,'pour')}
+ if(s.id==='can'){if(s.fill)fillFx(s,p,dt);else if(p>.38&&p<.86)pourFx(s,dt)}
+ else if(s.id==='hand'&&!(S&&S.hideSickle)){if(p>.24&&p<.5&&Math.random()<dt*50)scytheFx(s,dt,false)}
  else if(s.id==='eat')eatTick(s,p);
  if(p>=1){if(s.id==='sword'&&s.cs===5)SWC.fin={at:swNow(),dir:s.dir};P.sw=null}}
 function swingPose(s){const p=Math.min(1,s.t/swd(s).dur);let ang,lunge=0,dip=0;
- if(s.fill){/* ตักน้ำ: ย่อตัวหย่อนบัวลงน้ำ → แกว่งในน้ำให้เต็ม → ยกขึ้นพร้อมน้ำหยด */
-  if(p<.38){const q=eo(p/.38);ang=32*q;dip=4.5*q;lunge=4.5*q}
-  else if(p<.72){const q=(p-.38)/.34,w=Math.sin(q*Math.PI*3);ang=32+w*4;dip=4.5+w*.8;lunge=4.5}
-  else{const q=eo((p-.72)/.28);ang=32*(1-q)-5*Math.sin(q*Math.PI);dip=4.5*(1-q);lunge=4.5*(1-q)}}
+ if(s.fill){/* 💧 ตักน้ำท่าใหม่: ยกบัวขึ้นเตรียม → จุ่มลงน้ำแรงๆ มีน้ำกระเซ็น → กวาดตักน้ำเข้าปากบัว (เอียงกด) → ยกขึ้นพร้อมน้ำไหลหยด */
+  if(p<.22){const q=eo(p/.22);ang=-22*q;dip=-1.4*q;lunge=-1.5*q}
+  else if(p<.38){const q=ei((p-.22)/.16);ang=lerpA(-22,40,q);dip=-1.4+6.4*q;lunge=-1.5+6.5*q}
+  else if(p<.7){const q=(p-.38)/.32,w=Math.sin(q*Math.PI*2);ang=40+22*Math.sin(q*Math.PI/2)+w*3;dip=5+w*.7;lunge=5+1.2*Math.sin(q*Math.PI)}
+  else{const q=eo((p-.7)/.3);ang=lerpA(62,-8,q)-4*Math.sin(q*Math.PI);dip=5*(1-q);lunge=5*(1-q)}}
  else if(s.id==='eat'){ang=0;dip=s.drink?((p>.32&&p<.78)?.7*Math.abs(Math.sin((p-.32)/.46*Math.PI*3)):0):((p>.28&&p<.82)?1.1*Math.abs(Math.sin((p-.28)/.54*Math.PI*3)):0)}
  else if(s.id==='axe'){if(p<.35)ang=lerpA(8,-125,eo(p/.35));else if(p<.5)ang=lerpA(-125,105,ei((p-.35)/.15));else if(p<.7)ang=105;else ang=lerpA(105,0,(p-.7)/.3);
   if(p>=.35&&p<.75){const q=Math.sin((p-.35)/.4*Math.PI);lunge=5*q;dip=1.2*q}}
@@ -8939,12 +8969,24 @@ function swingPose(s){const p=Math.min(1,s.t/swd(s).dur);let ang,lunge=0,dip=0;
   if(p>=.45&&p<.85){const q=Math.sin((p-.45)/.4*Math.PI);lunge=4*q;dip=2.2*q}}
  else if(s.id==='hoe'){if(p<.4)ang=lerpA(10,-135,eo(p/.4));else if(p<.55){ang=lerpA(-135,100,ei((p-.4)/.15));}else if(p<.75)ang=100;else ang=lerpA(100,0,(p-.75)/.25);
   if(p>=.4&&p<.8){const q=Math.sin((p-.4)/.4*Math.PI);lunge=4*q;dip=1.6*q}}
+ else if(s.id==='hand'&&!(S&&S.hideSickle)){/* 🌾 เคียวท่าใหม่: ง้างไปด้านหลัง → ฟาดกวาดโค้งกว้างผ่านต้นหญ้า → ปล่อยแรงเหวี่ยงค้างนิด → ดึงกลับ */
+  if(p<.22){const q=eo(p/.22);ang=lerpA(25,-95,q);lunge=-2*q;dip=-.5*q}
+  else if(p<.46){const q=ei((p-.22)/.24);ang=lerpA(-95,118,q);lunge=-2+7*Math.sin(q*Math.PI/2);dip=-.5+2*Math.sin(q*Math.PI)}
+  else if(p<.62){const q=eo((p-.46)/.16);ang=lerpA(118,104,q);lunge=5*(1-q*.6);dip=1.2*(1-q)}
+  else{const q=eo((p-.62)/.38);ang=lerpA(104,25,q);lunge=2*(1-q);dip=0}}
  else if(s.id==='hand'){if(p<.35)ang=lerpA(25,75,eo(p/.35));else if(p<.6)ang=75;else ang=lerpA(75,25,(p-.6)/.4);
   if(p<.7){const q=Math.sin(Math.min(1,p/.6)*Math.PI);dip=2.6*q;lunge=2*q}}
  else if(s.id==='sword'){return swordPose(s)}
+ else if(s.id==='seed'&&s.lv>=2){/* หว่านเมล็ดกว้าง: ง้างแขนไปข้างหลัง → สะบัดกวาดไปข้างหน้าเป็นพัด → ค้างนิดแล้วกลับ */
+  if(p<.24){const q=eo(p/.24);ang=lerpA(0,-38,q);lunge=-1.5*q;dip=-.4*q}else if(p<.48){const q=ei((p-.24)/.24);ang=lerpA(-38,74,q);lunge=-1.5+5*Math.sin(q*Math.PI/2);dip=1.4*Math.sin(q*Math.PI)}else if(p<.66){ang=74-Math.sin((p-.48)/.18*Math.PI)*6;lunge=3.5}else{const q=eo((p-.66)/.34);ang=lerpA(70,0,q);lunge=3.5*(1-q)}}
  else if(s.id==='seed'){if(p<.3)ang=lerpA(0,30,eo(p/.3));else if(p<.62)ang=30+Math.sin((p-.3)*40)*14;else ang=lerpA(30,0,(p-.62)/.38);dip=2.4*Math.sin(Math.min(1,p/.3)*Math.PI/2)*(p>.75?(1-p)/.25:1)}
  else if(s.id==='rod'){if(p<.35)ang=lerpA(-20,-75,eo(p/.35));else if(p<.5)ang=lerpA(-75,40,ei((p-.35)/.15));else if(p<.75)ang=lerpA(40,26,eo((p-.5)/.25));else ang=26;/* ค้างท่าถือคันยื่นไปทางน้ำ (เดิม -25 คันเอนไปข้างหลัง สายเลยพาดผ่านตัว) */
   if(p>=.35&&p<.6){const q=Math.sin((p-.35)/.25*Math.PI);lunge=3*q}}
+ else if(s.id==='can'){/* 🚿 รดน้ำท่าใหม่: ยกบัวขึ้นเล็กน้อย → เอียงปากบัวลงเรื่อยๆ จนน้ำพรม → สั่นเบาๆ ตอนน้ำไหล → ตั้งตรงกลับ */
+  if(p<.2){const q=eo(p/.2);ang=-8*q;dip=-.8*q}
+  else if(p<.5){const q=eo((p-.2)/.3);ang=lerpA(-8,60,q);dip=-.8+1.2*q}
+  else if(p<.84){const q=(p-.5)/.34;ang=60+Math.sin(q*Math.PI*5)*2.6;dip=.4+.5*Math.sin(q*Math.PI*4)}
+  else{const q=eo((p-.84)/.16);ang=lerpA(60,0,q);dip=.4*(1-q)}}
  else{if(p<.3)ang=lerpA(0,48,eo(p/.3));else if(p<.8)ang=48+Math.sin(p*30)*2;else ang=lerpA(48,0,(p-.8)/.2);dip=.6*Math.sin(Math.min(1,p/.3)*Math.PI/2)}
  return{ang,lunge,dip,p}}
 const TIER_HEAD=[['#d9b88a','#b98550','#7a5230'],['#f4b98a','#cd7f32','#8a4f1e'],['#e3e8ee',H[1],H[2]],['#fff3a8','#f2c14e','#b8860b']];
@@ -9079,7 +9121,7 @@ const JUMP_V=135,JUMP_G=560; /* แรงกระโดด/แรงโน้�
 /* ท่ากระโดด: ยืดตัวตอนพุ่งขึ้น/ตกลง ย่อตัวตอนลงพื้น (scale รอบจุดเท้า) — jumpSq คืน [sx,sy] หรือ null */
 function jumpSq(vz,lt){if(lt>0){const k=Math.min(1,lt/.12);return[1+.10*k,1-.14*k]}const a=Math.min(1,Math.abs(vz)/JUMP_V),k=a*a*a;if(k<.05)return null;return[1-.06*k,1+.12*k]}
 function jumpSqT(jt){if(jt>=0&&jt<.48)return jumpSq(JUMP_V-JUMP_G*jt,0);if(jt>=.48&&jt<.6)return jumpSq(0,.6-jt);return null}
-function jumpTick(dt){if(JMP.lt>0)JMP.lt=Math.max(0,JMP.lt-dt);if(JMP.z>0||JMP.vz>0){JMP.vz-=JUMP_G*dt;JMP.z+=JMP.vz*dt;if(JMP.z<=0){JMP.z=0;JMP.vz=0;JMP.lt=.12}}}
+function jumpTick(dt){if(JMP.lt>0)JMP.lt=Math.max(0,JMP.lt-dt);if(JMP.z>0||JMP.vz>0){JMP.vz-=JUMP_G*dt;JMP.z+=JMP.vz*dt;if(JMP.z<=0){JMP.z=0;JMP.vz=0;JMP.lt=.12;try{hopLand()}catch(e){}}}}
 function canJump(){return !!(started&&S&&!paused&&!P.sit&&!P.sw&&!P.em&&!DN.on&&!FNT&&!BIKE&&!inWater()&&!(MP.carrying&&MP.carrying())&&!(JMP.z>0||JMP.vz>0))}
 function doJump(){if(!canJump())return false;JMP.vz=JUMP_V;JMP.z=.01;JMP.lt=0;JMP.n=((JMP.n|0)+1)&65535;return true}
 function drawPlayerSw(){
@@ -9098,8 +9140,8 @@ function drawPlayerSw(){
  }
 function drawSwToolTop(){const s=curSw();if(!s||(s.dir==='u'&&s.id!=='eat'&&!(s.id==='hand'&&S&&S.hideSickle)))return;const pp=swingPose(s),d=DV[s.dir];drawSwingTool(s,P.x+d[0]*pp.lunge,P.y+d[1]*pp.lunge*.6+pp.dip-JMP.z,2)}
 function drawSwFx(){if(GO&&GO.dest&&scene==='w'){const x=(GO.dest[0]+.5)*TS,y=(GO.dest[1]+.5)*TS,p=(time*1.6)%1;g.strokeStyle='rgba(255,255,255,'+(.9-p*.6)+')';g.lineWidth=2;g.beginPath();g.ellipse(x,y,6+p*9,3+p*5,0,0,7);g.stroke();g.fillStyle='rgba(255,221,51,.9)';g.beginPath();g.arc(x,y,2.5,0,7);g.fill()}
-SWFX.forEach(f=>{g.globalAlpha=Math.min(1,f.l*3);g.fillStyle=f.c;g.fillRect(f.x,f.y,f.s,f.s)});
-RIP.forEach(r=>{const q=r.t/.75;g.globalAlpha=Math.max(0,(1-q)*.75);g.strokeStyle='#ffffff';g.lineWidth=1.5;g.beginPath();g.ellipse(r.x,r.y,4+q*22,2+q*10,0,0,7);g.stroke()});g.globalAlpha=1}
+SWFX.forEach(f=>{if(f.dl>0)return;g.globalAlpha=Math.min(1,f.l*3);g.fillStyle=f.c;g.fillRect(f.x,f.y,f.s,f.s)});
+RIP.forEach(r=>{if(r.t<0)return;const q=r.t/.75;g.globalAlpha=Math.max(0,(1-q)*.75);g.strokeStyle='#ffffff';g.lineWidth=1.5;g.beginPath();g.ellipse(r.x,r.y,4+q*22,2+q*10,0,0,7);g.stroke()});g.globalAlpha=1}
 
 /* ===== แตะเพื่อเดิน (tap-to-move แบบ Stardew มือถือ) ===== */
 let GO=null;
@@ -9222,7 +9264,7 @@ function act(){
  if(S.placed[k]&&(tool==='hand'||tool==='pick'||tool==='axe')){const pi=S.placed[k];delete S.placed[k];addInv('place:'+pi,1);return toast('เก็บ'+PLACE_N[pi][0]+'กลับกระเป๋า')}
  if(tool==='hand'){if(s&&s.c&&s.c.wilt){s.c=null;sfx('rip');return toast('ถอนต้นที่เหี่ยวทิ้งแล้ว')}if(S.weeds[k]){if(bagBlock('fiber'))return;delete S.weeds[k];addInv('fiber',dm(2+(pairR('fib:'+k+':'+S.day)()<.5?1:0),pairR('fibd:'+k+':'+S.day)));floatTxt('+เส้นใย');addXP('forage',2);sfx('rip');return}if(S.gr&&S.gr[k]){grassCut(k);return}if(inGPond(t.x,t.y))return goddessPond();return toast(ground[t.y][t.x]===2||ground[t.y][t.x]===9?'น้ำใสๆ ใช้เบ็ดตกปลาได้นะ':'ใช้เครื่องมืออื่นในแถบด้านล่างได้')}
  if(S.energy<=0&&tool!=='seed'&&tool!=='can')return toast('เหนื่อยเกินไปแล้ว กินอะไรหรือกลับไปนอนเถอะ');
- if((tool==='hoe'||tool==='can'||tool==='sword'||(tool==='rod'&&(ground[t.y][t.x]===2||ground[t.y][t.x]===9))||(tool==='seed'&&!S.placeSel&&s&&!s.c&&S.inv['seed:'+S.seedSel]&&CROPS[S.seedSel].s.includes(season()))||(tool==='axe'&&((TR[k]&&!S.stump[k])||S.weeds[k]))||(tool==='pick'&&(ROCKS[k]&&!S.broken[k])))&&!P.swFire){if(P.sw)return;startSwing(tool);return}
+ if((tool==='hoe'||tool==='can'||tool==='sword'||(tool==='rod'&&(ground[t.y][t.x]===2||ground[t.y][t.x]===9))||(tool==='seed'&&!S.placeSel&&(SPSEED?seedCells(t,P.dir).length>0:(s&&!s.c))&&S.inv['seed:'+S.seedSel]&&CROPS[S.seedSel].s.includes(season()))||(tool==='axe'&&((TR[k]&&!S.stump[k])||S.weeds[k]))||(tool==='pick'&&(ROCKS[k]&&!S.broken[k])))&&!P.swFire){if(P.sw)return;startSwing(tool);return}
  if(tool==='hoe'){
   if(s&&s.c&&s.c.wilt){s.c=null;sfx('hoe');return toast('ถอนต้นที่เหี่ยวทิ้งแล้ว')}
   if(S.weeds[k]){if(bagBlock('fiber'))return;delete S.weeds[k];addInv('fiber',2);sfx('rip');return}
@@ -9263,6 +9305,13 @@ function act(){
   if(S.placeSel){return placeItem(t,k)}
   const sd=Object.keys(S.inv).filter(x=>x.startsWith('seed:'));
   if(!sd.length&&!Object.keys(S.inv).some(x=>x.startsWith('place:')))return toast('ไม่มีเมล็ดแล้ว ไปซื้อที่ร้านป้าแดง');
+  if(P.sw&&P.sw.id==='seed'&&P.sw.lv>=2){/* 🌾 สกิลพิเศษ: หว่านเมล็ดทั่วแปลงข้างหน้า (ลึก 3 × กว้าง 5) เฉพาะช่องดินที่ขุดแล้วและยังว่าง */
+   const sel=S.seedSel;if(!S.inv['seed:'+sel]){cycleSeed();return toast(S.inv['seed:'+S.seedSel]?'เปลี่ยนเป็น'+iname('seed:'+S.seedSel):'ไม่มีเมล็ดแล้ว')}
+   if(!CROPS[sel].s.includes(season()))return toast(CROPS[sel].n+'ปลูกไม่ได้ใน'+SEASONS[season()]);
+   const cs=seedCells(t,P.dir);if(!cs.length)return toast('ไม่มีช่องดินว่างให้หว่าน (ต้องขุดดินก่อน)');
+   if(!useEnergy(Math.max(1,Math.ceil(cs.length/4))))return;
+   let n=0;for(const c of cs){if((S.inv['seed:'+sel]|0)<=0)break;const q=S.soil[c.x+','+c.y];q.c={t:sel,d:0};addInv('seed:'+sel,-1);if(S.rain)q.w=true;n++;qEvent('plant')}
+   sfx('tap');addXP('farm',Math.max(1,Math.ceil(n/3)));floatTxt('🌾 หว่าน ×'+n);if(n<cs.length)toast('เมล็ดหมดกลางทาง ซื้อเพิ่มที่ร้านป้าแดง');save0();updTools();return}
   if(!s)return toast('ต้องขุดดินก่อน');
   if(s.c){if(s.c.wilt)toast('ถอนต้นที่เหี่ยวก่อนจึงจะปลูกใหม่ได้ (ใช้มือหรือจอบ)');return}
   const sel=S.seedSel;
@@ -18549,10 +18598,13 @@ runUI();
 $('#btnRun').addEventListener('pointerdown',e=>{e.preventDefault();ac();toggleRun()});
 $('#btnA').addEventListener('pointerdown',e=>{e.preventDefault();ac();pressA(false)});
 /* ปุ่มพิเศษ: เฉพาะจอบ/บัวรดน้ำที่อัปเกรดแร่แล้ว — กดครั้งเดียวใช้พื้นที่เต็มระดับ ไม่ต้องกดค้างชาร์จ */
-function spTool(){if(!S||!started||scene!=='w'||S.fishing)return null;const id=TOOLS[S.hotbar]&&TOOLS[S.hotbar].id;return(id==='hoe'||id==='can')&&toolMax(id)>=2?id:null}
+function spTool(){if(!S||!started||scene!=='w'||S.fishing)return null;const id=TOOLS[S.hotbar]&&TOOLS[S.hotbar].id;return(id==='hoe'||id==='can')&&toolMax(id)>=2?id:(id==='seed'&&!S.placeSel&&(S.inv['seed:'+S.seedSel]|0)>0?'seed':null)}
 function spUI(){const b=$('#btnSp');if(!b)return;const edit=!!LAYON,id=spTool()||(edit?(TOOLS[S&&S.hotbar]&&TOOLS[S.hotbar].id==='can'?'can':'hoe'):null),on=edit||(!!id&&!paused),was=b.classList.contains('on');b.classList.toggle('on',on);if(!on)return;if(!was){try{layApply('btnSp')}catch(_){}}b.classList.toggle('hoe',id==='hoe');
- const ic=id==='hoe'?'⚒️':'💧',tx=id==='hoe'?'ขุดกว้าง':'รดกว้าง';if($('#spIc').textContent!==ic){$('#spIc').textContent=ic;$('#spTx').textContent=tx}}
-function pressSp(){const id=spTool();if(!id||paused||P.sit||P.sw||DN.on)return;CHG.on=false;act();if(P.sw&&P.sw.id===id)P.sw.lv=toolMax(id)}
+ const ic=id==='hoe'?'⚒️':id==='seed'?'🌾':'💧',tx=id==='hoe'?'ขุดกว้าง':id==='seed'?'หว่านเมล็ด':'รดกว้าง';if($('#spIc').textContent!==ic){$('#spIc').textContent=ic;$('#spTx').textContent=tx}}
+let SPSEED=0;
+/* ช่องที่หว่านเมล็ดได้: ข้างหน้าลึก 3 กว้าง 5 (ตั้งแต่ช่องที่เล็ง) เฉพาะดินที่ขุดแล้ว ยังไม่มีพืช ในผืนไร่ */
+function seedCells(t,dir){const d=DV[dir]||DV.d,px=-d[1],py=d[0],out=[];for(let i=0;i<3;i++)for(let j=-2;j<=2;j++){const x=t.x+d[0]*i+px*j,y=t.y+d[1]*i+py*j,q=S.soil[x+','+y];if(q&&!q.c&&inFarm(x,y))out.push({x,y})}return out}
+function pressSp(){const id=spTool();if(!id||paused||P.sit||P.sw||DN.on)return;CHG.on=false;if(id==='seed'){SPSEED=1;try{act()}finally{SPSEED=0}if(P.sw&&P.sw.id==='seed')P.sw.lv=4;return}act();if(P.sw&&P.sw.id===id)P.sw.lv=toolMax(id)}
 $('#btnSp').addEventListener('pointerdown',e=>{if(LAYON)return;e.preventDefault();ac();pressSp()});
 setInterval(spUI,250);
 addEventListener('pointerup',releaseA);addEventListener('pointercancel',releaseA);addEventListener('blur',releaseA);
@@ -18687,7 +18739,7 @@ function gpCfg(){
  rows.push(h('div',{class:'sub'},'กด "ปุ่ม" เพื่อเปลี่ยน แล้วกดปุ่มที่ต้องการบนจอย • ถ้าซ้ำกับปุ่มอื่นในชุดเดียวกัน จะสลับให้ • คันโยกซ้าย/D-pad เดิน และเลือกเมนู • คันโยกขวา ซูม/เลื่อนเมนู (ตั้งไม่ได้)'));
  rows.push(h('button',{class:'b alt',onclick:()=>{GPM={};gpSaveMap();toast('↺ คืนค่าปุ่มจอยเริ่มต้นแล้ว',1400);gpCfg()}},'↺ คืนค่าเริ่มต้น'));
  sheet('🎮 ตั้งปุ่มจอย',null,null,null,[h('div',{class:'kbh'},...rows)])}
-function kbHelp(){const R=[['W A S D / ลูกศร','เดิน'],['E / Enter','ทำ • คุย • ใช้เครื่องมือ (กดค้างเพื่อชาร์จ)'],['Space','กระโดด'],['Shift (กดค้าง) / R','วิ่งเร็ว (กินพลังงานเล็กน้อย) • R = เปิด/ปิดวิ่งค้างไว้ (มีปุ่ม 🚶/🏃 บนหน้าจอด้วย)'],['🎮 จอยเกม','คันโยกซ้าย/D-pad = เดิน • A = ทำ/คุย (หันหน้าหา NPC หรือผู้เล่นอื่นแล้วกด A เพื่อเปิดเมนู) • B (ค้าง) = วิ่ง • X = กระโดด • Y/Start = กระเป๋า • Back = แผนที่ • LB/RB = สลับเครื่องมือ (ในเมนู = เปลี่ยนแท็บ) • LT/RT = สกิล (ในเมนู = เลื่อนหน้า) • ตั้งปุ่มเองได้ที่ ตั้งค่า • L3 = ปุ่มพิเศษ • คันโยกขวา = ซูม/เลื่อนเมนู'],['C','ปุ่มพิเศษ จอบ/บัวรดน้ำ (ใช้พื้นที่เต็มระดับทันที)'],['1 – 9','เลือกเครื่องมือ'],['คลิกซ้าย','เดินไป/ขุด/โต้ตอบตรงจุดที่คลิก'],['คลิกขวา','หันหน้าไปทางเมาส์แล้วทำ (เหมือนกด E)'],['ล้อเมาส์ / Tab','สลับเครื่องมือ'],['Ctrl + ล้อเมาส์ / + / -','ซูมกล้อง เข้า/ออก (เห็นพื้นที่กว้างขึ้น)'],['I','กระเป๋า'],['Q','ภารกิจ'],['M','แผนที่'],['P','โทรศัพท์'],['F','เต็มจอ'],['U','ซ่อน/แสดงปุ่มบนหน้าจอทั้งหมด'],['H / F1','หน้าต่างนี้'],['Esc','เมนู / ปิดหน้าต่าง'],['ลูกศร / Tab ในเมนู','เลื่อนปุ่ม แล้วกด Enter / Space เพื่อเลือก']];
+function kbHelp(){const R=[['W A S D / ลูกศร','เดิน'],['E / Enter','ทำ • คุย • ใช้เครื่องมือ (กดค้างเพื่อชาร์จ)'],['Space','กระโดด • กระโดดข้ามของเตี้ยได้ (รั้ว หุ่นไล่กา รังผึ้ง โอ่ง ฯลฯ) เฉพาะคอม/จอย'],['Shift (กดค้าง) / R','วิ่งเร็ว (กินพลังงานเล็กน้อย) • R = เปิด/ปิดวิ่งค้างไว้ (มีปุ่ม 🚶/🏃 บนหน้าจอด้วย)'],['🎮 จอยเกม','คันโยกซ้าย/D-pad = เดิน • A = ทำ/คุย (หันหน้าหา NPC หรือผู้เล่นอื่นแล้วกด A เพื่อเปิดเมนู) • B (ค้าง) = วิ่ง • X = กระโดด • Y/Start = กระเป๋า • Back = แผนที่ • LB/RB = สลับเครื่องมือ (ในเมนู = เปลี่ยนแท็บ) • LT/RT = สกิล (ในเมนู = เลื่อนหน้า) • ตั้งปุ่มเองได้ที่ ตั้งค่า • L3 = ปุ่มพิเศษ • คันโยกขวา = ซูม/เลื่อนเมนู'],['C','ปุ่มพิเศษ จอบ/บัวรดน้ำ (ใช้พื้นที่เต็มระดับทันที) • ถุงเมล็ด = หว่านเมล็ดทั่วแปลงข้างหน้า (ลึก 3 × กว้าง 5)'],['1 – 9','เลือกเครื่องมือ'],['คลิกซ้าย','เดินไป/ขุด/โต้ตอบตรงจุดที่คลิก'],['คลิกขวา','หันหน้าไปทางเมาส์แล้วทำ (เหมือนกด E)'],['ล้อเมาส์ / Tab','สลับเครื่องมือ'],['Ctrl + ล้อเมาส์ / + / -','ซูมกล้อง เข้า/ออก (เห็นพื้นที่กว้างขึ้น)'],['I','กระเป๋า'],['Q','ภารกิจ'],['M','แผนที่'],['P','โทรศัพท์'],['F','เต็มจอ'],['U','ซ่อน/แสดงปุ่มบนหน้าจอทั้งหมด'],['H / F1','หน้าต่างนี้'],['Esc','เมนู / ปิดหน้าต่าง'],['ลูกศร / Tab ในเมนู','เลื่อนปุ่ม แล้วกด Enter / Space เพื่อเลือก']];
  sheet('⌨️ ปุ่มลัดคีย์บอร์ด',null,null,null,[h('div',{class:'kbh'},...R.map(([k,d])=>h('div',{class:'row'},h('b',{style:'flex:0 0 40%;font-size:12px'},k),h('span',{},d))))])}
 const typingTarget=e=>{const t=e.target,n=t&&t.tagName;return n==='TEXTAREA'||n==='SELECT'||(n==='INPUT'&&t.type!=='range'&&t.type!=='button'&&t.type!=='checkbox')||!!(t&&t.isContentEditable)};
 /* ===== ตั้งปุ่มคีย์บอร์ดเอง: แปลงปุ่มที่กดเป็นปุ่มเดิมของเกม (ยิง KeyboardEvent จำลองซ้ำ) ===== */
