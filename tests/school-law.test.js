@@ -1,0 +1,13 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E}=g;await E("closeM()");
+ const r=JSON.parse(await E(`(()=>{let d=1;while(true){S.day=d;if(schoolDay())break;d++}S.min=10*60;S.law={n:{},paid:0,k:{},kd:0};window.__t=[];const ot=toast;
+  toast=function(m){__t.push(String(m));};
+  try{P.x=47*TS;P.y=10*TS;P.moving=true;_lawRunT=0;
+   for(let i=0;i<30;i++)lawTick();const walk=__t.filter(m=>m.includes('เขตโรงเรียน')).length;
+   _lawRunT=0;S.law={n:{},paid:0,k:{},kd:0};__t.length=0;const sv=lawRunning;lawRunning=()=>true;
+   for(let i=0;i<20;i++)lawTick();const run=__t.filter(m=>m.includes('เขตโรงเรียน')).length;const fined=__t.some(m=>m.includes('ปรับ'));lawRunning=sv;
+   const out={walk,run,fined};return JSON.stringify(out)}finally{toast=ot}})()`));
+ ok(r.walk===0,'เดินในเขตโรงเรียน ไม่มีแจ้งเตือน ('+r.walk+')');
+ ok(r.run===1,'เริ่มวิ่งในเขตโรงเรียน เตือนครั้งเดียว ('+r.run+')');
+ ok(r.fined===false,'ยังไม่ปรับตอนเพิ่งเริ่มวิ่ง');
+ await done(g,'school-law')})().catch(e=>{console.error(e);process.exit(1)});
