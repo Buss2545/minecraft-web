@@ -5,4 +5,6 @@ const {boot,done,ok}=require('./lib');
  await E(`(()=>{S.day=16;S.min=0;P.x=TS;P.y=TS;for(let i=0;i<9000;i++){S.min+=.1;updateNPCs(.1)}})()`);
  const bad=await E(`NPCS.filter(n=>{const r=S.npcR[n.id];return r&&!r.inside&&pxSolid(r.x,r.y)}).length`);
  ok(+bad===0,'ไม่มี NPC ยืนในช่องตัน');
+ const fb=JSON.parse(await E(`JSON.stringify(Object.keys(FESTX).flatMap(k=>Object.entries(FESTX[k].sk||{}).filter(([id,s])=>[[0,0],[-5,-3],[5,-3]].some(q=>pxSolid(s[0]*TS+q[0],s[1]*TS+q[1]))).map(([id])=>k+':'+id)))`));
+ ok(fb.length===0,'จุดยืนงานเทศกาลของครู/เด็ก/พระ ไม่ทับของแข็ง '+fb.join(','));
  await done(g,'npc-anim')})().catch(e=>{console.error(e);process.exit(1)});
