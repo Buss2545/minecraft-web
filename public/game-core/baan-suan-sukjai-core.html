@@ -7088,6 +7088,8 @@ function tryMove(dx,dy){const ox=P.x,oy=P.y,ms=monkSpots(),py=()=>scene==='i'?P.
  if(scene==='w'&&!(JMP.z>0)&&free0(P.x,P.y))P.hs=[P.x,P.y];
  const ok=(x,y)=>{if(!free(x,y)&&!hopOk(x,y))return false;for(const m of ms){const nd=Math.hypot(x-m.x,(scene==='i'?y-8:y)-m.y);if(nd<MONK_NEAR&&nd<Math.hypot(P.x-m.x,py()-m.y)){if(time-monkWarnT>3){monkWarnT=time;try{toast('🙏 ตามพระวินัย ผู้หญิงไม่ควรเข้าใกล้พระ • ยืนห่างๆ แล้วคุยกับท่านได้นะ',2800)}catch(_){}}return false}}return true};
  if(ok(P.x+dx,P.y))P.x+=dx;if(ok(P.x,P.y+dy))P.y+=dy;P.wd=(P.wd||0)+Math.hypot(P.x-ox,P.y-oy)}
+/* ตักน้ำจากแท่นไม้/สะพาน: ถ้าช่องหน้าเป็นแผ่นไม้ แต่ถัดไปเป็นน้ำ ให้ตักน้ำช่องนั้น (เอื้อมข้ามแผ่นไม้) */
+function waterT(){const t=target(),g=ground[t.y]&&ground[t.y][t.x];if(g===4){const d=DV[P.dir],x=t.x+d[0],y=t.y+d[1],q=ground[y]&&ground[y][x];if(q===2||q===9||q===5)return{x,y}}return t}
 function target(){const d=DV[P.dir];return{x:Math.floor(P.x/TS)+d[0],y:Math.floor((P.y-4)/TS)+d[1]}}
 /* สลับอุปกรณ์อัตโนมัติ: หันหน้าเข้าช่องไหน ก็หยิบเครื่องมือที่ใช้กับช่องนั้น (ต้นไม้→ขวาน, หิน→ค้อน, พืชยังไม่รดน้ำ→บัวรดน้ำ, ดินว่างที่ขุดแล้ว→เมล็ด, วัชพืช/ต้นเหี่ยว→เคียว)
    ยกเว้น "จอบ": ไม่สลับไปจอบ และถ้าถือจอบ/ดาบอยู่ ก็ไม่สลับออก (ผู้เล่นเลือกเอง) • สลับเฉพาะตอนเปลี่ยนช่อง/สภาพช่อง จึงเลือกเครื่องมืออื่นทับเองได้ */
@@ -8908,11 +8910,11 @@ const curSw=()=>BIKE?null:P.sw||((S&&S.fishing&&scene==='w')?{id:'rod',t:9,dir:P
 function rodTip(){const d=P.dir;return d==='l'?[-22,-43]:d==='r'?[22,-43]:d==='d'?[41,-21]:[5,-46]}
 const lerpA=(a,b,e)=>a+(b-a)*e,eo=x=>1-(1-x)*(1-x),ei=x=>x*x;
 function startSwing(id){if(DN.on||BIKE)return;const s={id,t:0,dir:P.dir,fired:false};
- if(id==='can'&&scene==='w'){const t=target(),r=ground[t.y],gt=r?r[t.x]:0;if(gt===2||gt===9||gt===5)s.fill=true}/* ตักน้ำ: ใช้ท่าจุ่มบัวลงน้ำแทนท่ารด */
+ if(id==='can'&&scene==='w'){const t=waterT(),r=ground[t.y],gt=r?r[t.x]:0;if(gt===2||gt===9||gt===5)s.fill=true}/* ตักน้ำ: ใช้ท่าจุ่มบัวลงน้ำแทนท่ารด */
  if(id==='sword')try{swComboStart(s)}catch(e){}
  P.sw=s;P.moving=false;{const wn=id==='sword'?'sword':SFXSYN['sw_'+id]?'sw_'+id:'';if(wn&&!s.fill)setTimeout(()=>{try{sfx(wn)}catch(e){}},id==='rod'?90:50)}}
 function startEat(ic,col){if(!S||DN.on||P.sw||P.sit||S.fishing||inWater()||(scene!=='w'&&scene!=='m'&&scene!=='i'))return;P.em=null;P.sw={id:'eat',t:0,dir:P.dir,fired:true,ic:ic||'',drink:col?1:0,col:col||''};P.moving=false}
-function fillFx(s,p,dt){const t=target(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2,sg=s.dir==='l'?-1:1,R=Math.random;
+function fillFx(s,p,dt){const t=waterT(),cx=t.x*TS+TS/2,cy=t.y*TS+TS/2,sg=s.dir==='l'?-1:1,R=Math.random;
  /* จุ่มลงน้ำ: ละอองน้ำพุ่งเป็นรูปมงกุฎ + วงน้ำกระเพื่อม 3 ชั้น */
  if(p>=.34&&!s.rip){s.rip=1;try{sfx('splash')}catch(e){}RIP.push({x:cx,y:cy,t:0});RIP.push({x:cx,y:cy,t:-.12});RIP.push({x:cx,y:cy,t:-.26});
   for(let i=0;i<18;i++){const a=-Math.PI/2+(R()-.5)*1.7,v=70+R()*90;SWFX.push({x:cx+(R()-.5)*10,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:400,l:.5+R()*.2,c:i%3?'#bfe6ff':'#ffffff',s:2+(i%2)})}}
@@ -9282,7 +9284,7 @@ function act(){
   
   
  }else if(tool==='can'){
-  const gt=ground[t.y][t.x];
+  const wt=waterT(),gt=ground[wt.y][wt.x];
   if(gt===2||gt===9||gt===5){S.water=CAN_CAP[tTier('can')];sfx('splash');return toast('เติมน้ำเต็มบัวรดน้ำ 💧')}
   {const lvA=(P.sw&&P.sw.lv)||canMax();
     const cells=canCells(lvA,t,P.dir).filter(c=>{const q=S.soil[c.x+','+c.y];return q&&!q.w&&!(q.c&&q.c.wilt)&&inFarm(c.x,c.y)});
