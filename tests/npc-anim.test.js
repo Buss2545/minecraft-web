@@ -7,4 +7,6 @@ const {boot,done,ok}=require('./lib');
  ok(+bad===0,'ไม่มี NPC ยืนในช่องตัน');
  const fb=JSON.parse(await E(`JSON.stringify(Object.keys(FESTX).flatMap(k=>Object.entries(FESTX[k].sk||{}).filter(([id,s])=>[[0,0],[-5,-3],[5,-3]].some(q=>pxSolid(s[0]*TS+q[0],s[1]*TS+q[1]))).map(([id])=>k+':'+id)))`));
  ok(fb.length===0,'จุดยืนงานเทศกาลของครู/เด็ก/พระ ไม่ทับของแข็ง '+fb.join(','));
- await done(g,'npc-anim')})().catch(e=>{console.error(e);process.exit(1)});
+ const ln=JSON.parse(await E(`JSON.stringify((()=>{const bad=[];for(const loc of Object.keys(LOC)){if(["dock","pier"].includes(loc))continue;for(const n of NPCS){const t=standSpot(loc,n);if(t&&!t.b&&onLane(t.tx,t.ty))bad.push(loc+":"+n.id)}}return bad})())`));
+ ok(ln.length===0,"ไม่มีจุดยืนของ NPC อยู่บนเลนรถ "+ln.slice(0,5).join(","));
+ await done(g,"npc-anim")})().catch(e=>{console.error(e);process.exit(1)});
