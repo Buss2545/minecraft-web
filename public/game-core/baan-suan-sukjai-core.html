@@ -7088,8 +7088,7 @@ function tryMove(dx,dy){const ox=P.x,oy=P.y,ms=monkSpots(),py=()=>scene==='i'?P.
  if(scene==='w'&&!(JMP.z>0)&&free0(P.x,P.y))P.hs=[P.x,P.y];
  const ok=(x,y)=>{if(!free(x,y)&&!hopOk(x,y))return false;for(const m of ms){const nd=Math.hypot(x-m.x,(scene==='i'?y-8:y)-m.y);if(nd<MONK_NEAR&&nd<Math.hypot(P.x-m.x,py()-m.y)){if(time-monkWarnT>3){monkWarnT=time;try{toast('🙏 ตามพระวินัย ผู้หญิงไม่ควรเข้าใกล้พระ • ยืนห่างๆ แล้วคุยกับท่านได้นะ',2800)}catch(_){}}return false}}return true};
  if(ok(P.x+dx,P.y))P.x+=dx;if(ok(P.x,P.y+dy))P.y+=dy;P.wd=(P.wd||0)+Math.hypot(P.x-ox,P.y-oy)}
-/* ตักน้ำจากแท่นไม้/สะพาน: ถ้าช่องหน้าเป็นแผ่นไม้ แต่ถัดไปเป็นน้ำ ให้ตักน้ำช่องนั้น (เอื้อมข้ามแผ่นไม้) */
-function waterT(){const t=target(),g=ground[t.y]&&ground[t.y][t.x];if(g===4){const d=DV[P.dir],x=t.x+d[0],y=t.y+d[1],q=ground[y]&&ground[y][x];if(q===2||q===9||q===5)return{x,y}}return t}
+function waterT(){return target()}/* แท่นไม้/สะพานตักน้ำไม่ได้ ต้องหันหน้าเข้าช่องน้ำจริง */
 function target(){const d=DV[P.dir];return{x:Math.floor(P.x/TS)+d[0],y:Math.floor((P.y-4)/TS)+d[1]}}
 /* สลับอุปกรณ์อัตโนมัติ: หันหน้าเข้าช่องไหน ก็หยิบเครื่องมือที่ใช้กับช่องนั้น (ต้นไม้→ขวาน, หิน→ค้อน, พืชยังไม่รดน้ำ→บัวรดน้ำ, ดินว่างที่ขุดแล้ว→เมล็ด, วัชพืช/ต้นเหี่ยว→เคียว)
    ยกเว้น "จอบ": ไม่สลับไปจอบ และถ้าถือจอบ/ดาบอยู่ ก็ไม่สลับออก (ผู้เล่นเลือกเอง) • สลับเฉพาะตอนเปลี่ยนช่อง/สภาพช่อง จึงเลือกเครื่องมืออื่นทับเองได้ */
@@ -9269,6 +9268,7 @@ function act(){
   if(S.placed[k]==='hive'){if(tool==='hand'){if(!hiveTake(k))toast('🐝 รังผึ้ง: น้ำผึ้งในรัง '+((S.hive&&S.hive[k])|0)+'/'+HIVE_CAP+'\nพืชรอบรังให้ '+hiveScore(k)+' คะแนน (ฤดูนี้ผลิต ×'+HIVE_SEASON[season()]+')\nเก็บรังกลับได้ด้วยค้อน/ขวาน',3400);return}if(tool==='pick'||tool==='axe'){if(hiveTake(k)&&(S.hive[k]|0)>0)return;delete S.hive[k]}}
  if(S.placed[k]&&(tool==='hand'||tool==='pick'||tool==='axe')){const pi=S.placed[k];delete S.placed[k];addInv('place:'+pi,1);return toast('เก็บ'+PLACE_N[pi][0]+'กลับกระเป๋า')}
  if(tool==='hand'){if(s&&s.c&&s.c.wilt){s.c=null;sfx('rip');return toast('ถอนต้นที่เหี่ยวทิ้งแล้ว')}if(S.weeds[k]){if(bagBlock('fiber'))return;delete S.weeds[k];addInv('fiber',dm(2+(pairR('fib:'+k+':'+S.day)()<.5?1:0),pairR('fibd:'+k+':'+S.day)));floatTxt('+เส้นใย');addXP('forage',2);sfx('rip');return}if(S.gr&&S.gr[k]){grassCut(k);return}if(inGPond(t.x,t.y))return goddessPond();return toast(ground[t.y][t.x]===2||ground[t.y][t.x]===9?'น้ำใสๆ ใช้เบ็ดตกปลาได้นะ':'ใช้เครื่องมืออื่นในแถบด้านล่างได้')}
+ if(tool==='can'&&scene==='w'&&ground[t.y]&&ground[t.y][t.x]===4)return toast('🪵 แป้นไม้ตักน้ำไม่ได้ • หันหน้าเข้าช่องน้ำแล้วค่อยตัก');
  if(S.energy<=0&&tool!=='seed'&&tool!=='can')return toast('เหนื่อยเกินไปแล้ว กินอะไรหรือกลับไปนอนเถอะ');
  if((tool==='hoe'||tool==='can'||tool==='sword'||(tool==='rod'&&(ground[t.y][t.x]===2||ground[t.y][t.x]===9))||(tool==='seed'&&!S.placeSel&&(SPSEED?seedCells(t,P.dir).length>0:(s&&!s.c))&&S.inv['seed:'+S.seedSel]&&CROPS[S.seedSel].s.includes(season()))||(tool==='axe'&&((TR[k]&&!S.stump[k])||S.weeds[k]))||(tool==='pick'&&(ROCKS[k]&&!S.broken[k])))&&!P.swFire){if(P.sw)return;startSwing(tool);return}
  if(tool==='hoe'){
