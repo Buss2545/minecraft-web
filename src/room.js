@@ -112,6 +112,7 @@ function publicPlayer(a) {
     wc: a.wc === 1 || a.wc === 2 ? a.wc : 0,
     fd: a.fd === 1 ? 1 : 0,
     zz: a.zz === 1 ? 1 : 0,
+    tv: a.tv >= 1 && a.tv <= 4 ? a.tv | 0 : 0,
     um: a.um === 1 ? 1 : 0, // ร่มกางตอนฝนตก
     ho: a.ho === 1 ? 1 : 0, // เปิดให้เพื่อนเข้าชมบ้าน
     jn: a.jn | 0, // ตัวนับการกระโดด (เพื่อนเห็นท่ากระโดด)
@@ -788,6 +789,7 @@ export class GameRoom extends DurableObject {
         um: data.um === 1 ? 1 : 0,
         ho: data.ho === 1 ? 1 : 0,
         jn: Math.max(0, Math.min(65535, Number(data.jn) | 0)),
+        tv: data.tv >= 1 && data.tv <= 4 ? data.tv | 0 : 0, // ช่องทีวีที่กำลังดู 1-4 (เพื่อนในห้องเห็นจอทีวีตรงกัน)
         zz: data.zz === 1 ? 1 : 0, // กำลังนอนบนที่นอน (เพื่อนในซีนเดียวกันจะเห็นท่านอน)
         bk: data.bk === 1 || data.bk === 2 || data.bk === 3 ? data.bk : 0, // จักรยาน: 1=ขี่ 2=กำลังขึ้น 3=กำลังลง
         bm: data.bm === 1 ? 1 : 0,
