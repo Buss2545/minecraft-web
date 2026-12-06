@@ -1,0 +1,11 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E}=g;await E("closeM()");
+ const r=JSON.parse(await E(`(()=>{const miss=Object.keys(WEB_SITES).filter(k=>!WEB_LG[k]);S.webBm=Object.values(WEB_SITES).map(v=>v[0]).slice(0,4);
+  WEB={tabs:Object.values(WEB_SITES).slice(0,4).map(v=>({u:v[0],hist:[],fw:[]})),i:0};const b=h('div',{});webPC=false;document.body.append(b);webTab(b);
+  const svgs=b.querySelectorAll('.wtab svg').length,bm=b.querySelectorAll('.wbmb svg').length;b.remove();
+  return JSON.stringify({miss,svgs,bm,ext:!!webLogoU('https://x.y',16).querySelector('svg')})})()`));
+ ok(r.miss.length===0,'ทุกเว็บในเกมมีโลโก้ของตัวเอง '+r.miss.join(','));
+ ok(r.svgs===4,'ทุกแท็บใช้โลโก้เว็บนั้น ('+r.svgs+')');
+ ok(r.bm===4,'บุ๊กมาร์กใช้โลโก้เว็บนั้น ('+r.bm+')');
+ ok(r.ext,'เว็บที่ไม่รู้จักใช้ไอคอนลูกโลก');
+ await done(g,'web-logo')})().catch(e=>{console.error(e);process.exit(1)});
