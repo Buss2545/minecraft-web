@@ -1,9 +1,23 @@
 const {boot,done,ok}=require('./lib');
 (async()=>{const g=await boot(),{E,p}=g;await p.setViewportSize({width:390,height:800});await E("closeM()");
- await E("(()=>{const t=strGet();t.xo='seven';t.xs=1;t.xt=1})()");
+ await E("(()=>{const t=strGet();t.xo='seven';t.xs=1;t.xt=1;t.xa=['abc'];t.cpu=0;t.ram=0;t.spc=S.day+1;cpPwr=0;cpSlp=0})()");
  ok(await E("osId()")==='seven','คอมเราใช้วินโดวส์ของเรา');
- await E("shopPc=1");ok(await E("osId()")==='eleven','คอมร้านเป็นเครื่องคนละเครื่อง ใช้วินโดวส์ของร้าน');
- await E("shopPc=0");ok(await E("osId()")==='seven','ออกจากร้านแล้ววินโดวส์ของเรากลับมาเหมือนเดิม');
- await E("(()=>{const t=strGet();t.net=3;t.nd=S.day+9;cpPwr=1;cpSlp=0;cpTab='';cpMin=true;cpStart=0;cpOpen=[];computerMenu()})()");
- ok(await E("M.querySelector('.pcwin').className.includes('os-seven')"),'หน้าจอคอมเรายังเป็น Windows 7');
+ await E("shopPcEnter()");
+ ok(await E("shopPc&&osId()")==='eleven','เข้าคอมร้าน: Windows 11 ของร้านเป็นค่าเริ่มต้น');
+ ok(await E("strGet().xa.length")===0,'คอมร้านไม่มีโปรแกรมของเรา');
+ // เครื่องเราต้องไม่รองรับ แต่คอมร้านลงได้ทุกรุ่น ไม่ต้องคีย์
+ await E("computerMenu('set')");
+ const txt=await E("(()=>{const b=M.querySelector('.phbody');return b?b.innerText:''})()");
+ ok(!/ไม่รองรับ|พื้นที่ไม่พอ/.test(txt),'คอมร้านลงได้ทุกรุ่น (ไม่ติดสเปก/พื้นที่)');
+ ok(await E("osAct()")===true,'คอมร้านเปิดใช้งานแล้วเสมอ');
+ await E("strGet().xo='seven';strGet().xa=['shopapp'];save()");
+ const sv=JSON.parse(await p.evaluate(()=>localStorage.getItem(Object.keys(localStorage).find(k=>/^(?!.*_sig)/.test(k)&&localStorage.getItem(k).includes('"str"'))))).str;
+ ok(sv.xo==='seven'&&sv.xa.join()==='abc','เซฟตอนนั่งคอมร้าน: ค่าคอมเราไม่ถูกทับ');
+ ok(sv.spo&&sv.spo.xo==='seven'&&sv.spo.xa.join()==='shopapp','เซฟค่าคอมร้านแยกไว้');
+ await E("strGet().xo='ten'");
+ await E("closeM()");
+ ok(await E("!shopPc&&osId()")==='seven'&&await E("strGet().xa.join()")==='abc','ออกจากร้าน: คอมเรากลับมาเหมือนเดิม');
+ await E("shopPcEnter()");
+ ok(await E("osId()")==='ten'&&await E("strGet().xa.join()")==='shopapp','เข้าร้านอีกครั้ง: Windows ที่ลงไว้ในคอมร้านยังอยู่');
+ await E("closeM()");
  await done(g,'shop-os')})().catch(e=>{console.error(e);process.exit(1)});
