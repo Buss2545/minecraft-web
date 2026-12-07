@@ -702,6 +702,23 @@ function pitchBlip(o){const a=ac();if(!a||!(o.v>0))return;const t0=a.currentTime
  os.type=o.t||'sine';os.frequency.setValueAtTime(o.f0,t0);if(o.f1)os.frequency.exponentialRampToValueAtTime(o.f1,t0+d);
  g.gain.setValueAtTime(o.v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);os.connect(g);g.connect(o.o||a.destination);os.start(t0);os.stop(t0+d+.03)}
 /* เสียงร้องเจ็บ: สังเคราะห์เสียงคน (คลื่นฟันเลื่อยผ่านฟอร์แมนต์ "โอ๊ย/อ๊าย") • ชาย=ทุ้มต่ำ หญิง=แหลมสูง */
+/* ===== เสียงร้องเจ็บของผู้เล่น: สังเคราะห์เสียงพูดแบบฟอร์แมนต์ (สระ+พยัญชนะ) แยกเสียงชาย/หญิง และพูดตามภาษาของสัญชาติ
+   ไทย "โอ๊ย" • ญี่ปุ่น "いてっ/いたーい" • ลูกครึ่ง = สุ่มสองภาษา  ชนิด: hit โดนตี • hard เจ็บมาก/ชน • faint หมดสติ • sick ป่วย/ใจสั่น • bump สะดุด */
+const VOW={a:[730,1090,2440],o:[570,840,2410],i:[290,2200,2950],e:[530,1840,2480],u:[320,900,2240]};
+const PAINW={
+ th:{hit:[['o','i',.34,1.2,.8]],hard:[['o','i',.52,1.3,.7],['a','a',.3,.95,.65]],faint:[['u','o',.6,.8,.5]],sick:[['u','u',.5,.85,.72],['u','a',.32,.78,.62]],bump:[['o','a',.2,1.2,.9]]},
+ jp:{hit:[['i','i',.1,1.2,1.28],['e','e',.15,1.05,.78,1]],hard:[['i','i',.12,1.2,1.32],['a','a',.2,1,.85,1],['i','i',.34,1.12,.72]],faint:[['u','o',.55,.85,.5]],sick:[['u','u',.5,.85,.72],['u','e',.3,.78,.62]],bump:[['o','o',.1,1.2,1.25],['e','e',.12,1,.8,1]]}};
+function painVoice(kind,m,out){const a=ac();if(!a||!(m>0))return;
+ const fem=!!(S&&S.gender==='f'),e=eth(),lang=e==='th'?'th':e==='jp'?'jp':(Math.random()<.5?'th':'jp'),sc=fem?1.17:1,base=(fem?255:122)*(.95+Math.random()*.1),sy=PAINW[lang][kind]||PAINW.th.hit;
+ let t=a.currentTime+.005;
+ sy.forEach(q=>{const [va,vb,d,p0,p1,pre]=q,A=VOW[va],B=VOW[vb];if(pre){nzBurst({t:'bandpass',f0:3400,d:.03,v:.32*m,q:1.2,a:.004,w:t-a.currentTime,o:out});t+=.03}
+  const os=a.createOscillator(),mix=a.createGain();os.type='sawtooth';os.frequency.setValueAtTime(base*p0,t);os.frequency.exponentialRampToValueAtTime(base*p1,t+d);
+  if(kind==='sick'||kind==='faint'){const lf=a.createOscillator(),lg=a.createGain();lf.frequency.value=6;lg.gain.value=base*.035;lf.connect(lg);lg.connect(os.frequency);lf.start(t);lf.stop(t+d+.05)}
+  const pk=m*3.4*(kind==='sick'?.7:1);mix.gain.setValueAtTime(.0001,t);mix.gain.linearRampToValueAtTime(pk,t+.02);mix.gain.setValueAtTime(pk,t+d*.55);mix.gain.exponentialRampToValueAtTime(.0001,t+d);
+  [[0,1],[1,.6],[2,.24]].forEach(([i,gn])=>{const bp=a.createBiquadFilter(),gg=a.createGain();bp.type='bandpass';bp.Q.value=8;bp.frequency.setValueAtTime(A[i]*sc,t);bp.frequency.linearRampToValueAtTime(B[i]*sc,t+d);gg.gain.value=gn;os.connect(bp);bp.connect(gg);gg.connect(mix)});
+  mix.connect(out);os.start(t);os.stop(t+d+.05);nzBurst({t:'bandpass',f0:fem?2800:1900,d:d*.7,v:.1*m,a:.02,q:.8,w:t-a.currentTime,o:out});t+=d});
+ if(kind==='hit'||kind==='hard'||kind==='bump')pitchBlip({f0:130,f1:60,d:.12,v:.45*m,o:out});
+ if(kind==='faint'||kind==='hard'){pitchBlip({f0:95,f1:45,d:.2,v:.5*m,w:kind==='faint'?.5:.35,o:out});nzBurst({t:'lowpass',f0:700,f1:200,d:.18,v:.4*m,w:kind==='faint'?.5:.35,o:out})}}
 function voiceBlip(g,m,out,opt){const a=ac();if(!a||!(m>0))return;opt=opt||{};const fem=g==='f',k=.93+Math.random()*.14,t0=a.currentTime+(opt.w||0),d=opt.d||(fem?.4:.36);
  const os=a.createOscillator(),mix=a.createGain();os.type='sawtooth';
  os.frequency.setValueAtTime((fem?330:138)*k*(opt.hi||1),t0);os.frequency.exponentialRampToValueAtTime((fem?225:86)*k,t0+d);
@@ -730,6 +747,7 @@ var SFXSYN={
  /* ดาบฟันโดนตัว: ฉึก (เสียงแหวกเนื้อ+ตุบ) ตามด้วยโลหะติ๋งสั้นๆ • slash2 = คริติคอล แรงและมีเสียงกังวาน */
  slash:(m,o)=>{const k=.92+Math.random()*.16;nzBurst({t:'bandpass',f0:2000*k,f1:650,d:.1,v:.9*m,q:1.1,a:.004,o});pitchBlip({t:'triangle',f0:230*k,f1:85,d:.12,v:.8*m,o});nzBurst({t:'lowpass',f0:700,f1:220,d:.1,v:.45*m,o});pitchBlip({f0:2900*k,d:.12,v:.12*m,w:.01,o})},
  slash2:(m,o)=>{const k=.92+Math.random()*.16;nzBurst({t:'bandpass',f0:2400*k,f1:500,d:.14,v:1*m,q:1,a:.004,o});pitchBlip({t:'triangle',f0:260*k,f1:70,d:.16,v:.95*m,o});nzBurst({t:'lowpass',f0:800,f1:180,d:.16,v:.6*m,o});pitchBlip({f0:3100*k,d:.3,v:.2*m,w:.01,o});pitchBlip({f0:4650*k,d:.22,v:.1*m,w:.01,o})},
+ pain_hit:(m,o)=>painVoice('hit',m,o),pain_hard:(m,o)=>painVoice('hard',m,o),pain_faint:(m,o)=>painVoice('faint',m,o),pain_sick:(m,o)=>painVoice('sick',m,o),pain_bump:(m,o)=>painVoice('bump',m,o),
  ouch_m:(m,o)=>voiceBlip('m',m,o),
  ouch_f:(m,o)=>voiceBlip('f',m,o),
  ouch_m2:(m,o)=>voiceBlip('m',m,o,{hi:1.12,d:.3}),
@@ -5151,7 +5169,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    if(String(m.from||'')!==M.du.w)return;
    /* HP ในลานคงที่ (เซิร์ฟเวอร์นับเอง): โชว์แถบเลือดตามสัดส่วนที่เซิร์ฟเวอร์ส่งมา ไม่ใช้เกราะ/HP จริง */
    const dmg=Math.max(1,Math.min(40,(m.dmg|0)||1)),mx=Math.max(1,+m.max||100),rem=Math.max(0,Math.min(mx,+m.hp||0));
-   S.hp=Math.max(0,Math.round(maxHp()*rem/mx));sfx('ouch_'+(S.gender==='f'?'f':'m')+(dmg>=25?'2':''),{vol:.95});try{buzz(120)}catch(e){}floatTxt('-'+dmg+' HP');
+   S.hp=Math.max(0,Math.round(maxHp()*rem/mx));sfx(dmg>=25?'pain_hard':'pain_hit',{vol:.95});try{buzz(120)}catch(e){}floatTxt('-'+dmg+' HP');
    if(rem>0)return;
    /* เลือดหมด = แพ้: เซิร์ฟเวอร์ตัดสินและส่ง end มาเอง ถ้าเงียบ 3 วิ ถือว่าแพ้ */
    S.hp=1;M.du.over=1;const k=M.du.k,w=M.du.w;
@@ -5939,7 +5957,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    DN.on=1;DN.t=DN_SEC;DN.x0=P.x;DN.y0=P.y;DN.by='';DN.byName='';DN.crawl=0;DN.bad=0;
    if(DN.fb){S.dnPend=DN.fb;try{save()}catch(e){}} /* ปิดเกมตอนล้ม = ไม่รอด: เข้าใหม่จะโดนค่ารักษา/พาไปคลินิกเหมือนครบเวลา */
    P.sw=null;P.em=null;P.moving=false;P.sit=null;try{GO=null}catch(e){}S.fishing=null;
-   try{sfx('hurt')}catch(e){}toast(DN.fb?'💫 คุณหมดสติ ลุกไม่ไหว!\nคลานได้นิดหน่อย รอเพื่อนมาอุ้มไปรักษา\nไม่มีใครมา '+DN_SEC+' วิ จะถูกพาไปคลินิก (เสียค่ารักษา)':'💫 คุณล้มลง ลุกไม่ไหว!\nคลานได้นิดหน่อย รอเพื่อนมาอุ้มไปรักษา\nไม่มีใครมา ฟื้นเองใน '+DN_SEC+' วิ',4400);send(true)}
+   try{sfx('pain_faint')}catch(e){}toast(DN.fb?'💫 คุณหมดสติ ลุกไม่ไหว!\nคลานได้นิดหน่อย รอเพื่อนมาอุ้มไปรักษา\nไม่มีใครมา '+DN_SEC+' วิ จะถูกพาไปคลินิก (เสียค่ารักษา)':'💫 คุณล้มลง ลุกไม่ไหว!\nคลานได้นิดหน่อย รอเพื่อนมาอุ้มไปรักษา\nไม่มีใครมา ฟื้นเองใน '+DN_SEC+' วิ',4400);send(true)}
   /* หมดสติจากมอนสเตอร์ในเหมือง/กินยาเกินขนาด ตอนมีเพื่อนในห้อง → ล้มรอให้เพื่อนอุ้มก่อน (ไม่มีใครมาครบ 60 วิ ค่อยใช้ระบบพาไปคลินิกแบบเดิม) */
   function downFaint(msg){
    if(DN.skip||DN.on||!S||!started||!M.on||!M.rp.size||M.du)return false;
@@ -6166,7 +6184,7 @@ const DIS_WHY={fever:'ตากฝน/อากาศเย็นจนร่า
 const illMul=k=>{const d=S&&S.ill&&DIS[S.ill.k];return d&&d[k]!=null?d[k]:1};
 const illSlow=()=>{const d=S&&S.ill&&DIS[S.ill.k];return d?d.sp:0};
 function illX(){return S.ilx||(S.ilx={wet:0,heat:0,mosq:0,use:0,warn:0,hun:0,dust:0,mud:0})}
-function getIll(k,msg){if(!S||S.ill||S.day<=3||S.illImm>=S.day)return false;const d=DIS[k];S.ill={k,d:d.days,fx:20};S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());if(k==='heat')S.energy=Math.min(S.energy,Math.max(5,maxEn()*.3));sfx('hurt');buzz(150);floatTxt(d.ic);healthNote(d.ic+' '+d.n+'!',msg+' • '+d.tip);hud();save();return true}
+function getIll(k,msg){if(!S||S.ill||S.day<=3||S.illImm>=S.day)return false;const d=DIS[k];S.ill={k,d:d.days,fx:20};S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());if(k==='heat')S.energy=Math.min(S.energy,Math.max(5,maxEn()*.3));sfx('pain_sick');buzz(150);floatTxt(d.ic);healthNote(d.ic+' '+d.n+'!',msg+' • '+d.tip);hud();save();return true}
 function cureIll(txt){if(!S.ill)return;const d=DIS[S.ill.k];S.ill=null;S.illImm=S.day+2;sfx('level');hud();healthNote('✨ '+(txt||'หายจาก'+d.n+'แล้ว'),'');save()}
 function rawRisk(k){const p=k.startsWith('fish:')?.12:k.startsWith('for:')?.08:.04;if(Math.random()<p)setTimeout(()=>getIll('diarrhea','กินของดิบๆ สดๆ เข้าไป ท้องไส้ปั่นป่วน'),600)}
 /* ===== ระบบความอิ่ม: กินแล้วอิ่ม (>= 60) จะกินอะไรเพิ่มไม่ได้ จนกว่าจะย่อย (ลดลง 10 ต่อชั่วโมงในเกม) ===== */
@@ -6235,13 +6253,13 @@ const MED_SAFE=3;
 /* ⚡ น้ำชูกำลัง: พลังงาน +45 ทันที แต่ดื่มเกิน 2 ขวด/วัน ใจสั่น HP ลด */
 function drinkEnergy(){if(!S||(S.inv.energy|0)<1)return;{const st=S.stat=S.stat||{};st.nrg=(st.nrg|0)+1}const m=(S.enD&&S.enD.d===S.day)?S.enD:(S.enD={d:S.day,n:0});addInv('energy',-1);m.n++;
  S.energy=Math.min(maxEn(),S.energy+45);try{startEat('⚡','#ffd54f')}catch(e){}sfx('harvest');floatTxt('⚡ +45');hud();
- if(m.n>2){const hl=Math.min(S.hp-1,8*(m.n-2));S.hp=Math.max(1,S.hp-hl);sfx('hurt');buzz(150);floatTxt('💓 ใจสั่น');hud();toast('💓 ดื่มน้ำชูกำลังเกินวันละ 2 ขวด ใจสั่น HP -'+Math.round(hl),3200)}
+ if(m.n>2){const hl=Math.min(S.hp-1,8*(m.n-2));S.hp=Math.max(1,S.hp-hl);sfx('pain_sick');buzz(150);floatTxt('💓 ใจสั่น');hud();toast('💓 ดื่มน้ำชูกำลังเกินวันละ 2 ขวด ใจสั่น HP -'+Math.round(hl),3200)}
  else toast('⚡ ดื่มน้ำชูกำลัง พลังงาน +45'+(m.n===2?' (ครบ 2 ขวดของวันนี้ ดื่มเพิ่มจะใจสั่น)':''),2600);save()}
 function medDose(){if(!S)return;const m=(S.medD&&S.medD.d===S.day)?S.medD:(S.medD={d:S.day,n:0});m.n++;
  if(m.n===MED_SAFE)return healthNote('⚠️ กินยาครบขนาดวันนี้แล้ว','วันนี้กินยาไป '+m.n+' ครั้ง ถ้ากินเพิ่มจะเกินขนาด เป็นอันตรายต่อร่างกาย');
  if(m.n<MED_SAFE)return;
  const ex=m.n-MED_SAFE,hl=Math.min(S.hp-1,12*ex),el=Math.min(S.energy,18*ex);S.hp=Math.max(1,S.hp-hl);S.energy=Math.max(0,S.energy-el);
- sfx('hurt');buzz(150);floatTxt('😵');hud();
+ sfx('pain_sick');buzz(150);floatTxt('😵');hud();
  healthNote('😵 กินยาเกินขนาด!','ยาออกฤทธิ์เกิน HP -'+Math.round(hl)+' พลังงาน -'+Math.round(el)+' • อย่ากินยามั่วซั่ว พักผ่อนให้ร่างกายฟื้นนะ');
  if(ex>=2&&!S.ill&&Math.random()<.6)setTimeout(()=>getIll('gastric','กินยามากเกินไป ระคายเคืองกระเพาะ'),900);
  if(ex>=4&&typeof faint==='function')setTimeout(()=>faint('กินยาเกินขนาดจนหมดสติ… ชาวบ้านช่วยพามาพัก'),1200)}
@@ -7613,7 +7631,7 @@ function trafCrash(c){const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.
  for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}
  c.brk=1.3;if((TRAF.hitCd||0)>0)return;TRAF.hitCd=6;
  const old=S.hp;S.hp=Math.max(0,S.hp-TRAF_HIT);const lost=Math.round(old-S.hp),ko=S.hp<=0;
- try{sfx('ouch_'+(S.gender==='f'?'f':'m')+'2',{vol:.95});buzz(180);tone(220,.25,'sawtooth',.06,0,OPT.sfx)}catch(e){}
+ try{sfx('pain_hard',{vol:.95});buzz(180);tone(220,.25,'sawtooth',.06,0,OPT.sfx)}catch(e){}
  try{floatTxt('-'+lost+' HP')}catch(e){}try{hud()}catch(e){}save();
  if(ko){faint('ถูกรถชนจนสลบ… ชาวบ้านพาไปรักษาที่คลินิก');return}
  toast('🚗💥 โดนรถชน! -'+lost+' HP\n'+TRAF_MSG[Math.floor(Math.random()*TRAF_MSG.length)]+' • ยืนขวางถนนอีกจะถูกปรับนะ',4800)}
@@ -9596,7 +9614,7 @@ function updateMine(dt){
  const m=MINE;m.cool=Math.max(0,m.cool-dt);m.swing=Math.max(0,m.swing-dt);m.inv=Math.max(0,m.inv-dt);m.cbT=Math.max(0,(m.cbT||0)-dt);if(m.cbT<=0)m.cb=0;
  m.mons.forEach(o=>{if(o.hp<=0)return;o.hit=Math.max(0,o.hit-dt);const dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy);
   if(d<170){const sp=MON_STAT[o.t].sp*(1+o.tier*.06)*(o.hit>0?0:1)*dt;const nx=o.x+dx/d*sp,ny=o.y+dy/d*sp;if(MON_STAT[o.t].fly||!pxSolid(nx,ny)){o.x=nx;o.y=ny}}
-  if(d<20&&m.inv<=0){const dmg=shDmg(Math.max(1,Math.round(MON_STAT[o.t].dmg*(1+MINE.fl*.03)+MINE.fl*.1)-defn()));/* ดาเมจโตเรียบตามชั้น (เดิมกระโดดขั้นบันได ×2 ×3 โหดเกิน) */S.hp-=dmg;m.inv=1;sfx('ouch_'+(S.gender==='f'?'f':'m')+(dmg>=8?'2':''),{vol:.95});buzz(120);floatTxt('-'+dmg+' HP');if(S.hp<=0){faint('ถูกมอนสเตอร์ในเหมืองจนสลบ… ใบเตยพาไปรักษาที่คลินิก')}}});
+  if(d<20&&m.inv<=0){const dmg=shDmg(Math.max(1,Math.round(MON_STAT[o.t].dmg*(1+MINE.fl*.03)+MINE.fl*.1)-defn()));/* ดาเมจโตเรียบตามชั้น (เดิมกระโดดขั้นบันได ×2 ×3 โหดเกิน) */S.hp-=dmg;m.inv=1;sfx(dmg>=8?'pain_hard':'pain_hit',{vol:.95});buzz(120);floatTxt('-'+dmg+' HP');if(S.hp<=0){faint('ถูกมอนสเตอร์ในเหมืองจนสลบ… ใบเตยพาไปรักษาที่คลินิก')}}});
 }
 function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,car:/รถชน/.test(msg)?1:0,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
 function clinicWake(loss,tries,car){
