@@ -6,6 +6,11 @@ const {boot,done,ok}=require('./lib');
  /* หอพัก = ที่นอนครู: กลางคืนครูพิมพ์อยู่ในหอพัก, กลางวันไม่ */
  const d=JSON.parse(await E(`(()=>{const k=SK.find(q=>q.id==='pim');k.r={x:0,y:0,inside:'x',loc:'x',moving:false,dir:'d'};const o=[];S.min=22*60;o.push(skRoom(k));S.min=3*60;o.push(skRoom(k));S.min=10*60;o.push(skRoom(k));S.min=22*60;o.push(skActivity(k));return JSON.stringify(o)})()`));
  ok(d[0]==='yuridorm'&&d[1]==='yuridorm'&&d[2]==='x','ครูพิมพ์นอนที่หอพักครูตอนกลางคืน '+d);ok(/หอพัก/.test(d[3]),'สถานะบอกว่าพักที่หอพัก');
+ /* เดินไปถึงโต๊ะทั้งสองคนในห้องพักครูได้ ไม่ติดตู้/ของตกแต่ง */
+ const rc=JSON.parse(await E(`(()=>{toScene('i','staffroom');const o=curInt,sx=(o.ex+1)*TS,sy=(o.h-2)*TS,key=(x,y)=>Math.round(x/4)+','+Math.round(y/4),seen=new Set([key(sx,sy)]),q=[[sx,sy]];
+ while(q.length){const [x,y]=q.shift();for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4]]){const nx=x+dx,ny=y+dy;if(seen.has(key(nx,ny))||!free0(nx,ny))continue;seen.add(key(nx,ny));q.push([nx,ny])}}
+ const ok=(x,y)=>seen.has(key(x*TS,y*TS));const boxes=o.furn.filter(f=>f.t==='box'&&f.e==='🗾').length;return JSON.stringify({yuri:ok(7.5,3.3),pim:ok(5,3.9),tea:ok(8,3.2),nomap:boxes===0,n2:[ok(6,2.5),ok(5.5,2.5)]})})()`));
+ ok(rc.yuri&&rc.pim&&rc.tea&&rc.n2.every(Boolean),'เดินไปถึงโต๊ะยูริ/พิมพ์/ชาในห้องพักครูได้ '+JSON.stringify(rc));ok(rc.nomap,'ไม่มีกล่องแผนที่ลอยติดผนัง');
  /* ท่าสอน: ตำแหน่งอยู่ในห้อง, มีช่วงเขียนกระดาน (หันหน้าขึ้น) และเดินดูนักเรียน */
  const t=JSON.parse(await E(`(()=>{let w=0,m=0,bad=0,dirs=new Set();const o=Date.now;for(let i=0;i<400;i++){const T=i*.1;Date.now=()=>o()+0;const q=(()=>{Date.now=()=>T*1000;return teachPos(0)})();Date.now=o;if(q.write)w++;if(q.mv)m++;dirs.add(q.dir);if(q.p[0]<1||q.p[0]>10||q.p[1]<2||q.p[1]>7)bad++}return JSON.stringify({w,m,bad,dirs:[...dirs]})})()`));
  ok(t.w>0&&t.m>0&&t.bad===0,'ครูเขียนกระดาน+เดินดูนักเรียน และไม่หลุดห้อง '+JSON.stringify(t));
