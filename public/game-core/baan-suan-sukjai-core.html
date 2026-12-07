@@ -13641,6 +13641,12 @@ function lawRoad(){const nw=performance.now(),dt=_LR.now?Math.min(.2,(nw-_LR.now
  if(!hit){_LR.t=Math.max(0,_LR.t-dt*2);return}
  _LR.t+=dt;if(_LR.t>.8&&!_LR.warn){_LR.warn=1;toast('🚗 รถกำลังมา ถอยออกจากถนนด่วน! (ห้ามยืนขวางถนน)',2200)}
  if(_LR.t>2.5&&_LR.cd<=0){_LR.t=0;_LR.warn=0;_LR.cd=60;lawBreak('road')}}
+/* เคารพธงชาติ 08:00 / 18:00: ผู้เล่นในเขตหมู่บ้านยืนตรงนิ่งๆ หันหน้าไปทางเสาธง เหมือนชาวบ้านทุกคน (ใช้เครื่องมือ/คุย/เปิดเมนูได้ แต่เดินไม่ได้จนกว่าเพลงจบ) */
+let _fhKey='';
+function flagHold(){if(!S||scene!=='w'||!ceremony()||BIKE||P.sw||P.sit||P.em||S.fishing)return false;
+ if(P.x>=NX0*TS||P.y>=LAW_VZ*TS)return false;try{if(inWater())return false}catch(e){}
+ const k=S.day+(S.min/60<12?'a':'p');if(_fhKey!==k){_fhKey=k;toast('🇹🇭 ถึงเวลาเคารพธงชาติ — ยืนตรงนิ่งๆ สักครู่นะ',3200)}
+ P.dir=dirToFlag(P.x,P.y);return true}
 function lawTick(){if(!S||scene!=='w')return;const h=S.min/60;lawDecay();
  _lawRunT=lawRunning()?_lawRunT+1:0;const RN=_lawRunT>=40;
  lawRoad();
@@ -15541,6 +15547,7 @@ const ck=MP.clock();
  if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;mx+=GP.x;my+=GP.y;
  if(GO){if(Math.hypot(mx,my)>.22||P.sit||P.sw||scene!==GO.scene)GO=null;else{const v=goStep(dt);if(v){mx=v[0];my=v[1]}}}
  if(BIKE){bikeTick();if(BIKE&&BIKE.st!=='ride'){mx=0;my=0}}
+ if(flagHold()){mx=0;my=0;GO=null}
  if(KW){if(Math.hypot(mx,my)>.22||P.sit||P.sw||P.em||scene==='m')KW=null;else{const v=kissStep(dt);if(v){mx=v[0];my=v[1]}}}
  const m=Math.hypot(mx,my);P.mag=m;
  if(P.em&&(m>.22||P.sw||P.sit||scene==='m'||time-P.em.t0>EMOTES[P.em.k].dur))P.em=null;

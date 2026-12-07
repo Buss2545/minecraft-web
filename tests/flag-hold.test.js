@@ -1,0 +1,20 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;await E("closeM()");
+ await E("(()=>{S.day=3;S.min=18*60+2;S.rain=0;toScene('w');P.x=20*32;P.y=14*32;P.dir='r'})()");
+ ok(await E("ceremony()"),'ตั้งเวลาให้อยู่ในช่วงเคารพธงชาติตอนเย็น (18:00)');
+ await p.keyboard.down('KeyD');await p.waitForTimeout(1200);
+ const a=JSON.parse(await E("JSON.stringify([P.x,P.moving,P.dir,flagHold()])"));
+ ok(Math.abs(a[0]-20*32)<1&&!a[1],'ผู้เล่นกดเดินแต่ยืนนิ่งตลอดพิธีตอนเย็น (x='+a[0]+')');
+ ok(a[2]===await E("dirToFlag(P.x,P.y)"),'หันหน้าไปทางเสาธง');
+ await p.keyboard.up('KeyD');
+ /* นอกเขตหมู่บ้าน/นอกเวลา เดินได้ปกติ */
+ await E("(()=>{S.min=18*60+30;P.x=20*32;P.y=14*32})()");ok(!await E("ceremony()"),'หลัง 18:25 พิธีจบ');
+ await E("closeM()");await p.keyboard.down('KeyD');await p.waitForTimeout(700);const x1=await E("P.x");await p.keyboard.up('KeyD');
+ ok(x1>20*32+8,'พิธีจบแล้วเดินได้ปกติ (x='+Math.round(x1)+')');
+ await E("(()=>{S.min=18*60+2;P.x=20*32;P.y=24*32})()");
+ await E("closeM()");await p.keyboard.down('KeyD');await p.waitForTimeout(700);const x2=await E("P.x");await p.keyboard.up('KeyD');
+ ok(x2>20*32+8,'ไม่ใช่เขตหมู่บ้าน (ไร่/ทะเล) ไม่ต้องยืนนิ่ง');
+ await E("(()=>{S.min=8*60+2;S.day=4;P.x=20*32;P.y=14*32})()");
+ await E("closeM()");await p.keyboard.down('KeyD');await p.waitForTimeout(700);const x3=await E("P.x");await p.keyboard.up('KeyD');
+ ok(Math.abs(x3-20*32)<1,'พิธีตอนเช้า 08:00 ก็ยืนนิ่งเหมือนกัน');
+ await done(g,'flag-hold')})().catch(e=>{console.error(e);process.exit(1)});
