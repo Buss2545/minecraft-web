@@ -1,0 +1,30 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E}=g;await E("closeM()");
+ /* ห้องครูรวมกัน: ไม่มี yuriroom, ประตูหอพัก/ห้องพักครูยังอยู่ */
+ const a=JSON.parse(await E(`(()=>{S.day=Math.max(S.day,SL*3+2);S.min=9*60;const sch=mkInt('school');const st=mkInt('staffroom');const dm=mkInt('yuridorm');return JSON.stringify({bid:!!BID.yuriroom,dyn:(sch.dyn||[]).length,desks:st.furn.filter(f=>f.t==='desk').length,beds:dm.furn.filter(f=>f.t==='bed').length,f3:F3IDS.has('staffroom')&&F3IDS.has('yuridorm'),yu:citySp(NPC.yuri,st)})})()`));
+ ok(!a.bid&&a.dyn===0,'ไม่มีห้องแยกของยูริแล้ว');ok(a.desks>=2&&a.f3,'ห้องพักครูมีโต๊ะของทั้งสองคน ใช้โมเดล 3D');ok(a.beds>=2,'หอพักครูมีเตียง 2 หลัง');
+ /* หอพัก = ที่นอนครู: กลางคืนครูพิมพ์อยู่ในหอพัก, กลางวันไม่ */
+ const d=JSON.parse(await E(`(()=>{const k=SK.find(q=>q.id==='pim');k.r={x:0,y:0,inside:'x',loc:'x',moving:false,dir:'d'};const o=[];S.min=22*60;o.push(skRoom(k));S.min=3*60;o.push(skRoom(k));S.min=10*60;o.push(skRoom(k));S.min=22*60;o.push(skActivity(k));return JSON.stringify(o)})()`));
+ ok(d[0]==='yuridorm'&&d[1]==='yuridorm'&&d[2]==='x','ครูพิมพ์นอนที่หอพักครูตอนกลางคืน '+d);ok(/หอพัก/.test(d[3]),'สถานะบอกว่าพักที่หอพัก');
+ /* ท่าสอน: ตำแหน่งอยู่ในห้อง, มีช่วงเขียนกระดาน (หันหน้าขึ้น) และเดินดูนักเรียน */
+ const t=JSON.parse(await E(`(()=>{let w=0,m=0,bad=0,dirs=new Set();const o=Date.now;for(let i=0;i<400;i++){const T=i*.1;Date.now=()=>o()+0;const q=(()=>{Date.now=()=>T*1000;return teachPos(0)})();Date.now=o;if(q.write)w++;if(q.mv)m++;dirs.add(q.dir);if(q.p[0]<1||q.p[0]>10||q.p[1]<2||q.p[1]>7)bad++}return JSON.stringify({w,m,bad,dirs:[...dirs]})})()`));
+ ok(t.w>0&&t.m>0&&t.bad===0,'ครูเขียนกระดาน+เดินดูนักเรียน และไม่หลุดห้อง '+JSON.stringify(t));
+ /* บทเรียนอังกฤษของยูริ: เมนู + ทำครบ 3 รอบได้ 3 ดาว */
+ const mn=JSON.parse(await E(`JSON.stringify([lsMenuItems('yuri').length,lsMenuItems('pim').length,ENL.length,ENL.every(q=>q.length===6)])`));
+ ok(mn[0]===2&&mn[1]===2&&mn[2]>=24&&mn[3],'มีเมนูเรียนอังกฤษของยูริ และคำศัพท์ครบ');
+ const money0=await E(`(S.enL=null,S.money=1000,S.money)`);
+ await E(`lsQuiz('yuri',NPC.yuri,0)`);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const click=async(txt)=>{await wait(450);return await E(`(()=>{const b=[...document.querySelectorAll('.card button')].find(x=>x.textContent.trim()===${JSON.stringify(txt)});if(b)b.click();return !!b})()`)};
+ await wait(450);
+ ok(await click('สวัสดี'),'รอบ 1 ฟังแล้วเลือก: กดคำตอบได้');
+ /* รอบ 2 จับคู่ */
+ const pairs=JSON.parse(await E(`(()=>{const bs=[...document.querySelectorAll('.card button.b.alt')].filter(x=>ENL.some(q=>q[0]===x.textContent.trim()));return JSON.stringify(bs.map(x=>{const q=ENL.find(q=>q[0]===x.textContent.trim());return [q[0],q[2]]}))})()`));
+ ok(pairs.length===3,'รอบ 2 จับคู่ 3 คู่ ('+pairs.length+')');
+ for(const [w,m] of pairs){await click(w);await click(m)}
+ await wait(800);
+ ok(await click('Hello'),'รอบ 3 เติมประโยค: กดคำตอบได้');
+ await new Promise(r=>setTimeout(r,300));
+ const f=JSON.parse(await E(`JSON.stringify({n:S.enL.n,ok:S.enL.ok,w:S.enL.w,m:S.money})`));
+ ok(f.n===1&&f.ok===1&&f.m===1000+30+120+50,'ได้ 3 ดาว บันทึกบทที่ 1 และรางวัลตามคะแนน '+JSON.stringify(f));
+ await done(g,'teachers')})().catch(e=>{console.error(e);process.exit(1)});
