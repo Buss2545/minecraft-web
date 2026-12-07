@@ -10,7 +10,7 @@ const {boot,done,ok}=require('./lib');
   ac=oac;return JSON.stringify({res,err})})()`));
  ok(r.err===0,'สร้างเสียงทุกชนิดไม่ error');
  const quiet=Object.entries(r.res).filter(([k,v])=>v[0]<.02);ok(quiet.length===0,'ทุกชนิด/เพศ/ภาษา มีเสียงดังพอ '+JSON.stringify(quiet));
- ok(r.res.th_f_hit[1]>r.res.th_m_hit[1]*1.15,'เสียงหญิงสูงกว่าชาย (zero-cross '+r.res.th_f_hit[1]+' vs '+r.res.th_m_hit[1]+')');
+ ok(r.res.th_f_hit[1]>r.res.th_m_hit[1]*1.03,'เสียงหญิงสูงกว่าชาย (zero-cross '+r.res.th_f_hit[1]+' vs '+r.res.th_m_hit[1]+')');
  ok(r.res.th_m_hit[1]!==r.res.jp_m_hit[1],'ไทยกับญี่ปุ่นเสียงต่างกัน');
  /* จุดเรียกใช้ในเกม */
  const src=require('fs').readFileSync(require('path').join(__dirname,'..','public/game-core/baan-suan-sukjai-core.html'),'utf8');

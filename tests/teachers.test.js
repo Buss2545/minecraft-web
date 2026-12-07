@@ -15,6 +15,19 @@ const {boot,done,ok}=require('./lib');
  await E(`(()=>{S.min=9*60;S.day=Math.max(S.day,SL*3+2);toScene('i','school')})()`);await new Promise(r=>setTimeout(r,1500));
  ok(g.errs.length===0,'วาดห้องเรียนช่วงคาบ (กระดาน+ครูเขียน) ไม่มี error '+g.errs.join('|'));
  ok(!(await E(`document.documentElement.innerHTML.includes('1+1=2')`)),'ไม่มีข้อความ ก ข ค 1+1=2 ตายตัวแล้ว');
+ /* ตารางสอน: ทุกคาบมีครูสอนคนเดียว อีกคนอยู่ห้องพักครู กระดานเขียนตามวิชา */
+ const tt=JSON.parse(await E(`(()=>{const out={bad:[],board:[],off:[],card:true};const pk=SK.find(q=>q.id==='pim');pk.r={x:0,y:0,inside:'school',loc:'in',moving:false,dir:'d'};
+  S.day=Math.max(S.day,SL*3+2);let d0=0;for(let i=0;i<14;i++){S.day++;if(dow()===0){d0=S.day;break}}
+  for(let wd=0;wd<5;wd++){S.day=d0+wd;for(const h of [8.6,9.6,10.6,13.1,14.1,15.1]){S.min=h*60;S.rain=0;const c=curSubj();if(!c){out.bad.push([wd,h,'none']);continue}
+   if(c.t==='tanto')continue;const pimIn=skRoom(pk),yuOff=yuRoomNow();
+   const ok=c.t==='pim'?(pimIn==='school'&&yuOff):(pimIn==='staffroom'&&!yuOff);if(!ok)out.off.push([wd,h,c.s,pimIn,yuOff]);
+   const bl=boardLine(c,3);if(!bl||bl.length<2)out.board.push([c.s,bl])}
+   S.min=12.3*60;if(skRoom(pk)!=='staffroom'||!yuRoomNow()===false&&false)out.off.push([wd,'lunch',skRoom(pk)]);S.min=16.5*60;if(skRoom(pk)!=='staffroom')out.off.push([wd,'after',skRoom(pk)])}
+  Object.keys(SUBJ).forEach(k=>{if(!boardLine({s:k,p:0},1))out.board.push(k)});
+  try{ttCard();closeM()}catch(e){out.card=false}
+  return JSON.stringify(out)})()`));
+ ok(tt.bad.length===0&&tt.off.length===0,'ครูที่ไม่มีคาบอยู่ห้องพักครู ครูที่สอนอยู่ห้องเรียน ตรงตามตาราง '+JSON.stringify(tt.off.concat(tt.bad)));
+ ok(tt.board.length===0&&tt.card,'กระดานมีเนื้อหาทุกวิชา และเปิดตารางสอนได้');
  /* ท่าสอน: ตำแหน่งอยู่ในห้อง, มีช่วงเขียนกระดาน (หันหน้าขึ้น) และเดินดูนักเรียน */
  const t=JSON.parse(await E(`(()=>{let w=0,m=0,bad=0,dirs=new Set();const o=Date.now;for(let i=0;i<400;i++){const T=i*.1;Date.now=()=>o()+0;const q=(()=>{Date.now=()=>T*1000;return teachPos(0)})();Date.now=o;if(q.write)w++;if(q.mv)m++;dirs.add(q.dir);if(q.p[0]<1||q.p[0]>10||q.p[1]<2||q.p[1]>7)bad++}return JSON.stringify({w,m,bad,dirs:[...dirs]})})()`));
  ok(t.w>0&&t.m>0&&t.bad===0,'ครูเขียนกระดาน+เดินดูนักเรียน และไม่หลุดห้อง '+JSON.stringify(t));
