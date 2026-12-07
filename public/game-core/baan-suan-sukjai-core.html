@@ -16171,22 +16171,33 @@ function applyFx(f,npcId){
  if(f.bless){S.blessed=true;o.push('🙏 โชคดีวันนี้')}
  return o.join('   ');
 }
+/* ตารางเวลา: กะงานต้องไม่ทับเวลาที่ตัวละครต้องย้ายไปที่อื่นตามกิจวัตร • ถ้าเหลือเวลาไม่ถึงเต็มกะ จะย่อกะตามเวลาที่เหลือ (ค่าจ้าง/พลังงานลดตามสัดส่วน) • จบกะแล้วทุกคนวาร์ปไปจุดตามกิจวัตรของเวลาใหม่ */
+const JOB_MIN=2;
+function jobLocAt(n,h){const m=S.min;S.min=h*60;try{return nextLoc(n)}catch(e){return null}finally{S.min=m}}
+function jobHrs(n){const J=JOBS[n.id];if(!J)return 0;const h0=S.min/60,l0=nextLoc(n);let stay=0;
+ for(let k=1;k<=J.hrs*2&&h0+k*.5<=24;k++){if(jobLocAt(n,h0+k*.5)===l0)stay=k*.5;else break}
+ const d=Math.floor(Math.min(J.hrs,stay));return d>=Math.min(JOB_MIN,J.hrs)?d:0}
+function npcWarpSched(n){const r=S.npcR&&S.npcR[n.id];if(!r)return;
+ const loc=nextLoc(n);r.loc=loc;r.path=null;r.arrived=false;r.at=false;r.moving=false;r.yld=0;
+ const tg=locTarget(loc,n);if(tg.b){r.inside=tg.b.id}else{r.inside=null;r.x=tg.fx;r.y=tg.fy}}
+function npcWarpAll(){NPCS.forEach(n=>{try{npcWarpSched(n)}catch(e){console.error(e)}})}
 function jobMenu(n){
- const J=JOBS[n.id],c0=S.jobs[n.id]||0,rk=jobRank(c0);
- const done=!jobReady(n.id),late=S.min/60+J.hrs>24,tired=S.energy<J.en;
- const items=[{t:'▶ เริ่มกะ ('+J.hrs+' ชม. • ⚡-'+J.en+')'+(done?' – พักก่อน (ทำได้ทุก '+JOB_GAP+' วัน)':late?' – ดึกเกินไป':tired?' – เหนื่อยเกินไป':''),dis:done||late||tired,fn:()=>startJob(n)},{t:'← กลับ',alt:1,fn:()=>npcMenu(n)}];
- card(J.ic+' '+J.n,'ตำแหน่ง: '+rk[0]+' • ทำมาแล้ว '+c0+' กะ\nค่าจ้างวันนี้ ฿'+jobPay(n.id)+' (+ทิป/โบนัสตามการตัดสินใจ)\nใช้เวลา '+J.hrs+' ชั่วโมง • ทำซ้ำเลื่อนตำแหน่ง ค่าจ้างเพิ่ม',items).querySelector('.sub').style.whiteSpace='pre-line';
+ const J=JOBS[n.id],c0=S.jobs[n.id]||0,rk=jobRank(c0),hrs=jobHrs(n),k=hrs/J.hrs,en=Math.ceil(J.en*k);
+ const done=!jobReady(n.id),late=!hrs,tired=S.energy<en;
+ const items=[{t:'▶ เริ่มกะ ('+hrs+' ชม. • ⚡-'+en+')'+(done?' – พักก่อน (ทำได้ทุก '+JOB_GAP+' วัน)':late?' – ช่วงนี้'+n.name+'ไม่ว่าง (ต้องไปทำกิจวัตรอื่น)':tired?' – เหนื่อยเกินไป':''),dis:done||late||tired,fn:()=>startJob(n)},{t:'← กลับ',alt:1,fn:()=>npcMenu(n)}];
+ card(J.ic+' '+J.n,'ตำแหน่ง: '+rk[0]+' • ทำมาแล้ว '+c0+' กะ\nค่าจ้างกะนี้ ฿'+Math.round(jobPay(n.id)*k)+' (+ทิป/โบนัสตามการตัดสินใจ)\nใช้เวลา '+hrs+' ชั่วโมง'+(hrs<J.hrs?' (ย่อกะ เพราะ'+n.name+'มีกิจวัตรต้องไปต่อ)':'')+' • ทำซ้ำเลื่อนตำแหน่ง ค่าจ้างเพิ่ม',items).querySelector('.sub').style.whiteSpace='pre-line';
 }
 function startJob(n){
- const J=JOBS[n.id];closeM();S.jobDay[n.id]=S.day;S.energy=Math.max(0,S.energy-J.en);
- playScene(mkSteps([J.nar,'N:'+J.q,'(เวลาผ่านไป '+J.hrs+' ชั่วโมง งานเริ่มเข้าที่ แล้วก็มีเรื่องให้ตัดสินใจ…)'],n,J.bg,null,{title:J.ic+' '+J.n+' • '+n.name}),()=>{
-  S.min=Math.min(S.min+J.hrs*60,1500);
+ const J=JOBS[n.id],hrs=jobHrs(n);if(!hrs)return;const k=hrs/J.hrs;closeM();S.jobDay[n.id]=S.day;S.energy=Math.max(0,S.energy-Math.ceil(J.en*k));
+ playScene(mkSteps([J.nar,'N:'+J.q,'(เวลาผ่านไป '+hrs+' ชั่วโมง งานเริ่มเข้าที่ แล้วก็มีเรื่องให้ตัดสินใจ…)'],n,J.bg,null,{title:J.ic+' '+J.n+' • '+n.name}),()=>{
+  S.min=Math.min(S.min+hrs*60,1500);
+  try{npcWarpAll()}catch(e){console.error(e)}
   const sp=Math.random()<.3?JOB_GEN:J.sc,sc=sp[Math.floor(Math.random()*sp.length)];
-  card(J.ic+' '+J.n,fmt(sc[0]),sc[1].map(ch=>({t:ch[0],fn:()=>finishJob(n,J,ch)}))).querySelector('.sub').style.whiteSpace='pre-line';
+  card(J.ic+' '+J.n,fmt(sc[0]),sc[1].map(ch=>({t:ch[0],fn:()=>finishJob(n,J,ch,k)}))).querySelector('.sub').style.whiteSpace='pre-line';
  });
 }
-function finishJob(n,J,ch){
- const c0=S.jobs[n.id]||0,pay=jobPay(n.id);
+function finishJob(n,J,ch,k){
+ k=k||1;const c0=S.jobs[n.id]||0,pay=Math.round(jobPay(n.id)*k);
  S.money+=pay;S.jobs[n.id]=c0+1;addXP('job',16);addPts(n.id,12);qEvent('job');
  const ex=applyFx(ch[2]||{},n.id),up=jobRank(c0)[0]!==jobRank(c0+1)[0];
  sfx('coin');if(up)setTimeout(()=>sfx('level'),300);save();
@@ -16269,7 +16280,7 @@ function strShopRows(c,ref){const t=strGet(),dc=hearts('tonkla')>=3?.8:.9,PR=x=>
  for(const i of STR_NETORD){if(i===NET_FREE)continue;const pr=PR(STR_NET[i][1]*7);row('📶 เช่า'+STR_NET[i][0]+' 7 วัน',pr,()=>{if(strSpend(pr)){const same=t.net===i&&t.nd>=S.day;t.net=i;t.nd=(same?t.nd:S.day-1)+7;save();toast('📶 เช่าถึงวันที่ '+t.nd);ref()}})}winShopRows(c,PR,ref,false);hwStoreRows(c,PR,ref,false)}
 function npcMenu(n){
  const st=S.npc[n.id],hr=hearts(n.id);
- const jobBtn=JOBS[n.id]&&jobReady(n.id)?{t:'💼 งานพาร์ทไทม์: '+JOBS[n.id].n,fn:()=>jobMenu(n)}:null;
+ const jobBtn=JOBS[n.id]&&jobReady(n.id)&&jobHrs(n)?{t:'💼 งานพาร์ทไทม์: '+JOBS[n.id].n,fn:()=>jobMenu(n)}:null;
  if(!n.rom){
   const it=[{t:'💬 คุย',fn:()=>{if(!st.talked){st.talked=true;qEvent('talk',1,n.id);addPts(n.id,15)}const T=n.tips,i=(S.chaiN[n.id]||0);S.chaiN[n.id]=i+1;const ln=T[i%T.length],tut=n.id==='chai'&&i<(n.tipsN||0);say(n,tut?[ln]:convo(n,ln))}},
    {t:'🎁 ให้ของขวัญ'+(st.gifted?' (วันนี้ให้แล้ว)':''),fn:()=>giftPick(n)}];
