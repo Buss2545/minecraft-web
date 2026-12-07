@@ -708,7 +708,11 @@ const VOW={a:[730,1090,2440],o:[570,840,2410],i:[290,2200,2950],e:[530,1840,2480
 const PAINW={
  th:{hit:[['o','i',.34,1.2,.8]],hard:[['o','i',.52,1.3,.7],['a','a',.3,.95,.65]],faint:[['u','o',.6,.8,.5]],sick:[['u','u',.5,.85,.72],['u','a',.32,.78,.62]],bump:[['o','a',.2,1.2,.9]]},
  jp:{hit:[['i','i',.1,1.2,1.28],['e','e',.15,1.05,.78,1]],hard:[['i','i',.12,1.2,1.32],['a','a',.2,1,.85,1],['i','i',.34,1.12,.72]],faint:[['u','o',.55,.85,.5]],sick:[['u','u',.5,.85,.72],['u','e',.3,.78,.62]],bump:[['o','o',.1,1.2,1.25],['e','e',.12,1,.8,1]]}};
+let PAIN_CH=null;/* ช่องเสียงร้องเจ็บช่องเดียว: ไม่ให้เสียงซ้อนกัน — ตัวที่หนักกว่าตัดตัวเก่า ตัวเบากว่า/ซ้ำถี่ๆ ถูกข้าม */
 function painVoice(kind,m,out){const a=ac();if(!a||!(m>0))return;
+ const now=a.currentTime,PR={bump:1,hit:1,sick:1,hard:2,faint:3}[kind]||1,cu=PAIN_CH;
+ if(cu&&now<cu.end){if(PR<cu.pr||(PR===cu.pr&&now-cu.t0<.5))return;try{cu.mg.gain.cancelScheduledValues(now);cu.mg.gain.setTargetAtTime(0,now,.015)}catch(e){}}
+ const mg=a.createGain();mg.gain.value=1;mg.connect(out);out=mg;
  const fem=!!(S&&S.gender==='f'),e=eth(),lang=e==='th'?'th':e==='jp'?'jp':(Math.random()<.5?'th':'jp'),sc=fem?1.17:1,base=(fem?255:122)*(.95+Math.random()*.1),sy=PAINW[lang][kind]||PAINW.th.hit;
  let t=a.currentTime+.005;
  sy.forEach(q=>{const [va,vb,d,p0,p1,pre]=q,A=VOW[va],B=VOW[vb];if(pre){nzBurst({t:'bandpass',f0:3400,d:.03,v:.32*m,q:1.2,a:.004,w:t-a.currentTime,o:out});t+=.03}
@@ -718,7 +722,8 @@ function painVoice(kind,m,out){const a=ac();if(!a||!(m>0))return;
   [[0,1],[1,.6],[2,.24]].forEach(([i,gn])=>{const bp=a.createBiquadFilter(),gg=a.createGain();bp.type='bandpass';bp.Q.value=8;bp.frequency.setValueAtTime(A[i]*sc,t);bp.frequency.linearRampToValueAtTime(B[i]*sc,t+d);gg.gain.value=gn;os.connect(bp);bp.connect(gg);gg.connect(mix)});
   mix.connect(out);os.start(t);os.stop(t+d+.05);nzBurst({t:'bandpass',f0:fem?2800:1900,d:d*.7,v:.1*m,a:.02,q:.8,w:t-a.currentTime,o:out});t+=d});
  if(kind==='hit'||kind==='hard'||kind==='bump')pitchBlip({f0:130,f1:60,d:.12,v:.45*m,o:out});
- if(kind==='faint'||kind==='hard'){pitchBlip({f0:95,f1:45,d:.2,v:.5*m,w:kind==='faint'?.5:.35,o:out});nzBurst({t:'lowpass',f0:700,f1:200,d:.18,v:.4*m,w:kind==='faint'?.5:.35,o:out})}}
+ if(kind==='faint'||kind==='hard'){pitchBlip({f0:95,f1:45,d:.2,v:.5*m,w:kind==='faint'?.5:.35,o:out});nzBurst({t:'lowpass',f0:700,f1:200,d:.18,v:.4*m,w:kind==='faint'?.5:.35,o:out})}
+ PAIN_CH={mg,pr:PR,t0:now,end:t+(kind==='faint'?.75:kind==='hard'?.6:.2)}}
 function voiceBlip(g,m,out,opt){const a=ac();if(!a||!(m>0))return;opt=opt||{};const fem=g==='f',k=.93+Math.random()*.14,t0=a.currentTime+(opt.w||0),d=opt.d||(fem?.4:.36);
  const os=a.createOscillator(),mix=a.createGain();os.type='sawtooth';
  os.frequency.setValueAtTime((fem?330:138)*k*(opt.hi||1),t0);os.frequency.exponentialRampToValueAtTime((fem?225:86)*k,t0+d);
@@ -7650,7 +7655,7 @@ function trafCrash(c){const hz=c.dir==='l'||c.dir==='r',sg=(hz?P.y-c.y*TS:P.x-c.
  for(const q of [sg,-sg]){const nx=P.x+(hz?0:q*st),ny=P.y+(hz?q*st:0);if(free0(nx,ny)){P.x=nx;P.y=ny;break}}
  c.brk=1.3;if((TRAF.hitCd||0)>0)return;TRAF.hitCd=6;
  const old=S.hp;S.hp=Math.max(0,S.hp-TRAF_HIT);const lost=Math.round(old-S.hp),ko=S.hp<=0;
- try{sfx('pain_hard',{vol:.95});buzz(180);tone(220,.25,'sawtooth',.06,0,OPT.sfx)}catch(e){}
+ try{sfx('pain_hard',{vol:.95});buzz(180)}catch(e){}
  try{floatTxt('-'+lost+' HP')}catch(e){}try{hud()}catch(e){}save();
  if(ko){faint('ถูกรถชนจนสลบ… ชาวบ้านพาไปรักษาที่คลินิก');return}
  toast('🚗💥 โดนรถชน! -'+lost+' HP\n'+TRAF_MSG[Math.floor(Math.random()*TRAF_MSG.length)]+' • ยืนขวางถนนอีกจะถูกปรับนะ',4800)}
