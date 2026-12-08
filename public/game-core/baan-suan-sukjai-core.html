@@ -11305,9 +11305,13 @@ function obsTab(b,ref){obsCss();const t=strGet(),O=obsGet(),box=h('div',{class:'
   h('button',{onclick:()=>{sfx('tap');computerMenu('rec')}},'📼 คลิปที่บันทึกไว้'),
   h('button',{onclick:()=>{sfx('tap');const s=box.querySelector('.os');if(s)s.style.display=s.style.display==='none'?'block':'none'}},'⚙️ การตั้งค่า')));
  const net=strNetOn();
- const sb=h('div',{class:'osb'},h('span',{},'● ',h('b',{},net?'พร้อมสตรีม':'ออฟไลน์ (ไม่มีเน็ต)')),h('span',{},'CPU '+cpu+'%'),h('span',{},sp+'.00 fps'),h('span',{},kb.toLocaleString()+' kb/s'),h('span',{},STR_Q[q][0]),h('span',{},'👥 '+strSubs().toLocaleString()),h('span',{},'หลุด 0 เฟรม'));
+ const lw=(()=>{try{return strLagWhy(strCur())}catch(e){return{r:[],risk:0}}})(),dropP=Math.min(30,Math.round(lw.r.length*6+(lw.risk?1:0)*1.5)),riskTx=['ต่ำ','ต่ำ','กลาง','สูง'][Math.ceil(lw.risk)]||'ต่ำ';
+ const qb=h('div',{class:'od'},h('b',{},'⚙️ ปรับคุณภาพสตรีม'),h('div',{class:'oc'},...STR_Q.map((x,i)=>h('button',{class:i===q?'go':'',onclick:()=>{t.q=i;save();sfx('tap');computerMenu('str')}},x[0]+' • '+x[2]+'M'))),
+  h('div',{class:'sub',style:'font-size:11.5px;margin-top:4px'},'ยิ่งสูง ผู้ชมยิ่งเยอะ แต่ใช้เน็ตและการ์ดจอมากขึ้น • โอกาสเฟรมตก: ',h('b',{},riskTx)),
+  ...(lw.r.length?lw.r.slice(0,3).map(x=>h('div',{class:'row',style:'font-size:11.5px;gap:6px;align-items:flex-start'},h('span',{},'⚠️ '+x.why),x.fn?h('button',{onclick:()=>{x.fn();sfx('tap');computerMenu('str')}},x.fix):h('small',{},'💡 '+x.fix))):[h('div',{class:'sub',style:'font-size:11.5px;color:#7bd88f'},'✅ เครื่องและเน็ตพอสำหรับคุณภาพนี้')]));
+ const sb=h('div',{class:'osb'},h('span',{},'● ',h('b',{},net?'พร้อมสตรีม':'ออฟไลน์ (ไม่มีเน็ต)')),h('span',{},'CPU '+cpu+'%'),h('span',{},sp+'.00 fps'),h('span',{},kb.toLocaleString()+' kb/s'),h('span',{},STR_Q[q][0]),h('span',{},'👥 '+strSubs().toLocaleString()),h('span',{style:dropP?'color:#ff8a80':''},'หลุด '+(dropP?dropP+'% เฟรมตก':'0 เฟรม')));
  const st=h('div',{class:'os',style:'display:none'});try{strTabOld(st,ref)}catch(e){st.append(h('div',{},'โหลดการตั้งค่าไม่สำเร็จ '+e))}
- box.append(menu,pv,h('div',{class:'og'},h('div',{class:'od'},h('b',{},'ฉาก'),scBox),h('div',{class:'od'},h('b',{},'แหล่งที่มา'),srBox),mix,ctl),sb,st);b.append(box)}
+ box.append(menu,pv,qb,h('div',{class:'og'},h('div',{class:'od'},h('b',{},'ฉาก'),scBox),h('div',{class:'od'},h('b',{},'แหล่งที่มา'),srBox),mix,ctl),sb,st);b.append(box)}
 function strTab(b,ref){obsTab(b,ref)}
 function strTabOld(b,ref){const t=strGet();
  b.append(h('div',{class:'sub'},'ไลฟ์สดจากคอมของคุณ เลือกสายและเกม • ซื้อ/อัปเกรดเครื่องและเช่าเน็ตที่ 🛍️ ร้านคอม'));
@@ -11538,6 +11542,20 @@ function strSocial(ref){sxPrune();const t=strGet(),box=h('div',{style:'margin-to
  box.append(h('button',{class:'b alt',style:'text-align:center;margin-top:4px',onclick:()=>{sfx('tap');ref()}},'🔄 รีเฟรชรายการ'));return box}
 /* อุปกรณ์เสริมมีผลต่อผู้ชมจริง (ตรงกับตัวเลขประมาณการ): จอ/กล้อง/คีย์บอร์ด/ดิสก์/เมนบอร์ด/เคส/เก้าอี้ */
 function strGear(){const E=strEff;return E('mon')*.04+E('cam')*.06+E('peri')*.03+E('ssd')*.03+E('mb')*.02+E('case')*.015+E('chair')*.025}
+/* วินิจฉัยเฟรมตก/กระตุก: คืนรายการ {why,fix,fn} + ระดับความเสี่ยง (ใช้ทั้งแอป OBS และหน้าจอ REC) */
+function strLagWhy(gid){const t=strGet(),G=strGm(gid),irl=gid==='irl',E=strEff,out=[];if(irl)return{r:[],risk:0};
+ const q=Math.max(0,Math.min(3,t.q==null?1:t.q|0)),Q=STR_Q[q],mb=netMbps(),game=t.path==='game';
+ const bestQ=()=>{let b=0;STR_Q.forEach((x,i)=>{if((!mb||x[2]<=mb)&&E('gpu')>=x[3])b=i});return b};
+ const lower=()=>({fix:'ลดคุณภาพเป็น '+STR_Q[Math.min(q,bestQ())===q?Math.max(0,q-1):bestQ()][0],fn:()=>{t.q=Math.min(q,bestQ())===q?Math.max(0,q-1):bestQ();save()}});
+ if(E('ram')<=1)out.push({why:'แรมน้อยเกินไป เครื่องสลับหน่วยความจำจนกระตุก',fix:'อัปเกรดแรมที่ 🛍️ ร้านคอม'});
+ if(E('cpu')<G.cpu)out.push({why:'CPU ต่ำกว่าที่ '+G.n+' ต้องการ',fix:q>0?lower().fix:'อัปเกรด CPU ที่ 🛍️ ร้านคอม',fn:q>0?lower().fn:null});
+ if(game&&(E('gpu')<G.gpu||E('gpu')===0))out.push({why:'การ์ดจอไม่พอสำหรับเกมนี้',fix:q>0?lower().fix:'อัปเกรดการ์ดจอที่ 🛍️ ร้านคอม',fn:q>0?lower().fn:null});
+ if(E('gpu')<Q[3])out.push({why:'การ์ดจอเข้ารหัส '+Q[0]+' ไม่ไหว',...lower()});
+ if(mb&&mb<Q[2])out.push({why:'เน็ต '+mb+' Mbps ไม่พอกับ '+Q[0]+' (ต้อง '+Q[2]+' Mbps)',...lower()});
+ else if(mb&&mb<=10)out.push({why:'เน็ตช้า ภาพอาจกระตุก',fix:'เปลี่ยนแพ็กเน็ตที่ ⚙️ ตั้งค่า'});
+ try{if(netPingBase()>=80)out.push({why:'ปิงสูง ('+netPingBase()+' ms) ภาพกระตุกเป็นช่วงๆ',fix:'ใช้สายแลน/เน็ตที่เสถียรกว่า'})}catch(e){}
+ const risk=out.length?Math.min(3,1+(out.length>=3?1:0)+(out.length>=2?1:0)):(q>=2||t.wc!==0?.5:0);
+ return{r:out,risk}}
 function strCalc(gid){const t=strGet(),G=strGm(gid),irl=gid==='irl',game=!irl&&t.path==='game',E=strEff,perf=irl?1.1:1+E('cpu')*.25+Math.max(0,E('ram')-1)*.15+E('gpu')*(game?.5:.3)+strGear();
  let cb=null;try{cb=sxCollab(gid)}catch(e){}
  let gp=0;try{if(MP.gs.on())MP.gs.st.libs.forEach(l=>{if(l.id!==MP.id&&l.g.includes(gid))gp++})}catch(e){}gp=Math.min(5,gp);
@@ -11639,7 +11657,7 @@ function strRec(b,ref,gid){const t=strGet(),G=strGm(gid),C=strCalc(gid),pick=a=>
   const tick=()=>{if(done)return;if(!el.isConnected){fin(true);return}if(pause)return;mn++;sent=0;if(Math.random()<.3){const x=crChat();if(x)say(x[0],x[1],x[2])}
   p=Math.min(1,p+1/TOT);const sec=Math.round(p*7200),cur=Math.round(C.v*Math.min(1,.3+p*1.1)*(.92+Math.random()*.16)*mulV*(wcOn?WCM:1));let rl=0;if(onl){try{const x=MP.tube.lives().find(z=>z.id===S.pid);if(x)rl=x.r|0;if(mn%3===0)MP.tube.live(1,gid,TT,cur,CO)}catch(e){}}realPk=Math.max(realPk,rl);peak=Math.max(peak,cur+rl);msum+=mulV*(wcOn?WCM:1);
   tm.textContent=String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');vw.textContent=(cur+rl)+(rl?' (🌐'+rl+')':'');
-  fps.textContent=(C.lag?14+Math.floor(Math.random()*9):58+Math.floor(Math.random()*4))+' FPS';fps.style.color=C.lag?'#ff8a80':'#9be37e';
+  const dip=!C.lag&&Math.random()<.06;fps.textContent=(C.lag?14+Math.floor(Math.random()*9):dip?30+Math.floor(Math.random()*12):58+Math.floor(Math.random()*4))+' FPS';if(dip||(C.lag&&mn===2)){try{const w=strLagWhy(gid).r[0];say('⚙️ ระบบ',dip&&!w?'⚠️ เฟรมตกชั่วคราว (เกมโหลดฉาก) — ผู้ชมเริ่มบ่น':'⚠️ เฟรมตก: '+(w?w.why+' • แก้: '+w.fix:'เครื่องทำงานหนัก'),'ev')}catch(e){}}fps.style.color=C.lag?'#ff8a80':'#9be37e';
   if(wcOn&&Math.random()<.12)say(pick(STR_WU),pick(['เห็นหน้าแล้ว น่ารักจัง 😊','เว็บแคมชัดดีนะ','ขอยิ้มหน่อยๆ 😄','ห้องสวยจัง','สวัสดีค่ะ/ครับ ส่งยิ้มหน่อย']));if(CO&&Math.random()<.2)sim('🧑 '+CO,pick(['เกมนี้ยากกว่าที่คิดอีก 😅','สู้ๆ ไปด้วยกันนะ!','ผู้ชมน่ารักกันจัง 💖','ขอลองเล่นบ้างได้ไหม','สนุกมากเลย ขอบคุณที่ชวนมานะ'])); /* เพื่อนที่ไลฟ์ร่วมโผล่คุยในแชท (ส่งให้ผู้ชมบนยูแสนสุขเห็นก่อนแชทผู้ชมจำลอง) */
   const n=Math.random()<.5?2:1;for(let i=0;i<n;i++){const who=pick(STR_WU),r=Math.random();
    if(r<.1)say('🎉 ระบบ',who+' ติดตามแล้ว!','ev');else if(r<.16)say('💖 ระบบ',who+' โดเนท ฿'+pick([20,50,99,199]),'ev');
