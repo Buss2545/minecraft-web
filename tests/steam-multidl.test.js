@@ -1,0 +1,21 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E}=g,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ await E("closeM()");
+ const r=JSON.parse(await E(`(()=>{const t=strGet();t.hw=1;S.money=9e6;t.net=8;t.nd=S.day+99;const out={};
+  const ids=Object.keys(STR_GAMES).filter(id=>gsOut(id)&&!strOwn(id)&&STR_GAMES[id].p&&gsInstMs(id)>6000);out.avail=ids.length;
+  t.ins=null;t.iq=[];t.games=t.games.filter(x=>!ids.includes(x));
+  out.slots=gsSlots();out.mb=netMbps();
+  const a=ids[0],b=ids[1],c=ids[2];
+  gsBuyNow(a,()=>{});gsBuyNow(b,()=>{});out.n=gsActive().length;
+  const ms0=t.ins.ms;
+  out.has=!!(t.iq&&t.iq.length);return JSON.stringify(out)})()`));
+ ok(r.slots>=2&&r.avail>=2,'เน็ตเร็วมีหลายช่อง '+JSON.stringify(r));
+ ok(r.n===2&&r.has,'ซื้อเกมที่ 2 ระหว่างโหลดเกมแรกได้ (โหลดพร้อมกัน) '+JSON.stringify(r));
+ const s=JSON.parse(await E(`(()=>{const t=strGet();const A=gsActive();const a0=A[0].at,b0=A[1].at;cpPwr=1;_gsLt=Date.now()-3000;gsAuto();
+  const shifted=A[0].at-a0;
+  t.net=4;const ids=Object.keys(STR_GAMES).filter(id=>gsOut(id)&&!strOwn(id)&&STR_GAMES[id].p&&!gsActive().some(x=>x.id===id));
+  const slow=gsSlots();let blocked=false;if(slow===1){const n=gsActive().length;gsBuyNow(ids[0],()=>{});blocked=gsActive().length===n}
+  return JSON.stringify({shifted,slow,blocked})})()`));
+ ok(s.shifted>1000&&s.shifted<3000,'แบ่งแบนด์วิดท์: เวลาโหลดเลื่อนเมื่อโหลด 2 เกม '+JSON.stringify(s));
+ ok(s.slow!==1||s.blocked,'เน็ตช้าโหลดได้ช่องเดียว '+JSON.stringify(s));
+ await done(g,'steam-multidl')})().catch(e=>{console.error(e);process.exit(1)});
