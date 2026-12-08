@@ -11238,7 +11238,78 @@ function strLiveIrl(ref,b){const t=strGet();
  if(!useEnergy(10+3*(t.lc|0)))return;
  S.bat=Math.max(0,batNow()-20);
  t.lc++;save();strRec(b,ref,'irl')}
-function strTab(b,ref){const t=strGet();
+/* ===== 🎥 สตรีมเมอร์ = หน้าตา OBS Studio: พรีวิวจับภาพเกม (Game Capture) + ฉาก • แหล่งที่มา • มิกเซอร์เสียง • ตัวควบคุม • แถบสถานะ (LIVE/CPU/FPS/kbps)
+   ปุ่มเริ่มสตรีมใช้ระบบไลฟ์เดิม (strPre → strRec) • ตั้งค่าเดิมทั้งหมด (สาย/เกม/คุณภาพ/ตาราง/สปอนเซอร์ ฯลฯ) อยู่ใน ⚙️ การตั้งค่า */
+const OBS_SC=[['game','🎮','จับภาพเกม'],['talk','🧑','คุยกับผู้ชม'],['brb','⏳','เดี๋ยวกลับมา'],['farm','🌾','โชว์ไร่'],['end','👋','ขอบคุณที่ชม']];
+const OBS_SRC=[['game','🎮','Game Capture (จับภาพเกม)'],['cam','📷','Webcam (ขอบหน้าจอ)'],['chat','💬','Chat Overlay (แชทผู้ชม)'],['alert','🔔','Alerts (ติดตาม/โดเนท)'],['logo','🏷️','โลโก้ช่อง']];
+function obsGet(){const t=strGet();if(!t.obs||typeof t.obs!=='object')t.obs={sc:0,src:{game:1,cam:t.wc===0?0:1,chat:1,alert:1,logo:1},mic:80,desk:65,mm:0,dm:0};const o=t.obs;if(!o.src)o.src={game:1,cam:1,chat:1,alert:1,logo:1};return o}
+function obsDraw(cv,O,t,tick){const c=cv.getContext('2d'),W=cv.width,H=cv.height,sc=OBS_SC[O.sc]?OBS_SC[O.sc][0]:'game',gid=strCur(),G=strGm(gid);
+ c.imageSmoothingEnabled=false;
+ const bg=(a,b)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H)};
+ const cam=(x,y,w,h2,big)=>{c.fillStyle='#10131a';c.fillRect(x,y,w,h2);c.strokeStyle='#4aa3ff';c.lineWidth=2;c.strokeRect(x,y,w,h2);const nt=S.min/60>=19||S.min/60<6;c.fillStyle=nt?'#1a2238':'#bcd6ee';c.fillRect(x+2,y+2,w-4,h2-4);c.fillStyle=nt?'#2a3556':'#97bddf';c.fillRect(x+2,y+2,w-4,(h2-4)*.38);
+  c.save();c.beginPath();c.rect(x+2,y+2,w-4,h2-4);c.clip();try{c.translate(x+w/2,y+h2*.98);const s=big?3.2:1.7;c.scale(s/5,s/5);person(c,0,0,lookOf(),'d',0,5)}catch(e){}c.restore();
+  if(Math.floor(tick/6)%2===0){c.fillStyle='#e53935';c.beginPath();c.arc(x+8,y+8,3,0,7);c.fill()}};
+ if(sc==='game'){
+  if(!O.src.game){bg('#000','#000');c.fillStyle='#555';c.font='11px sans-serif';c.textAlign='center';c.fillText('ไม่มีแหล่งภาพ — เปิด Game Capture ที่ช่อง แหล่งที่มา',W/2,H/2);c.textAlign='left'}
+  else{try{const cvr=gsCover(strCur(),W,H);c.drawImage(cvr,0,0,W,H)}catch(e){bg('#243b55','#141e30')}
+   /* หน้าต่างเกมที่จับภาพ: เส้นขอบ + เคอร์เซอร์ + Steam overlay */
+   c.strokeStyle='#ffffff55';c.lineWidth=1;c.strokeRect(.5,.5,W-1,H-1);
+   const cx=W*.5+Math.sin(tick/9)*W*.18,cy=H*.55+Math.cos(tick/7)*H*.1;c.fillStyle='#fff';c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+9,cy+9);c.lineTo(cx+4,cy+10);c.lineTo(cx+6,cy+16);c.lineTo(cx+3,cy+17);c.lineTo(cx+1,cy+11);c.lineTo(cx-3,cy+14);c.closePath();c.fill();c.strokeStyle='#000';c.lineWidth=1;c.stroke();
+   if(O.src.game){const fps=(()=>{try{return specInfo(gid).fps}catch(e){return 60}})();c.fillStyle='#000a';c.fillRect(6,6,74,16);c.fillStyle='#7CFC00';c.font='bold 11px monospace';c.fillText(fps+' FPS',10,18);
+    const k=Math.floor(tick/70)%3;if(k===1){c.fillStyle='#171a21f2';c.fillRect(W-132,H-30,126,24);c.fillStyle='#1b9bf0';c.fillRect(W-132,H-30,3,24);c.fillStyle='#c7d5e0';c.font='10px sans-serif';c.fillText('Steam: เพื่อนกำลังเล่น '+G.n.slice(0,12),W-126,H-14)}}}
+  if(O.src.cam)cam(W-86,6,80,60);
+ }else if(sc==='talk'){bg('#1b2338','#0e1422');cam(W*.3,H*.12,W*.4,H*.76,1);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('คุยกับผู้ชมสักพัก 💬',W/2,H-6);c.textAlign='left'}
+ else if(sc==='brb'){bg('#2a1f3d','#150f22');c.fillStyle='#fff';c.font='bold 26px sans-serif';c.textAlign='center';c.fillText('⏳ เดี๋ยวกลับมา',W/2,H*.48);c.font='12px sans-serif';c.fillStyle='#bbb';c.fillText('BE RIGHT BACK',W/2,H*.48+20);c.textAlign='left'}
+ else if(sc==='farm'){bg('#8fd0ff','#cfeaff');c.fillStyle='#7cb342';c.fillRect(0,H*.55,W,H*.45);c.fillStyle='#5a8f2e';for(let i=0;i<6;i++)c.fillRect(0,H*.6+i*9,W,3);c.font='22px sans-serif';for(let i=0;i<8;i++)c.fillText('🌾',8+i*38,H*.72+(i%2)*8);c.fillText('☀️',W-40,26);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText('ไร่'+(S.farm?' '+S.farm:'สุขใจ'),8,16);if(O.src.cam)cam(W-86,H-66,80,60)}
+ else{bg('#0f2a44','#071522');c.fillStyle='#fff';c.font='bold 24px sans-serif';c.textAlign='center';c.fillText('ขอบคุณที่ชม 🙏',W/2,H*.5);c.font='12px sans-serif';c.fillStyle='#9fc5ff';c.fillText('ฝากกดติดตามด้วยนะ',W/2,H*.5+20);c.textAlign='left'}
+ if(O.src.logo){c.fillStyle='#0009';c.fillRect(6,H-22,92,16);c.fillStyle='#ffd54a';c.font='bold 10px sans-serif';c.fillText('📺 '+(typeof tubeName==='function'?tubeName():S.name).slice(0,14),10,H-10)}
+ if(O.src.chat&&t.chat&&(sc==='game'||sc==='talk')){const L=String(t.chat).split('\n').slice(-3);c.fillStyle='#0008';c.fillRect(6,H*.52,126,L.length*13+4);c.fillStyle='#fff';c.font='9.5px sans-serif';L.forEach((l,i)=>c.fillText(l.slice(0,28),10,H*.52+12+i*13))}
+ if(O.src.alert&&Math.floor(tick/90)%4===3){c.fillStyle='#e91e63e6';c.fillRect(W*.25,H*.08,W*.5,22);c.fillStyle='#fff';c.font='bold 11px sans-serif';c.textAlign='center';c.fillText('🎉 '+STR_WU[Math.floor(tick/90)%STR_WU.length].slice(0,16)+' ติดตามแล้ว!',W/2,H*.08+15);c.textAlign='left'}}
+function obsCss(){if(document.getElementById('obscss'))return;const s=document.createElement('style');s.id='obscss';s.textContent=`
+.obs{background:#1e1e22;color:#e6e6ea;border-radius:8px;overflow:hidden;font:12px 'Mali','Noto Sans Thai',sans-serif;text-align:left}
+.obs .om{display:flex;gap:10px;background:#2c2c32;padding:5px 8px;font-size:11.5px;color:#cfcfd6;border-bottom:1px solid #111;overflow-x:auto;white-space:nowrap}.obs .om span{cursor:pointer}
+.obs .opv{background:#000;padding:6px;border-bottom:1px solid #111}.obs .opv canvas{display:block;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #3a3a42}
+.obs .og{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#17171a}
+.obs .od{background:#26262c;border:1px solid #3a3a44;border-radius:3px;display:flex;flex-direction:column;min-height:96px}
+.obs .od>b{display:block;background:#33333b;padding:3px 7px;font-size:11px;color:#cfd2da;border-bottom:1px solid #1a1a1f;font-weight:600}
+.obs .ol{padding:2px;display:flex;flex-direction:column;gap:1px}.obs .ol button{display:flex;align-items:center;gap:6px;text-align:left;border:0;background:transparent;color:#d8d8de;padding:5px 6px;font:inherit;border-radius:2px}
+.obs .ol button.on{background:#2a5db0;color:#fff}.obs .ol button .eye{margin-left:auto;opacity:.9}
+.obs .mx{grid-column:1/3}.obs .ch{padding:6px 8px;display:grid;grid-template-columns:70px 1fr 38px;align-items:center;gap:6px}
+.obs .vu{height:10px;background:linear-gradient(90deg,#3fb950 0 60%,#e3b341 60% 85%,#f85149 85%);position:relative;border-radius:2px;overflow:hidden}.obs .vu i{position:absolute;right:0;top:0;bottom:0;background:#101014;transition:width .12s}
+.obs input[type=range]{width:100%;accent-color:#4aa3ff;height:18px}.obs .mb{border:1px solid #444;background:#34343c;color:#ddd;border-radius:3px;padding:2px 0;font-size:13px}.obs .mb.m{background:#a02a2a;color:#fff}
+.obs .oc{padding:6px;display:flex;flex-direction:column;gap:5px}.obs .oc button{border:1px solid #444;background:#34343c;color:#eee;padding:8px;border-radius:3px;font:700 12.5px 'Mali',sans-serif}.obs .oc button.live{background:#a02a2a;border-color:#d44}.obs .oc button.go{background:#2a5db0;border-color:#4a8bf0}
+.obs .osb{display:flex;gap:10px;flex-wrap:wrap;padding:4px 8px;background:#2c2c32;border-top:1px solid #111;font-size:11px;color:#bfc3cc}.obs .osb b{color:#7ee787;font-weight:700}
+.obs .os{padding:8px;background:#f6efe0;color:#2b2418;border-top:2px solid #111}`;document.head.appendChild(s)}
+function obsTab(b,ref){obsCss();const t=strGet(),O=obsGet(),box=h('div',{class:'obs'});
+ const menu=h('div',{class:'om'},...[['ไฟล์',()=>toast('ไฟล์: อัปโหลดคลิปที่บันทึกได้ที่แอป 📼 คลิปของฉัน')],['แก้ไข',()=>toast('แก้ไข: ตัดต่อคลิปที่แอป 🎬 ตัดต่อสุข (ถ้าติดตั้งไว้)')],['มุมมอง',()=>toast('มุมมอง: พรีวิวซ้ายบน เลือกฉากและแหล่งที่มาด้านล่าง')],['โปรไฟล์',()=>toast('โปรไฟล์: ช่อง "'+(typeof tubeName==='function'?tubeName():S.name)+'"')],['เครื่องมือ',()=>{sfx('tap');computerMenu('tm')}],['ช่วยเหลือ',()=>toast('ฉาก = ภาพที่ผู้ชมเห็น • แหล่งที่มา = สิ่งที่ปรากฏบนฉาก • มิกเซอร์ = ระดับเสียง • เริ่มสตรีมเมื่อพร้อม',5200)]].map(([n,f])=>h('span',{onclick:f},n)));
+ const cv=document.createElement('canvas');cv.width=320;cv.height=180;const pv=h('div',{class:'opv'},cv);
+ let tick=0;const paint=()=>{try{obsDraw(cv,O,t,tick)}catch(e){}};paint();
+ const iv=setInterval(()=>{if(!cv.isConnected){clearInterval(iv);return}tick++;paint();meters()},160);
+ /* ฉาก */
+ const scBox=h('div',{class:'ol'}),paintSc=()=>scBox.replaceChildren(...OBS_SC.map((s,i)=>h('button',{class:i===O.sc?'on':'',onclick:()=>{O.sc=i;save();sfx('tap');paintSc();paint()}},s[1]+' '+s[2])));paintSc();
+ /* แหล่งที่มา */
+ const srBox=h('div',{class:'ol'}),paintSr=()=>srBox.replaceChildren(...OBS_SRC.map(([k,ic,n])=>h('button',{onclick:()=>{O.src[k]=O.src[k]?0:1;if(k==='cam'){t.wc=O.src.cam?1:0}save();sfx('tap');paintSr();paint()}},ic+' '+n,h('span',{class:'eye'},O.src[k]?'👁':'🚫'))));paintSr();
+ /* มิกเซอร์เสียง */
+ const peri=(()=>{try{return strEff('peri')}catch(e){return 0}})(),chs=[['mic','🎤 ไมค์','mm'],['desk','🔊 เดสก์ท็อป','dm']],vus={};
+ const mix=h('div',{class:'od mx'},h('b',{},'มิกเซอร์เสียง'));
+ chs.forEach(([k,n,mk])=>{const vu=h('div',{class:'vu'},h('i',{style:'width:100%'})),sl=h('input',{type:'range',min:0,max:100,value:O[k]}),mb=h('button',{class:'mb'+(O[mk]?' m':''),title:'ปิด/เปิดเสียง'},O[mk]?'🔇':'🔊'),lab=h('span',{},n);
+  sl.addEventListener('input',()=>{O[k]=+sl.value;save()});mb.onclick=()=>{O[mk]=O[mk]?0:1;mb.classList.toggle('m',!!O[mk]);mb.textContent=O[mk]?'🔇':'🔊';sfx('tap');save()};
+  mix.append(h('div',{class:'ch'},lab,vu,mb),h('div',{class:'ch',style:'padding-top:0'},h('span',{},''),sl,h('span',{style:'font-size:10.5px'},'')));vus[k]=vu.firstChild});
+ const meters=()=>{if(!box.isConnected)return;chs.forEach(([k,n,mk])=>{const base=O[mk]?0:O[k]/100,lv=Math.max(0,Math.min(1,base*(.35+Math.random()*.55)+(k==='mic'&&peri>=1?.04:0)));vus[k].style.width=(100-lv*100)+'%'})};
+ /* ตัวควบคุม + สถานะ */
+ const q=Math.max(0,Math.min(3,t.q==null?1:t.q|0)),kb=STR_Q[q][2]*1000,sp=(()=>{try{return specInfo(strCur()).fps}catch(e){return 60}})();
+ const cpu=Math.max(4,Math.min(99,Math.round(16+q*13+(t.path==='game'?20:6)-(()=>{try{return strEff('cpu')*3}catch(e){return 0}})())));
+ const ctl=h('div',{class:'od'},h('b',{},'ตัวควบคุม'),h('div',{class:'oc'},
+  h('button',{class:'go',onclick:()=>{sfx('tap');strPre(ref,b)}},'▶ เริ่มสตรีม'),
+  h('button',{onclick:()=>{sfx('tap');const id=strCur();if(t.path==='game'&&id)libG=id;computerMenu('lib')}},'⏺ เริ่มบันทึก (เล่นเกมแล้วเก็บคลิป)'),
+  h('button',{onclick:()=>{sfx('tap');computerMenu('rec')}},'📼 คลิปที่บันทึกไว้'),
+  h('button',{onclick:()=>{sfx('tap');const s=box.querySelector('.os');if(s)s.style.display=s.style.display==='none'?'block':'none'}},'⚙️ การตั้งค่า')));
+ const net=strNetOn();
+ const sb=h('div',{class:'osb'},h('span',{},'● ',h('b',{},net?'พร้อมสตรีม':'ออฟไลน์ (ไม่มีเน็ต)')),h('span',{},'CPU '+cpu+'%'),h('span',{},sp+'.00 fps'),h('span',{},kb.toLocaleString()+' kb/s'),h('span',{},STR_Q[q][0]),h('span',{},'👥 '+strSubs().toLocaleString()),h('span',{},'หลุด 0 เฟรม'));
+ const st=h('div',{class:'os',style:'display:none'});try{strTabOld(st,ref)}catch(e){st.append(h('div',{},'โหลดการตั้งค่าไม่สำเร็จ '+e))}
+ box.append(menu,pv,h('div',{class:'og'},h('div',{class:'od'},h('b',{},'ฉาก'),scBox),h('div',{class:'od'},h('b',{},'แหล่งที่มา'),srBox),mix,ctl),sb,st);b.append(box)}
+function strTab(b,ref){obsTab(b,ref)}
+function strTabOld(b,ref){const t=strGet();
  b.append(h('div',{class:'sub'},'ไลฟ์สดจากคอมของคุณ เลือกสายและเกม • ซื้อ/อัปเกรดเครื่องและเช่าเน็ตที่ 🛍️ ร้านคอม'));
  const pr=(k,ic,n,d)=>h('button',{class:t.path===k?'b':'b alt',style:'text-align:center;margin:3px 0',onclick:()=>{t.path=k;save();sfx('tap');ref()}},ic+' '+n+(t.path===k?' ✅':'')+'\n'+d);
  b.append(h('div',{style:'font-weight:700;margin:6px 0 2px'},'🎬 สายของคุณ'),
