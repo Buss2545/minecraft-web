@@ -1,0 +1,11 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E}=g,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ await E("closeM()");await E("(()=>{S.notes='จดเก่า';delete S.nl;computerMenu('note')})()");await wait(600);
+ const r=JSON.parse(await E(`(()=>{const c=document.querySelector('.card.pcwin');const tabs=[...c.querySelectorAll('.tabs button')];const o={n0:tabs.length,old:c.querySelector('textarea').value};
+  tabs[tabs.length-1].click();const ta=c.querySelector('textarea');o.empty=ta.value;ta.value='ราคามะม่วง 50';ta.dispatchEvent(new Event('input'));
+  o.n1=S.nl.length;o.txt=S.nl[1].t;o.title=[...c.querySelectorAll('.tabs button')][1].textContent;
+  [...c.querySelectorAll('.tabs button')][0].click();o.back=c.querySelector('textarea').value;return JSON.stringify(o)})()`));
+ ok(r.old==='จดเก่า'&&r.n0===2,'โน้ตเก่าย้ายมาเป็นโน้ตแรก '+JSON.stringify(r));
+ ok(r.empty===''&&r.n1===2&&r.txt==='ราคามะม่วง 50'&&r.title.includes('ราคามะม่วง'),'เพิ่มโน้ตใหม่/พิมพ์/ชื่อแท็บตามบรรทัดแรก '+JSON.stringify(r));
+ ok(r.back==='จดเก่า','สลับกลับโน้ตแรกได้ '+JSON.stringify(r));
+ await done(g,'notes')})().catch(e=>{console.error(e);process.exit(1)});
