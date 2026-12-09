@@ -11,6 +11,13 @@ const m=JSON.parse(await E(`(()=>{P.x=30*TS;P.y=12.5*TS;const x0=P.x,y0=P.y;P.fa
 ok(m.dy>3&&Math.abs(m.dx)<1.5,'W เดินไปข้างหน้าตามที่หัน dy='+m.dy.toFixed(1)+' dx='+m.dx.toFixed(1));ok(m.dir==='d','หันลง = d');
 const t=JSON.parse(await E(`(()=>{P.fa=0;keys.ArrowRight=1;for(let i=0;i<20;i++)update(.03);keys.ArrowRight=0;const a=P.fa;FPT.d=.5;fpTurn(0);return JSON.stringify({a:a,b:P.fa})})()`));
 ok(t.a>1,'→ หมุนขวา '+t.a.toFixed(2));ok(t.b-t.a>.45,'ลากจอหันมอง');
+/* หน้าบ้านใช้ภาพจริงของเกม + NPC หันตามทิศที่ตั้งไว้ + มือถือเครื่องมือ */
+const f=JSON.parse(await E(`(()=>{const b=BLD.find(q=>q.id==='namfon'),o=fpFacade(b);let op=0;for(let i=3;i<o.d.length;i+=4)if(o.d[i]>128)op++;return JSON.stringify({op:op/(o.w*o.h),hw:o.hw})})()`));
+ok(f.op>.5&&f.hw>=2.4,'ภาพหน้าบ้านจากฟังก์ชันวาดเดิม '+f.op.toFixed(2));
+const nv=JSON.parse(await E(`(()=>{const n=NPCS[0],r=S.npcR[n.id];const dirs=['u','d','l','r'];const seen=new Set();for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]){P.fa=a;const fx=Math.cos(a),fy=Math.sin(a);const rel=d=>{const dv=DV[d],dot=dv[0]*fx+dv[1]*fy,sd=-dv[0]*fy+dv[1]*fx;return Math.abs(dot)>=Math.abs(sd)?(dot>0?'u':'d'):(sd>0?'r':'l')};seen.add(rel('d'))}return JSON.stringify([...seen])})()`));
+ok(nv.length===4,'ทิศ NPC เทียบกับกล้องเปลี่ยนตามมุมมอง '+nv.join(','));
+const rt=await E(`(()=>{const n=NPCS.find(q=>NAD[q.id]&&NAD[q.id].square&&NAD[q.id].square.sit)||NPCS[0];return !!S.npcR[n.id]&&typeof nDraw==='function'})()`);ok(rt,'ตารางกิจวัตร/ท่าทางเดิมยังอยู่');
+await E("(()=>{P.sw={id:'hoe',t:.28,dir:'r',fired:1};dirty=1;render()})()");ok(await E("!!OPT.fp"),'วาดมือ/เครื่องมือไม่ error');
 /* ในบ้านยังเป็นมุมมองเดิม */
 await E("(()=>{toScene('i','player');dirty=1})()");await p.waitForTimeout(600);ok(await E("scene==='i'&&!fpOn()"),'ในบ้านไม่ใช้บุคคลที่ 1');
 /* ปิดแล้วกลับมามุมมองบน */

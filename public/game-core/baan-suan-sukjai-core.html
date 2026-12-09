@@ -4728,7 +4728,15 @@ function fpBld(b,u,zz,tx,ty,side,rdy){const roof=fpRgb(b.roof||'#8a4a3a'),wall=f
  if(zz>.42&&zz<.82&&((u>.12&&u<.36)||(u>.64&&u<.88))&&!(tx===b.d&&ty===b.y2)){const fr=(Math.abs(u-.24)<.015||Math.abs(u-.76)<.015||Math.abs(zz-.62)<.02);return fr?[246,240,226]:[148,200,232]}
  const n=((fpHash(Math.floor(u*16),Math.floor(zz*16))&7)-3);const br=((Math.floor(zz*12)&1)?3:0);
  return [wall[0]+n-br,wall[1]+n-br,wall[2]+n-br]}
+/* หน้าบ้านจริง: วาดอาคารด้วยฟังก์ชันเดิมของเกม (หลังคา หน้าต่างที่ไฟติดตอนค่ำ ประตู ป้ายร้าน) แล้วใช้เป็นพื้นผิวผนังด้านใต้ */
+const FPF={},FPFR={};
+function fpFacade(b){let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}
+ const key=b.id+':'+lit+':'+(S.rain?1:0)+':'+season()+':'+(S.barnB?1:0);let o=FPF[key];if(o)return o;
+ const x0=b.x1*TS-10,y0=(b.y1-2)*TS,w=(b.x2-b.x1+1)*TS+20,h=(b.y2+1)*TS-y0+4,c=fpSprite('fac'+key,w,h,cx=>{cx.setTransform(1,0,0,1,-x0,-y0);WL_B=b;try{drawBuilding(b)}finally{WL_B=null}});
+ let d=null;try{d=c.getContext('2d').getImageData(0,0,w,h).data}catch(e){}
+ const asp=(h-4)/Math.max(1,w-20),bw=b.x2-b.x1+1;o=FPF[key]={w,h,d,hw:clamp(bw*asp,2.4,3.6)};return o}
 function fpRender(){
+ for(const k in FPFR)delete FPFR[k];
  const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?4:OPT.gfx===2?2.2:2.8;
  const NW=Math.max(240,Math.min(720,Math.round(cw/q))),NH=Math.max(135,Math.round(NW*ch/cw));
  if(!FPI||FPC.width!==NW||FPC.height!==NH){FPC.width=NW;FPC.height=NH;FPX.imageSmoothingEnabled=false;FPI=FPX.createImageData(NW,NH);FPD=new Uint32Array(FPI.data.buffer);FPZB=new Float32Array(NW)}
@@ -4764,15 +4772,16 @@ function fpRender(){
    const kd=fpTile(mx,my);if(!kd)continue;const d=side?sdy-ddy:sdx-ddx;
    if(kd>=3){if(lows.length<4)lows.push([d,mx,my,side,kd])}else{hit=kd;hd=d;hmx=mx;hmy=my;hside=side;break}}
   FPZB[x]=hit?Math.max(.05,hd):60;
-  const drawCol=(d,tx,ty,sd,kd,h,hgt)=>{const pd=Math.max(.05,d),lh=NH/pd,bot=hor+EH*lh,topy=bot-hgt*lh;const y0=Math.max(0,Math.floor(topy)),y1=Math.min(NH-1,Math.ceil(bot));
+  const drawCol=(d,tx,ty,sd,kd,h,hgt,fac)=>{const pd=Math.max(.05,d),lh=NH/pd,bot=hor+EH*lh,topy=bot-hgt*lh;const y0=Math.max(0,Math.floor(topy)),y1=Math.min(NH-1,Math.ceil(bot));
    let u=sd?px+d*rdx:py+d*rdy;u-=Math.floor(u);if((sd===0&&rdx>0)||(sd===1&&rdy<0))u=1-u;const fog=Math.min(1,d/20),sh=sd?.8:1;
    for(let y=y0;y<=y1;y++){const zz=(bot-y)/lh;let c;
-    if(kd===1)c=fpBld(h,u,zz,tx,ty,sd,rdy);
+    if(kd===1){if(fac&&fac.d&&sd===1&&rdy<0){const wxh=px+d*rdx,uf=clamp((wxh-h.x1)/(h.x2-h.x1+1),0,.999),tx2=Math.floor(10+uf*(fac.w-20)),ty2=Math.floor(clamp(1-zz/hgt,0,.999)*(fac.h-4)),ix=(ty2*fac.w+tx2)*4;if(fac.d[ix+3]<128)continue;const sh2=1;const r=fac.d[ix],gg=fac.d[ix+1],b=fac.d[ix+2];FPD[y*NW+x]=pk(r+(hzc[0]-r)*fog,gg+(hzc[1]-gg)*fog,b+(hzc[2]-b)*fog);continue}c=fpBld(h,u,zz*1.5/hgt,tx,ty,sd,rdy)}
+    else if(kd===99){}
     else if(kd===2){const nn=fpHash(Math.floor(u*14),Math.floor(zz*14))&15;c=[34+nn,92+nn*1.5,48+nn]}
     else if(kd===3){const rail=(zz>.12&&zz<.2)||(zz>.3&&zz<.38),post=(u<.1||u>.9);if(!rail&&!post)continue;c=[168,121,63]}
     else c=[125,108,88];
     const r=c[0]*sh,gg=c[1]*sh,b=c[2]*sh;FPD[y*NW+x]=pk(r+(hzc[0]-r)*fog,gg+(hzc[1]-gg)*fog,b+(hzc[2]-b)*fog)}};
-  if(hit)drawCol(hd,hmx,hmy,hside,hit,hit===1?FPBM[hmx+','+hmy]:null,hit===1?1.5:1);
+  if(hit){const bb=hit===1?FPBM[hmx+','+hmy]:null,fc=bb?(FPFR[bb.id]||(FPFR[bb.id]=fpFacade(bb))):null;drawCol(hd,hmx,hmy,hside,hit,bb,bb?(fc?fc.hw:2.4):1,fc)}
   for(let i=lows.length-1;i>=0;i--){const L=lows[i];drawCol(L[0],L[1],L[2],L[3],L[4],null,L[4]===3?.45:.5)}}
  FPX.putImageData(FPI,0,0);
  /* สไปรต์: ต้นไม้ หิน พืช ของตั้ง คน รถ */
@@ -4784,9 +4793,10 @@ function fpRender(){
  PROPS.concat(SEATS).forEach((p,i)=>{const w=p.w||1,h=p.h||1,rx=p.x+w/2-px,ry=p.y+h/2-py;if(rx*rx+ry*ry>R2)return;const im=fpSprite('p'+p.t+':'+p.x+','+p.y,64+w*32,64+h*32,c=>{c.setTransform(1,0,0,1,32-p.x*TS,40+h*0-p.y*TS+0);drawProp(p)});add(p.x+w/2,p.y+h/2,im,32+w*16,40+h*32-2)});
  for(const k in S.soil){const s=S.soil[k];if(!s.c)continue;const m=k.split(','),x=+m[0],y=+m[1],rx=x+.5-px,ry=y+.5-py;if(rx*rx+ry*ry>R2)continue;const d=CROPS[s.c.t];if(!d)continue;const stage=Math.floor(Math.min(1,s.c.d/d.d)*6);
   const im=fpSprite('c'+s.c.t+':'+stage+':'+(s.c.wilt?1:0),48,64,c=>{c.setTransform(1,0,0,1,8-x*TS,36-y*TS);drawCrop(x*TS,y*TS,s.c)});add(x+.5,y+.5,im,24,62)}
- const pcv={};const person2=(id,look,r,u,nm)=>{if(!r||r.inside)return;let c=pcv[id];if(!c){c=pcv[id]=fpSprite('np'+id,56,72,()=>{})}
-  const cx=c.getContext('2d');cx.clearRect(0,0,56,72);try{person(cx,28,60,look,'d',wfd(r.moving,r.wd,u),u)}catch(e){}add(r.x/TS,r.y/TS,c,28,60,1,nm)};
- NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)person2('n'+n.id,n.look,r,2,n.name)});
+ const rel=d=>{const dv=DV[d||'d']||DV.d,dot=dv[0]*fx+dv[1]*fy,sd=-dv[0]*fy+dv[1]*fx;return Math.abs(dot)>=Math.abs(sd)?(dot>0?'u':'d'):(sd>0?'r':'l')};
+ const person2=(id,look,r,u,nm,nn)=>{if(!r||r.inside)return;const c=fpSprite('np'+id,160,120,()=>{}),cx=c.getContext('2d');cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,160,120);cx.setTransform(1,0,0,1,80-r.x,100-r.y);
+  const og=g;g=cx;try{if(!(nn&&nDraw(nn,r)))person(cx,r.x,r.y,look,rel(r.dir),wfd(r.moving,r.wd,u),u)}catch(e){}finally{g=og}cx.setTransform(1,0,0,1,0,0);add(r.x/TS,r.y/TS,c,80,100,1,nm)};
+ NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)person2('n'+n.id,n.look,r,2,n.name,n)});
  SK.forEach(k=>{const r=k.r;if(r&&!r.inside)person2('k'+k.id,skLook(k),r,k.u||2,k.name)});
  CARS.forEach(c=>{if(c.x===undefined)return;const rx=c.x-px,ry=c.y-py;if(rx*rx+ry*ry>R2)return;const cc=fpSprite('car'+(c.id||'x'),200,140,()=>{});const cx=cc.getContext('2d');cx.clearRect(0,0,200,140);cx.setTransform(1,0,0,1,100-c.x*TS,100-c.y*TS);const og=g;g=cx;try{drawCarW(c)}catch(e){}finally{g=og}cx.setTransform(1,0,0,1,0,0);add(c.x,c.y,cc,100,100)});
  sp.sort((a,b)=>b.tY-a.tY);
@@ -4802,6 +4812,7 @@ function fpRender(){
  const k=cw/NW;g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  labs.forEach(l=>{g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[2],l[0]*k,l[1]*k);g.fillText(l[2],l[0]*k,l[1]*k)});
  {const tt=target(),rx=tt.x+.5-px,ry=tt.y+.5-py,tX=inv*(fy*rx-fx*ry),tY=inv*(-ply*rx+plx*ry);if(tY>.25&&tY<4){const sxp=(NW/2*(1+tX/tY))*k,syp=(hor+EH*NH/tY)*k,rw=NH/tY*.5*k;g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=Math.max(2,cw/500);g.beginPath();g.ellipse(sxp,syp,rw,rw*.3,0,0,7);g.stroke()}}
+ try{const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(sw){const hc=fpSprite('hand',170,150,()=>{}),hx=hc.getContext('2d');hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,170,150);const og=g;g=hx;try{drawSwingTool(Object.assign({},sw,{dir:'r'}),70,120,2)}catch(e){}finally{g=og}const hs=ch*.0052;g.drawImage(hc,cw*.62,ch-150*hs*.9+(sw.idle?hs*14:0),170*hs,150*hs)}}catch(e){}
  g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0)}
 /* ลากเมาส์/นิ้วบนจอ = หันมอง (เฉพาะเปิดมุมมองบุคคลที่ 1) */
