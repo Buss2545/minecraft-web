@@ -2749,14 +2749,23 @@ function drawTile(x,y){
   g.fillStyle='#8a5a30';g.fillRect(X-1,Y+3,4,26);g.fillRect(X+TS-3,Y+3,4,26);g.fillStyle='#6b4423';g.fillRect(X-1,Y+3,4,3);g.fillRect(X+TS-3,Y+3,4,3)}
  if(!S)return;
  const k=x+','+y,s=S.soil[k];{const gp=GFPL.some(q=>q[0]===x&&q[1]===y)&&gfS().p[k];if(gp){const tl=gfTil(gp),wet=gp.wd===gfWd();if(tl){g.fillStyle=wet?'#4e321c':'#6a4628';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#00000022';for(let i=0;i<3;i++)g.fillRect(X+3,Y+6+i*10,TS-6,2);if(gp.c)drawCrop(X,Y,gp.c)}gfPlotFx(X,Y,gp,tl)}}
- if(s){g.fillStyle=s.w?'#5a3a22':'#8a5e38';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#00000022';for(let i=0;i<3;i++)g.fillRect(X+3,Y+6+i*10,TS-6,2);if(s.f){g.fillStyle='#3a2a18';g.fillRect(X+4,Y+4,3,3);g.fillRect(X+22,Y+22,3,3)}if(s.c)drawCrop(X,Y,s.c)}
+ if(s){g.fillStyle=s.w?'#5a3a22':'#8a5e38';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#00000022';for(let i=0;i<3;i++)g.fillRect(X+3,Y+6+i*10,TS-6,2);if(s.f){g.fillStyle='#3a2a18';g.fillRect(X+4,Y+4,3,3);g.fillRect(X+22,Y+22,3,3)}if(s.c)drawCrop(X,Y,s.c);else if(s.td!=null&&S.day-s.td>=5){const wl=Math.min(2,S.day-s.td-4);g.fillStyle='rgba(205,180,130,'+(.14*wl)+')';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#4a321c88';g.fillRect(X+7,Y+9,9,1);g.fillRect(X+14,Y+9,1,6);g.fillRect(X+14,Y+15,8,1);if(wl>1){g.fillRect(X+22,Y+19,1,7);g.fillRect(X+8,Y+23,8,1)}}}
  else{const q=MP.ghost(k);if(q&&!S.placed[k]){g.save();g.globalAlpha=.62;g.fillStyle=q.w?'#5a3a22':'#8a5e38';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#00000022';for(let i=0;i<3;i++)g.fillRect(X+3,Y+6+i*10,TS-6,2);if(q.f){g.fillStyle='#3a2a18';g.fillRect(X+4,Y+4,3,3);g.fillRect(X+22,Y+22,3,3)}g.restore();if(q.c)drawCrop(X,Y,q.c);g.save();g.strokeStyle='#ff8fb8';g.lineWidth=1.5;g.setLineDash([3,3]);g.strokeRect(X+2,Y+2,TS-4,TS-4);g.restore()}}
  {const IL0=x>=IX0?islLotAt(x,y):null;if(IL0&&x===IL0.r.x1&&y===IL0.r.y1)islPlank(IL0,X,Y)}
  const pi=S.placed[k];if(pi==='sprinkler'){g.fillStyle='#7a8a9a';g.fillRect(X+12,Y+14,8,10);g.fillStyle='#4aa3df';g.fillRect(X+14,Y+10,4,5)}
  if(S.gr&&S.gr[k])drawGrass(X,Y,x,y,S.gr[k]);
  if(S.weeds[k])drawWeed(X,Y,x,y);
- const fg=S.forage[k];if(fg)drawForage(g,fg,X,Y)
+ const fg=S.forage[k];if(fg)drawForage(g,fg,X,Y);
+ if(SOILFX[k])soilFxDraw(SOILFX[k],X,Y,k)
 }
+/* 🌱 ดินที่ขุดทิ้งไว้ครบเวลา: ร่องดินแตกร้าว → ร่วนเป็นผงลอยขึ้น → หญ้างอกคืน (เล่นเมื่อมองเห็นแปลงนั้น) */
+const SOILFX={};
+function soilFxDraw(fx,X,Y,k){if(S.soil[k]){delete SOILFX[k];return}const now=performance.now();if(fx.t0==null)fx.t0=now;const p=(now-fx.t0)/1800;if(p>=1){delete SOILFX[k];return}
+  const hs=((X*7+Y*13)|0)%97;g.save();
+  if(p<.7){const a=1-p/.7;g.globalAlpha=a;g.fillStyle='#8a5e38';const sh=p*8;g.fillRect(X+1+sh/2,Y+1+sh/2,TS-2-sh,TS-2-sh);g.fillStyle='#4a321c';const cr=Math.min(1,p/.3);g.fillRect(X+7,Y+9,9*cr,1);g.fillRect(X+14,Y+9,1,6*cr);g.fillRect(X+14,Y+15,8*cr,1);g.fillRect(X+22,Y+19,1,7*cr);g.fillRect(X+8,Y+23,8*cr,1)}
+  if(p>.15){const q=(p-.15)/.85;for(let i=0;i<9;i++){const an=(i*2.4+hs)%6.283,r=6+((i*5+hs)%9)*q*1.8,px=X+16+Math.cos(an)*r,py=Y+18+Math.sin(an)*r*.6-q*(10+(i%3)*5);g.globalAlpha=Math.max(0,1-q)*.9;g.fillStyle=i%3?'#8a5e38':'#b58a5a';const sz=Math.max(1,3-q*2);g.fillRect(px,py,sz,sz)}}
+  if(p>.45){const q=Math.min(1,(p-.45)/.55);g.globalAlpha=q;for(let i=0;i<6;i++){const gx=X+4+((i*9+hs)%24),gh=3+((i*3+hs)%4)*q;g.fillStyle=i%2?'#6bbf59':'#4f9f44';g.fillRect(gx,Y+TS-4-gh,2,gh)}}
+  g.restore()}
 /* 🎏 ถุงลม (ชี้ทิศลม): ตั้งไว้ริมถนนหมู่บ้านกับริมถนนฟาร์ม ตัวถุงยกขึ้นตามความแรงลม ปลายชี้ไปทางที่ลมพัดไป */
 const WSOCK=[];
 function wsockInit(){WSOCK.length=0;if(typeof ground==='undefined')return;
@@ -9787,7 +9796,7 @@ function sleepNow(forced,msg,opt){
   const [shipN,shipV,shipRows,shipBonus]=ship();P.sit=null;
   const prev=season();
   applySpr();
-  try{gfDaily()}catch(e){}let wDead=0,gone=0;for(const k in S.soil){const s=S.soil[k];if(s.c&&s.c.wilt){s.c.wd=(s.c.wd||0)+1;if(s.c.wd>=3){s.c=null;wDead++}}else if(s.c&&s.w){s.c.d+=1+(s.f?1:0)}s.w=false;if(s.c)s.td=S.day;else{if(s.td==null)s.td=S.day;if(S.day-s.td>=7){delete S.soil[k];gone++}}}
+  try{gfDaily()}catch(e){}let wDead=0,gone=0;for(const k in S.soil){const s=S.soil[k];if(s.c&&s.c.wilt){s.c.wd=(s.c.wd||0)+1;if(s.c.wd>=3){s.c=null;wDead++}}else if(s.c&&s.w){s.c.d+=1+(s.f?1:0)}s.w=false;if(s.c)s.td=S.day;else{if(s.td==null)s.td=S.day;if(S.day-s.td>=7){delete S.soil[k];SOILFX[k]={t0:null};gone++}}}
   try{const nw=animalDaily();if(nw.length)setTimeout(()=>toast('🏠 โรงนา: '+nw.slice(0,3).join(' • '),4400),2600)}catch(e){console.error(e)}
   for(const k in S.stump){S.stump[k]--;if(S.stump[k]<=0)delete S.stump[k]}
   if(S.pet)S.pet.fed=false;
