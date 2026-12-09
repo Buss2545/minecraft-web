@@ -4695,10 +4695,124 @@ function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save(
    g.strokeStyle='rgba(225,240,255,'+((1-ph)*.42).toFixed(2)+')';g.lineWidth=1;g.beginPath();g.ellipse(px,py,r,r*.45,0,0,7);g.stroke()}}
  drawWindFx(ww,hh);try{drawTempFx(ww,hh)}catch(e){}g.restore()}
 
+/* 👁️ มุมมองบุคคลที่ 1 (ตั้งค่า → มุมมองกล้อง): เรนเดอร์แผนที่โลกเดิมเป็นภาพ 3 มิติแบบ raycasting จากสายตาผู้เล่น
+   • ปิดเป็นค่าเริ่มต้น เกมยังเป็นมุมมองบนเหมือนต้นฉบับ • ต้นไม้/หิน/พืช/คน/ของตกแต่ง ใช้ฟังก์ชันวาดเดิมของเกมเป็นสไปรต์
+   • เดิน: W/S หน้า-หลัง, A/D ก้าวข้าง, ←/→ หรือ Q/E หรือลากเมาส์/นิ้วบนจอ = หันมอง, จอยเกมแพด: คันโยกขวา
+   • ทิศ P.dir ถูกตั้งตามที่หันหน้า เครื่องมือ/คุย/ใช้ของทำงานกับช่องข้างหน้าเหมือนเดิม • ใช้ได้เฉพาะโลกข้างนอก (ในบ้านยังเป็นมุมมองเดิม) */
+const fpOn=()=>!!OPT.fp&&!!S&&scene==='w';
+const FPT={d:0,drag:null};
+const FPC=document.createElement('canvas'),FPX=FPC.getContext('2d');let FPI=null,FPD=null,FPZB=null;
+const FPCOL={};function fpRgb(h){let c=FPCOL[h];if(!c){const n=parseInt(h.slice(1),16);c=FPCOL[h]=[n>>16&255,n>>8&255,n&255]}return c}
+const FPS={},EH=.8;let FPBM=null,FPPM=null,FPSIG='';
+function fpBuild(){const sig=BLD.length+':'+(S&&S.barnB?1:0)+':'+PROPS.length;if(FPBM&&sig===FPSIG)return;FPSIG=sig;FPBM={};FPPM={};
+ BLD.forEach(b=>{if(b.type==='decor'||bOff(b))return;for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++)FPBM[x+','+y]=b});
+ PROPS.concat(SEATS).forEach(p=>{const w=p.w||1,h=p.h||1;for(let y=Math.floor(p.y);y<Math.floor(p.y)+h;y++)for(let x=Math.floor(p.x);x<Math.floor(p.x)+w;x++)FPPM[x+','+y]=1})}
+function fpTile(x,y){if(x<WX0||x>WX1||y<WY0||y>WY1)return 2;const k=x+','+y;if(FPBM[k])return 1;const gr=ground[y][x];
+ if(gr===9)return 2;if(gr===10||gr===12)return 3;
+ if(TR[k]||ROCKS[k]||FPPM[k])return 0;if(S.placed[k]&&PLACE_SOLID[S.placed[k]])return 0;
+ if(solid[y][x]&&gr!==2&&gr!==4)return 4;return 0}
+const fpHash=(a,b)=>{let n=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;return n};
+/* พื้น: สีของช่องตามชนิดพื้น/ฤดู/ดินที่ขุด (คำนวณครั้งเดียวต่อช่องต่อเฟรม) */
+function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty];if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
+ const r=ground[ty];const gr=r?r[tx]:9;
+ switch(gr){case 1:return ((tx+ty)&1)?[217,191,138,0]:[210,181,124,0];case 2:return [63,143,208,2];case 4:return [154,107,58,3];case 7:return [236,217,160,0];case 8:return [205,198,182,4];case 9:return [40,92,52,0];case 11:return [138,160,112,0];case 14:return [196,168,120,0];
+  default:{const c=fpRgb(((tx+ty)&1)?pal.a:pal.b);return [c[0],c[1],c[2],0]}}}
+function fpSprite(key,w,h,fn){let c=FPS[key];if(c)return c;c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.imageSmoothingEnabled=false;const og=g;g=cx;try{fn(cx)}catch(e){}finally{g=og}FPS[key]=c;return c}
+/* ผนังอาคาร: หลังคา/ผนัง/หน้าต่าง/ประตูจากสีของอาคารในเกม */
+function fpBld(b,u,zz,tx,ty,side,rdy){const roof=fpRgb(b.roof||'#8a4a3a'),wall=fpRgb(b.wall||'#e8dcc0');let c;
+ if(b.type==='cave'){const n=fpHash(Math.floor(u*10),Math.floor(zz*10))&15;return [96+n,90+n,84+n]}
+ if(zz>1.12){const k=(Math.floor(zz*16)&1)?.9:1;c=[roof[0]*k,roof[1]*k,roof[2]*k];return c}
+ if(zz>1.04)return [roof[0]*.6,roof[1]*.6,roof[2]*.6];
+ const door=tx===b.d&&ty===b.y2&&side===1&&rdy<0;
+ if(door&&u>.22&&u<.78&&zz<.78){if(u>.26&&u<.74&&zz<.74){const k=(Math.floor(u*8)&1)?.92:1;return [112*k,72*k,42*k]}return [70,46,26]}
+ if(zz>.42&&zz<.82&&((u>.12&&u<.36)||(u>.64&&u<.88))&&!(tx===b.d&&ty===b.y2)){const fr=(Math.abs(u-.24)<.015||Math.abs(u-.76)<.015||Math.abs(zz-.62)<.02);return fr?[246,240,226]:[148,200,232]}
+ const n=((fpHash(Math.floor(u*16),Math.floor(zz*16))&7)-3);const br=((Math.floor(zz*12)&1)?3:0);
+ return [wall[0]+n-br,wall[1]+n-br,wall[2]+n-br]}
+function fpRender(){
+ const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?4:OPT.gfx===2?2.2:2.8;
+ const NW=Math.max(240,Math.min(720,Math.round(cw/q))),NH=Math.max(135,Math.round(NW*ch/cw));
+ if(!FPI||FPC.width!==NW||FPC.height!==NH){FPC.width=NW;FPC.height=NH;FPX.imageSmoothingEnabled=false;FPI=FPX.createImageData(NW,NH);FPD=new Uint32Array(FPI.data.buffer);FPZB=new Float32Array(NW)}
+ fpBuild();
+ if(P.fa==null)P.fa=({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0;
+ const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),pl=.66,plx=-fy*pl,ply=fx*pl,px=P.x/TS,py=(P.y-4)/TS;
+ const st=skyState(),pal=PAL[season()],n=st.n,rain=S.rain?1:0,hor=NH>>1;
+ /* ท้องฟ้า */
+ let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);
+ hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));
+ if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}
+ const pk=(r,g2,b)=>(255<<24)|((b|0)<<16)|((g2|0)<<8)|(r|0);
+ for(let y=0;y<hor;y++){const k=y/hor,c=mixc(top,hz,k*k);const v=pk(c[0],c[1],c[2]);const o=y*NW;for(let x=0;x<NW;x++)FPD[o+x]=v}
+ /* ดวงอาทิตย์/จันทร์ (จุดเรียบง่าย) + ภูเขาไกลๆ */
+ /* พื้น: floor casting */
+ const lrx=fx-plx,lry=fy-ply,rrx=fx+plx,rry=fy+ply,TC={},hzc=hz;const tm=time;
+ for(let y=hor+1;y<NH;y++){const rd=EH*NH/(y-hor),stx=rd*(rrx-lrx)/NW,sty=rd*(rry-lry)/NW;let wx=px+rd*lrx,wy=py+rd*lry;const fog=Math.min(1,rd/20),o=y*NW;
+  for(let x=0;x<NW;x++,wx+=stx,wy+=sty){const tx=Math.floor(wx),ty=Math.floor(wy),kk=(ty+100)*1000+(tx+100);let c=TC[kk];if(!c)c=TC[kk]=fpFloorTile(tx,ty,pal);
+   const ux=wx-tx,uy=wy-ty;let r=c[0],gg=c[1],b=c[2],t=c[3];let v=(fpHash(Math.floor(wx*7),Math.floor(wy*7))&15)-8;
+   if(t===2){v=Math.sin(tm*1.6+wx*3.1+wy*2.3)*9+Math.sin(tm*2.3-wx*4.1)*5;r+=v*.4;gg+=v*.7;b+=v}
+   else if(t===3){if((ux*5%1)<.08)v-=26;else v=0}
+   else if(t===4){if(ux<.05||uy<.05)v-=22;else v=0}
+   else if(t===1){if(Math.sin(wx*22)>.55)v-=16;else v=Math.sin(wy*9)*3}
+   else v*=.7;
+   r+=v;gg+=v;b+=v;r+=(hzc[0]-r)*fog;gg+=(hzc[1]-gg)*fog;b+=(hzc[2]-b)*fog;
+   FPD[o+x]=pk(r<0?0:r,gg<0?0:gg,b<0?0:b)}}
+ /* ผนัง/สิ่งกีดขวาง: DDA ทีละคอลัมน์ */
+ for(let x=0;x<NW;x++){const cX=2*x/NW-1,rdx=fx+plx*cX,rdy=fy+ply*cX;let mx=Math.floor(px),my=Math.floor(py);
+  const ddx=rdx===0?1e30:Math.abs(1/rdx),ddy=rdy===0?1e30:Math.abs(1/rdy);let sx,sy,sdx,sdy,side=0;
+  if(rdx<0){sx=-1;sdx=(px-mx)*ddx}else{sx=1;sdx=(mx+1-px)*ddx}if(rdy<0){sy=-1;sdy=(py-my)*ddy}else{sy=1;sdy=(my+1-py)*ddy}
+  const lows=[];let hit=0,hd=40,hmx=0,hmy=0,hside=0;
+  for(let i=0;i<44;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   const kd=fpTile(mx,my);if(!kd)continue;const d=side?sdy-ddy:sdx-ddx;
+   if(kd>=3){if(lows.length<4)lows.push([d,mx,my,side,kd])}else{hit=kd;hd=d;hmx=mx;hmy=my;hside=side;break}}
+  FPZB[x]=hit?Math.max(.05,hd):60;
+  const drawCol=(d,tx,ty,sd,kd,h,hgt)=>{const pd=Math.max(.05,d),lh=NH/pd,bot=hor+EH*lh,topy=bot-hgt*lh;const y0=Math.max(0,Math.floor(topy)),y1=Math.min(NH-1,Math.ceil(bot));
+   let u=sd?px+d*rdx:py+d*rdy;u-=Math.floor(u);if((sd===0&&rdx>0)||(sd===1&&rdy<0))u=1-u;const fog=Math.min(1,d/20),sh=sd?.8:1;
+   for(let y=y0;y<=y1;y++){const zz=(bot-y)/lh;let c;
+    if(kd===1)c=fpBld(h,u,zz,tx,ty,sd,rdy);
+    else if(kd===2){const nn=fpHash(Math.floor(u*14),Math.floor(zz*14))&15;c=[34+nn,92+nn*1.5,48+nn]}
+    else if(kd===3){const rail=(zz>.12&&zz<.2)||(zz>.3&&zz<.38),post=(u<.1||u>.9);if(!rail&&!post)continue;c=[168,121,63]}
+    else c=[125,108,88];
+    const r=c[0]*sh,gg=c[1]*sh,b=c[2]*sh;FPD[y*NW+x]=pk(r+(hzc[0]-r)*fog,gg+(hzc[1]-gg)*fog,b+(hzc[2]-b)*fog)}};
+  if(hit)drawCol(hd,hmx,hmy,hside,hit,hit===1?FPBM[hmx+','+hmy]:null,hit===1?1.5:1);
+  for(let i=lows.length-1;i>=0;i--){const L=lows[i];drawCol(L[0],L[1],L[2],L[3],L[4],null,L[4]===3?.45:.5)}}
+ FPX.putImageData(FPI,0,0);
+ /* สไปรต์: ต้นไม้ หิน พืช ของตั้ง คน รถ */
+ const sp=[],labs=[],R2=15*15,inv=1/(plx*fy-fx*ply);
+ const add=(wx,wy,img,ax,ay,sc,lab)=>{const rx=wx-px,ry=wy-py;if(rx*rx+ry*ry>R2)return;const tX=inv*(fy*rx-fx*ry),tY=inv*(-ply*rx+plx*ry);if(tY<.15)return;sp.push({tX,tY,img,ax,ay,sc:sc||1,lab})};
+ trees.forEach(t=>{const k=t.x+','+t.y,stp=S.stump[k]||0;if(stp!==0&&TFALL[k])return;const rx=t.x+.5-px,ry=t.y+.5-py;if(rx*rx+ry*ry>R2)return;
+  const im=fpSprite('t'+t.k+':'+stp+':'+season()+':'+t.x+','+t.y,96,112,c=>{c.setTransform(1,0,0,1,32-t.x*TS,72-t.y*TS);drawTree(t.x,t.y,t.k,stp)});add(t.x+.5,t.y+.5,im,48,100)});
+ for(const k in ROCKS){const r=ROCKS[k];if(S.broken[k])continue;const im=fpSprite('r'+k+':'+(r.hp||0),64,64,c=>{c.setTransform(1,0,0,1,16-r.x*TS,24-r.y*TS);drawRock(r.x,r.y)});add(r.x+.5,r.y+.5,im,32,52)}
+ PROPS.concat(SEATS).forEach((p,i)=>{const w=p.w||1,h=p.h||1,rx=p.x+w/2-px,ry=p.y+h/2-py;if(rx*rx+ry*ry>R2)return;const im=fpSprite('p'+p.t+':'+p.x+','+p.y,64+w*32,64+h*32,c=>{c.setTransform(1,0,0,1,32-p.x*TS,40+h*0-p.y*TS+0);drawProp(p)});add(p.x+w/2,p.y+h/2,im,32+w*16,40+h*32-2)});
+ for(const k in S.soil){const s=S.soil[k];if(!s.c)continue;const m=k.split(','),x=+m[0],y=+m[1],rx=x+.5-px,ry=y+.5-py;if(rx*rx+ry*ry>R2)continue;const d=CROPS[s.c.t];if(!d)continue;const stage=Math.floor(Math.min(1,s.c.d/d.d)*6);
+  const im=fpSprite('c'+s.c.t+':'+stage+':'+(s.c.wilt?1:0),48,64,c=>{c.setTransform(1,0,0,1,8-x*TS,36-y*TS);drawCrop(x*TS,y*TS,s.c)});add(x+.5,y+.5,im,24,62)}
+ const pcv={};const person2=(id,look,r,u,nm)=>{if(!r||r.inside)return;let c=pcv[id];if(!c){c=pcv[id]=fpSprite('np'+id,56,72,()=>{})}
+  const cx=c.getContext('2d');cx.clearRect(0,0,56,72);try{person(cx,28,60,look,'d',wfd(r.moving,r.wd,u),u)}catch(e){}add(r.x/TS,r.y/TS,c,28,60,1,nm)};
+ NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside)person2('n'+n.id,n.look,r,2,n.name)});
+ SK.forEach(k=>{const r=k.r;if(r&&!r.inside)person2('k'+k.id,skLook(k),r,k.u||2,k.name)});
+ CARS.forEach(c=>{if(c.x===undefined)return;const rx=c.x-px,ry=c.y-py;if(rx*rx+ry*ry>R2)return;const cc=fpSprite('car'+(c.id||'x'),200,140,()=>{});const cx=cc.getContext('2d');cx.clearRect(0,0,200,140);cx.setTransform(1,0,0,1,100-c.x*TS,100-c.y*TS);const og=g;g=cx;try{drawCarW(c)}catch(e){}finally{g=og}cx.setTransform(1,0,0,1,0,0);add(c.x,c.y,cc,100,100)});
+ sp.sort((a,b)=>b.tY-a.tY);
+ for(const s of sp){const im=s.img,hpx=im.height/TS*NH/s.tY,wpx=im.width/TS*NH/s.tY,foot=hor+EH*NH/s.tY,sx=NW/2*(1+s.tX/s.tY),l=sx-s.ax/im.width*wpx,t=foot-s.ay/im.height*hpx,x0=Math.max(0,Math.floor(l)),x1=Math.min(NW-1,Math.ceil(l+wpx)-1);
+  let run=-1;const flush=e=>{if(run<0)return;const sx0=(run-l)/wpx*im.width,sx1=(e+1-l)/wpx*im.width;FPX.drawImage(im,Math.max(0,sx0),0,Math.min(im.width,sx1)-Math.max(0,sx0),im.height,run,t,e+1-run,hpx);run=-1};
+  for(let x=x0;x<=x1;x++){if(s.tY<FPZB[x]){if(run<0)run=x}else flush(x-1)}flush(x1);
+  if(s.lab&&s.tY<7)labs.push([sx,t-2,s.lab,s.tY])}
+ /* ขึ้นจอ: ขยายแบบพิกเซลคม + โทนสีตามเวลา + ฝน */
+ g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalCompositeOperation='source-over';g.drawImage(FPC,0,0,cw,ch);
+ {let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.55);c=mixc(c,[92,110,176],n*.85);if(rain)c=mixc(c,[190,200,215],.25);g.globalCompositeOperation='multiply';g.fillStyle='rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';g.fillRect(0,0,cw,ch);g.globalCompositeOperation='source-over'}
+ if(rain&&!snowDay()){g.strokeStyle='rgba(210,225,245,.45)';g.lineWidth=Math.max(1,cw/900);g.beginPath();for(let i=0;i<70;i++){const x=((i*173.3+tm*260)%cw+cw)%cw,y=((i*97.7+tm*900)%ch+ch)%ch;g.moveTo(x,y);g.lineTo(x-cw*.004,y+ch*.03)}g.stroke()}
+ /* ชื่อคน + จุดเล็ง + ช่องเป้าหมาย */
+ const k=cw/NW;g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
+ labs.forEach(l=>{g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[2],l[0]*k,l[1]*k);g.fillText(l[2],l[0]*k,l[1]*k)});
+ {const tt=target(),rx=tt.x+.5-px,ry=tt.y+.5-py,tX=inv*(fy*rx-fx*ry),tY=inv*(-ply*rx+plx*ry);if(tY>.25&&tY<4){const sxp=(NW/2*(1+tX/tY))*k,syp=(hor+EH*NH/tY)*k,rw=NH/tY*.5*k;g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=Math.max(2,cw/500);g.beginPath();g.ellipse(sxp,syp,rw,rw*.3,0,0,7);g.stroke()}}
+ g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
+ P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0)}
+/* ลากเมาส์/นิ้วบนจอ = หันมอง (เฉพาะเปิดมุมมองบุคคลที่ 1) */
+(()=>{let lx=null;cv.addEventListener('pointerdown',e=>{if(!fpOn())return;lx=e.clientX;FPT.drag=e.pointerId});
+ cv.addEventListener('pointermove',e=>{if(!fpOn()||FPT.drag!==e.pointerId||lx==null)return;const dx=e.clientX-lx;lx=e.clientX;if(e.buttons||e.pointerType==='touch')FPT.d+=dx*.006});
+ const up=e=>{if(FPT.drag===e.pointerId){FPT.drag=null;lx=null}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
+function fpTurn(dt){const tr=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(keys.KeyE?1:0)-(keys.KeyQ?1:0))*2.3+(GP.rx||0)*2.6;P.fa=(P.fa==null?({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0:P.fa)+tr*dt+FPT.d;FPT.d=0;{const cx=Math.cos(P.fa),cy=Math.sin(P.fa);P.dir=Math.abs(cx)>Math.abs(cy)?(cx>0?'r':'l'):(cy>0?'d':'u')}}
 function render(){
  if(!S)return;
  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
- if(scene==='i')renderInt();else if(scene==='m')renderMine();else renderWorldSnapped();
+ if(scene==='i')renderInt();else if(scene==='m')renderMine();else if(fpOn()){try{fpRender()}catch(e){console.error(e);OPT.fp=0;g.setTransform(DPR,0,0,DPR,0,0);renderWorldSnapped()}}else renderWorldSnapped();
  try{tutRender()}catch(e){}
 }
 /* ===== 🎓 คู่มือมือใหม่: เลือกตอนสร้างตัวละคร (S.tut.on) • ลูกศร+ข้อความทีละขั้น เดิน→คุยลุงชัย→ขุด→ปลูก→รดน้ำ→เก็บเกี่ยว→ส่งขาย→ดูภารกิจ • ปิด/เปิดได้ที่ตั้งค่า • ขั้นตอนดูจากสถานะเกมจริง (เซฟเดิมไม่มี S.tut = ไม่แสดง) ===== */
@@ -16246,7 +16360,9 @@ const ck=MP.clock();
  checkCutscene();checkIncoming();updateSwing(dt);chargeTick(dt);
  let mx=joy.dx,my=joy.dy;
  if(CTL==='tap'&&HOLD&&HOLD.on){const hv=holdVec();if(hv){mx=hv[0];my=hv[1]}}
- if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;mx+=GP.x;my+=GP.y;
+ const FPm=fpOn();if(FPm)fpTurn(dt);
+ if((keys.ArrowLeft&&!FPm)||keys.KeyA)mx-=1;if((keys.ArrowRight&&!FPm)||keys.KeyD)mx+=1;if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;mx+=GP.x;my+=GP.y;
+ if(FPm){const c=Math.cos(P.fa||0),s=Math.sin(P.fa||0),wx=-my*c-mx*s,wy=-my*s+mx*c;mx=wx;my=wy}
  if(GO){if(Math.hypot(mx,my)>.22||P.sit||P.sw||scene!==GO.scene)GO=null;else{const v=goStep(dt);if(v){mx=v[0];my=v[1]}}}
  if(BIKE){bikeTick();if(BIKE&&BIKE.st!=='ride'){mx=0;my=0}}
  if(flagHold()){mx=0;my=0;GO=null}
@@ -16256,7 +16372,7 @@ const ck=MP.clock();
  idleTick(dt,m);
  if(DN.on){MP.downMove(mx,my,m,dt)}
  else if(P.sit){if(m>.22)standUp();P.moving=false;if(P.sit)sitRegen(dt)}
- else if(m>.22&&!P.sw){if(m>1){mx/=m;my/=m}P.moving=true;P.t+=dt;if(Math.abs(mx)>Math.abs(my)*1.25)P.dir=mx<0?'l':'r';else if(Math.abs(my)>Math.abs(mx)*1.25)P.dir=my<0?'u':'d';
+ else if(m>.22&&!P.sw){if(m>1){mx/=m;my/=m}P.moving=true;P.t+=dt;if(FPm){}else if(Math.abs(mx)>Math.abs(my)*1.25)P.dir=mx<0?'l':'r';else if(Math.abs(my)>Math.abs(mx)*1.25)P.dir=my<0?'u':'d';
   {runDrain(dt);const wk=(inWater()?.62:1)*gait();tryMove(mx*spd()*dt*wk,my*spd()*dt*wk)}if(S.fishing&&S.fishing.t>.5&&m>.5)S.fishing=null}
  else P.moving=false;
  if(P.sit&&scene!=='w')P.sit=null;
@@ -19120,7 +19236,7 @@ function menu(tab){
   body.push(h('div',{class:'row'},h('span',{},'🎮 จอยเกม (Xbox/จอยทั่วไป): '+(OPT.gp===0?'ปิดอยู่':'เปิดอยู่')+(GP.on?' • เชื่อมต่อ: '+GP.id:'')),h('button',{onclick:()=>{OPT.gp=OPT.gp===0?1:0;persistOpt();sfx('tap');menu('settings')}},OPT.gp===0?'เปิด':'ปิด'),h('button',{onclick:gpTest},'ทดสอบจอย')));
   body.push(h('div',{class:'row'},h('span',{},'🏠 ให้เพื่อนเข้าชมบ้านเรา (ออนไลน์): '+(S.houseOpen?'เปิดอยู่':'ปิดอยู่')),h('button',{onclick:()=>{S.houseOpen=!S.houseOpen;sfx('tap');save();menu('settings')}},S.houseOpen?'ปิด':'เปิด')));
   body.push(h('div',{class:'row',style:'flex-wrap:wrap;align-items:center;gap:6px'},h('span',{style:'flex:1;min-width:120px'},'🎨 กราฟิก\n',h('small',{},'ต่ำ = ลื่นสุด ประหยัดแบต (30 FPS) • กลาง = ปรับความละเอียดอัตโนมัติ • สูง = คมสุด')),...[['ต่ำ',0],['ปานกลาง',1],['สูง',2]].map(([n,v])=>h('button',{class:'b'+(OPT.gfx===v?'':' alt'),style:'margin:0;width:auto;padding:6px 10px;font-size:12px',onclick:e=>{setGfx(v);e.target.parentNode.querySelectorAll('button').forEach((x,i)=>x.className='b'+(i===v?'':' alt'));toast('🎨 กราฟิก: '+n,1200)}},n))));
-  body.push(h('div',{class:'row',style:'flex-wrap:wrap'},(()=>{const lb=h('span',{},'🔭 ระยะมองกล้อง (เห็นพื้นที่กว้างขึ้น): '+(OPT.zoom||100)+'%');const r=h('input',{type:'range',min:100,max:200,step:10,style:'flex:1;min-width:120px'});r.value=OPT.zoom||100;r.addEventListener('input',()=>{OPT.zoom=+r.value;lb.textContent='🔭 ระยะมองกล้อง (เห็นพื้นที่กว้างขึ้น): '+OPT.zoom+'%';persistOpt();resize()});return h('div',{style:'display:flex;width:100%;align-items:center;gap:8px'},lb,r,h('button',{onclick:()=>{OPT.zoom=100;persistOpt();resize();menu('settings')}},'รีเซ็ต'))})()),mk('🎵 เสียงดนตรี','music'),mk('🔊 เสียงเอฟเฟกต์','sfx'),mk('📻 เสียงวิทยุ','rv'),tg('🔇 ปิดเสียงเพลงห้อง (วิทยุหัวห้อง)','jbMute',()=>MP.jbSync()),tg('🍚 แสดงหลอดความอิ่มข้างหลอดพลังงาน','fb',hud),tg('🚽 ระบบฉี่/ขับถ่าย (ปิดได้ ถ้าไม่อยากใช้)','wc',hud),tg('📳 การสั่น','vib'),tg('🔄 สลับอุปกรณ์อัตโนมัติ (ยกเว้นจอบ/ดาบ • ในถ้ำสลับค้อน/ดาบให้)','autoTool'),tg('🎣 ดึงปลาอัตโนมัติ'+arLabel(),'autoReel'),tg('⏩ ข้ามมินิเกมตกปลา'+sfLabel(),'skipFish'),tg('🗣️ เสียงพูดบทสนทนา/คัตซีน (ภาษาไทย)','voice',stopSpeak),h('div',{class:'row'},h('span',{},'🎙️ เสียงตัวละครของฉัน\n',h('small',{},'เลือกเสียงจากเครื่อง • ระดับเสียง • ความเร็ว')),h('button',{onclick:()=>{vcOpen=!vcOpen;menu('settings')}},vcOpen?'ซ่อน':'ปรับ')),...(vcOpen?voiceUI(S.vc||(S.vc=cleanVC({})),()=>S.gender==='f',()=>menu('settings')):[]),h('div',{class:'row'},h('span',{},'🖼️ ปรับความละเอียดอัตโนมัติ\n(ลดความละเอียดเองเมื่อเกมต่ำกว่า ~48 FPS • ปิดถ้าเห็นภาพกระตุก/เบลอเอง)'),h('button',{onclick:()=>{OPT.aq=OPT.aq===0?1:0;persistOpt();if(OPT.aq===0&&FQ.qs<1){FQ.qs=1;FQ.lows=0;resize()}menu('settings')}},OPT.aq===0?'ปิด':'เปิด')),h('div',{class:'row'},h('span',{},'🔋 โหมดประหยัดพลังงาน\n(จำกัด 30 FPS • ลดความละเอียด • ปิดเมฆ/หมอก/แสงพิเศษ)'),h('button',{onclick:()=>{OPT.saver=OPT.saver?0:1;OPT.saverSet=1;persistOpt();applySaver();menu('settings')}},OPT.saver?'เปิด':'ปิด')),
+  body.push(h('div',{class:'row',style:'flex-wrap:wrap'},(()=>{const lb=h('span',{},'🔭 ระยะมองกล้อง (เห็นพื้นที่กว้างขึ้น): '+(OPT.zoom||100)+'%');const r=h('input',{type:'range',min:100,max:200,step:10,style:'flex:1;min-width:120px'});r.value=OPT.zoom||100;r.addEventListener('input',()=>{OPT.zoom=+r.value;lb.textContent='🔭 ระยะมองกล้อง (เห็นพื้นที่กว้างขึ้น): '+OPT.zoom+'%';persistOpt();resize()});return h('div',{style:'display:flex;width:100%;align-items:center;gap:8px'},lb,r,h('button',{onclick:()=>{OPT.zoom=100;persistOpt();resize();menu('settings')}},'รีเซ็ต'))})()),tg('👁️ มุมมองบุคคลที่ 1 (ภาพสามมิติจากสายตา • เฉพาะข้างนอก • หันด้วย ←/→ Q/E หรือลากจอ)','fp',()=>{if(OPT.fp)P.fa=({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0;dirty=1}),mk('🎵 เสียงดนตรี','music'),mk('🔊 เสียงเอฟเฟกต์','sfx'),mk('📻 เสียงวิทยุ','rv'),tg('🔇 ปิดเสียงเพลงห้อง (วิทยุหัวห้อง)','jbMute',()=>MP.jbSync()),tg('🍚 แสดงหลอดความอิ่มข้างหลอดพลังงาน','fb',hud),tg('🚽 ระบบฉี่/ขับถ่าย (ปิดได้ ถ้าไม่อยากใช้)','wc',hud),tg('📳 การสั่น','vib'),tg('🔄 สลับอุปกรณ์อัตโนมัติ (ยกเว้นจอบ/ดาบ • ในถ้ำสลับค้อน/ดาบให้)','autoTool'),tg('🎣 ดึงปลาอัตโนมัติ'+arLabel(),'autoReel'),tg('⏩ ข้ามมินิเกมตกปลา'+sfLabel(),'skipFish'),tg('🗣️ เสียงพูดบทสนทนา/คัตซีน (ภาษาไทย)','voice',stopSpeak),h('div',{class:'row'},h('span',{},'🎙️ เสียงตัวละครของฉัน\n',h('small',{},'เลือกเสียงจากเครื่อง • ระดับเสียง • ความเร็ว')),h('button',{onclick:()=>{vcOpen=!vcOpen;menu('settings')}},vcOpen?'ซ่อน':'ปรับ')),...(vcOpen?voiceUI(S.vc||(S.vc=cleanVC({})),()=>S.gender==='f',()=>menu('settings')):[]),h('div',{class:'row'},h('span',{},'🖼️ ปรับความละเอียดอัตโนมัติ\n(ลดความละเอียดเองเมื่อเกมต่ำกว่า ~48 FPS • ปิดถ้าเห็นภาพกระตุก/เบลอเอง)'),h('button',{onclick:()=>{OPT.aq=OPT.aq===0?1:0;persistOpt();if(OPT.aq===0&&FQ.qs<1){FQ.qs=1;FQ.lows=0;resize()}menu('settings')}},OPT.aq===0?'ปิด':'เปิด')),h('div',{class:'row'},h('span',{},'🔋 โหมดประหยัดพลังงาน\n(จำกัด 30 FPS • ลดความละเอียด • ปิดเมฆ/หมอก/แสงพิเศษ)'),h('button',{onclick:()=>{OPT.saver=OPT.saver?0:1;OPT.saverSet=1;persistOpt();applySaver();menu('settings')}},OPT.saver?'เปิด':'ปิด')),
    h('div',{class:'row'},h('span',{},'⌨️ ปุ่มลัดคีย์บอร์ด (PC)'),h('button',{onclick:kbHelp},'ดู')),h('div',{class:'row'},h('span',{},'⌨️ ตั้งปุ่มคีย์บอร์ดเอง'),h('button',{onclick:kbCfg},'ตั้งค่า')),h('div',{class:'row'},h('span',{},'🎮 ตั้งปุ่มจอยเอง (รวม L1/R1/L2/R2 กดเมนู)'),h('button',{onclick:gpCfg},'ตั้งค่า')),h('div',{class:'row'},h('span',{},'🎮 โหมดควบคุม'),h('button',{onclick:()=>{setCtl(CTL==='tap'?'joy':'tap',true);menu('settings')}},CTL==='tap'?'👆 แตะเดิน':'🕹️ จอยสติ๊ก')),
    h('div',{class:'row'},h('span',{style:'white-space:pre-line'},'🧩 จัดตำแหน่ง/ปรับขนาด/ซ่อนปุ่มบนหน้าจอ\n(ย้ายอิสระได้ทุกกลุ่ม รวมถึงแถบเครื่องมือ • ขนาด 40–260% • แนวตั้งและแนวนอนจำแยกกัน)'),h('button',{onclick:layStart},'จัดตำแหน่ง')),
    h('div',{class:'row'},h('span',{},'🙈 ซ่อนปุ่ม/แผงทั้งหมดบนหน้าจอ\n(PC กด U สลับได้ระหว่างเล่น)'),h('button',{onclick:()=>{uiHide(!OPT.hideUI);menu('settings')}},OPT.hideUI?'ซ่อนอยู่':'แสดง')),
@@ -19648,7 +19764,7 @@ function gpPoll(dt){
  /* คันโยกค้าง: ค่าคงที่เป๊ะเกิน 4 วินาทีทั้งที่ไม่ใช่การกดจริง → ถือว่าเสีย/ค้าง แล้วเมินจนกว่าค่าจะเปลี่ยน */
  if(GP.lx!==null&&Math.hypot(ax-GP.lx,ay-GP.ly)<.0015&&Math.hypot(ax,ay)>.22)GP.still+=dt||.016;else{GP.still=0;if(GP.ign&&GP.lx!==null&&Math.hypot(ax-GP.lx,ay-GP.ly)>.08)GP.ign=0}
  GP.lx=ax;GP.ly=ay;if(GP.still>4)GP.ign=1;if(GP.ign){ax=0;ay=0}
- const [lx,ly]=gpDz(ax,ay),[rx,ry]=std?gpDz(gpNum(p.axes[2]),gpNum(p.axes[3])):[0,0];
+ const [lx,ly]=gpDz(ax,ay),[rx,ry]=std?gpDz(gpNum(p.axes[2]),gpNum(p.axes[3])):[0,0];GP.rx=rx;
  {const sh=Math.hypot(lx,ly)>.5;if(IM!=='pad'&&((sh&&!GP.sh)||p.buttons.some((_,i)=>b(i)&&!pv[i])))IM_SET('pad');GP.sh=sh}
  let x=lx,y=ly;if(std){if(b(14))x-=1;if(b(15))x+=1;if(b(12))y-=1;if(b(13))y+=1}
  const on=M.classList.contains('on'),title=!started;
