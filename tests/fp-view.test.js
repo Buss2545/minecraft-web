@@ -24,8 +24,18 @@ ok(w3.ok&&w3.n>5000,'ตาข่าย 3 มิติถูกสร้าง t
 const yw=JSON.parse(await E(`(()=>{const n=NPCS.find(q=>S.npcR[q.id]&&!S.npcR[q.id].inside),r=S.npcR[n.id];const out=[];for(const d of ['u','d','l','r']){r.dir=d;const dv=DV[d];out.push(Math.round(Math.atan2(dv[0],dv[1])*100)/100)}return JSON.stringify(out)})()`));
 ok(new Set(yw).size===4,'NPC หันตามทิศกิจวัตร (ไม่หันเข้าหาผู้เล่น) '+yw.join(','));
 await E("(()=>{OPT.fp3=0;dirty=1;render()})()");ok(await E("fpOn()"),'ตัวถอยกลับ raycaster ยังทำงาน');await E("OPT.fp3=1");
-/* ในบ้านยังเป็นมุมมองเดิม */
-await E("(()=>{toScene('i','player');dirty=1})()");await p.waitForTimeout(600);ok(await E("scene==='i'&&!fpOn()"),'ในบ้านไม่ใช้บุคคลที่ 1');
+/* ภายในบ้าน/ร้าน และถ้ำ ก็เป็น 3 มิติ: ตาข่ายสร้างขึ้น เดินตามทิศที่หันได้ และออกแล้วกลับมาหันหน้าออกจากประตู */
+await E("(()=>{OPT.fp=1;OPT.fp3=1;S.day=6;toScene('i','grocery');dirty=1;render()})()");await p.waitForTimeout(500);
+const iv=JSON.parse(await E(`(()=>{render();return JSON.stringify({ok:FPG.ok,n:F3.n,sc:scene,fp:fpOn(),fa:P.fa})})()`));
+ok(iv.sc==='i'&&iv.fp&&iv.ok&&iv.n>500,'ในร้านเป็น 3D tri='+iv.n/3);
+const iw=JSON.parse(await E(`(()=>{const y0=P.y;P.fa=-Math.PI/2;keys.KeyW=1;for(let i=0;i<10;i++)update(.03);keys.KeyW=0;return JSON.stringify({dy:P.y-y0})})()`));
+ok(iw.dy<-1,'เดินในร้านตามทิศที่หัน dy='+iw.dy.toFixed(1));
+await E("(()=>{enterMine(1);OPT.fp=1;dirty=1;render()})()");await p.waitForTimeout(500);
+const mv=JSON.parse(await E(`(()=>{render();return JSON.stringify({ok:FPG.ok,n:F3.n,sc:scene})})()`));
+ok(mv.sc==='m'&&mv.ok&&mv.n>300,'ในถ้ำเป็น 3D tri='+mv.n/3);
+await E("(()=>{toScene('w');dirty=1})()");
+
+await E("(()=>{toScene('i','player');OPT.fp=0;dirty=1})()");await p.waitForTimeout(600);ok(await E("scene==='i'&&!fpOn()"),'ปิดแล้วในบ้านกลับภาพเดิม');await E("OPT.fp=1");
 /* ปิดแล้วกลับมามุมมองบน */
 await E("(()=>{toScene('w');OPT.fp=0;dirty=1;render()})()");ok(await E("!fpOn()"),'ปิดแล้วกลับมุมมองเดิม');
 await done(g,'fp-view')})().catch(e=>{console.error(e);process.exit(1)});
