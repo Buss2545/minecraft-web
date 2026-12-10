@@ -4740,7 +4740,7 @@ function fpFacade(b){let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_
    • ถ้าเครื่องไม่รองรับ WebGL จะถอยไปใช้ภาพ raycasting แบบเดิมโดยอัตโนมัติ */
 const FPG={ok:null,gl:null,c:document.createElement('canvas'),pr:null,buf:null,loc:{}};
 const F3={V:new Float32Array(9*260000),n:0,MAX:260000};
-const F3H={};function hc(h,k){const K=h+'|'+(k||1);let c=F3H[K];if(!c){const r=fpRgb(h);k=k||1;c=F3H[K]=[Math.min(1,r[0]/255*k),Math.min(1,r[1]/255*k),Math.min(1,r[2]/255*k)]}return c}
+const F3H={};
 function fpGLInit(){if(FPG.ok!==null)return FPG.ok;FPG.ok=false;try{
  const gl=FPG.c.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return false;
  const vs=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec4 uPr;varying vec3 vC;varying vec3 vN;varying float vD;
@@ -4782,23 +4782,67 @@ function f3tree(t,stp,pal,k){const x=t.x+.5,z=t.y+.7,h=f3hash(t.x,t.y),sc=.9+(h&
  f3box(1.1*sc,.5*sc,1.1*sc,0,1.2*sc,0,g1,[x,0,z,yaw,0]);f3box(.8*sc,.45*sc,.8*sc,0,1.6*sc,0,g2,[x,0,z,yaw+.5,0]);f3box(.45*sc,.4*sc,.45*sc,0,1.95*sc,0,g1,[x,0,z,yaw+1,0])}
 function f3rock(r){const x=r.x+.5,z=r.y+.6,h=f3hash(r.x,r.y),yaw=(h&15)*.4,c=hc('#8d8f95'),c2=hc('#a6a8ae');f3box(.78,.38,.62,0,.19,0,c,[x,0,z,yaw,0]);f3box(.46,.3,.4,.08,.5,0,c2,[x,0,z,yaw+.6,0]);
  if(r.k>0){f3ab(x+.1,.35,z-.3,x+.22,.47,z-.18,hc('#e8c850'))}}
-function f3person(x,z,yaw,look,o){const t=o.t||0,sk=hc(look.skin||'#f5d5b0'),hair=hc(look.hair||'#3a2a24'),sh=hc(look.shirt||'#d6a16a'),pa=hc(look.pants||'#5d5d5d'),sit=!!o.sit,mv=!!o.mv;
- const sc=o.sc||1,sw=mv?Math.sin(t*8)*.7:0,by=sit?-.2*sc:0,c=Math.cos(yaw),s=Math.sin(yaw);
- const W=(lx,ly,lz)=>{lx*=sc;ly*=sc;lz*=sc;return [x+lx*c+lz*s,ly+by,z-lx*s+lz*c]};
- const part=(w,h,d,lx,ly,lz,ox,oy,oz,col,pit)=>{const p=W(lx,ly,lz);f3box(w*sc,h*sc,d*sc,ox*sc,oy*sc,oz*sc,col,[p[0],p[1],p[2],yaw,pit||0])};
- /* ขา */
- if(sit){part(.13,.13,.4,-.09,.4,0,0,0,.2,pa,0);part(.13,.13,.4,.09,.4,0,0,0,.2,pa,0);part(.12,.4,.12,-.09,.3,.4,0,-.15,0,pa,0);part(.12,.4,.12,.09,.3,.4,0,-.15,0,pa,0)}
- else{part(.14,.4,.14,-.09,.4,0,0,-.2,0,pa,sw);part(.14,.4,.14,.09,.4,0,0,-.2,0,pa,-sw)}
- if(look.skirt&&typeof look.skirt==='string'&&look.skirt[0]==='#')part(.4,.2,.26,0,.5,0,0,0,0,hc(look.skirt),0);
- /* ลำตัว หัว แขน */
- part(.34,.38,.2,0,.4,0,0,.19,0,sh,0);
- const ar=o.arms||0;part(.11,.36,.11,-.23,.76,0,0,-.17,0,sh,(mv?-sw:0)-ar);part(.11,.36,.11,.23,.76,0,0,-.17,0,sh,(mv?sw:0)-ar);
- part(.1,.1,.1,-.23,.4,0,0,-.0,0,sk,0);
- part(.24,.24,.24,0,.8,0,0,.12,0,sk,0);
- /* ผม หมวก ตา */
- if(!o.bald){part(.27,.1,.27,0,1.0,0,0,.04,0,hair,0);part(.27,.22,.06,0,.82,-.1,0,.09,0,hair,0);if(look.long||look.hs==='long')part(.27,.34,.07,0,.8,-.11,0,-.04,0,hair,0);part(.06,.1,.26,-.125,.88,0,0,.04,0,hair,0);part(.06,.1,.26,.125,.88,0,0,.04,0,hair,0)}
- if(look.acc==='hat'){part(.4,.04,.4,0,1.04,0,0,0,0,hc('#e8d38a'),0);part(.24,.1,.24,0,1.06,0,0,.05,0,hc('#e8d38a'),0)}
- part(.04,.05,.02,-.06,.86,.125,0,0,0,hc('#22201e'),0);part(.04,.05,.02,.06,.86,.125,0,0,0,hc('#22201e'),0)}
+function f3rgb(s){if(Array.isArray(s))return s;let m=/^#([0-9a-f]{6})/i.exec(s||'');if(m){const n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255]}m=/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s||'');if(m)return[parseInt(m[1]+m[1],16),parseInt(m[2]+m[2],16),parseInt(m[3]+m[3],16)];m=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(s||'');if(m)return[+m[1],+m[2],+m[3]];return[128,128,128]}
+function hc(h,k){const K=h+'|'+(k||1);let c=F3H[K];if(!c){const r=f3rgb(h);k=k||1;c=F3H[K]=[Math.min(1,r[0]/255*k),Math.min(1,r[1]/255*k),Math.min(1,r[2]/255*k)]}return c}
+/* สีชุดแบบเดียวกับ person() ของภาพ 2D: ชุดตามอาชีพ/เทศกาล/ฤดู */
+function f3cols(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit&&OUTD[fit]&&OUTD[fit].top?OUTD[fit]:null,fem=o.g==='f',kim=fit==='kimono',bik=fit==='bikini';
+ const top0=bik?o.skin:kim?(fem?'#e0527a':'#2f4a7a'):(fo?(fo.mt&&o.g!=='f'?fo.mt:fo.top):o.shirt),bot0=bik?o.skin:kim?(fem?'#c93d65':'#243a63'):(fo?(fo.mb&&o.g!=='f'?fo.mb:fo.bot):o.pants);
+ let SW=null;try{SW=seasonWear(o,fit)}catch(e){}
+ const skirt=fit?((fem&&SKF.has(fit))||kim||LNG.has(fit)):o.skirt;
+ return{fit,fem,top:(SW&&SW.top)||top0,bot:(SW&&SW.bot)||bot0,skirt:!!skirt,long:!!(fit&&(LNG.has(fit)||kim||(fit==='thai'&&fem)||fit==='fantasy')),hs:o.hs||(o.long?'long':'short')}}
+function f3person(x,z,yaw,o,op){const C=f3cols(o),t=op.t||0,sit=!!op.sit,mv=!!op.mv,sc=op.sc||1,S=.055*sc,fem=C.fem,fit=C.fit;
+ const top=C.top,bot=C.bot,skin=o.skin,hair=o.hair,sh=(c,f)=>shade(c,f),sw=mv?Math.sin(t*8)*.7:0,by=sit?-1.2*S:0,c=Math.cos(yaw),s=Math.sin(yaw);
+ /* ชิ้นส่วนในพิกัดพิกเซลของภาพ 2D: x กลาง=6, y ลง, z หน้า+ */
+ const P=(cx,cy,w,h,d,col,q)=>{q=q||{};const pvx=q.px!=null?q.px:cx,pvy=q.py!=null?q.py:cy,lx=(pvx-6)*S;
+  f3box(w*S,h*S,d*S,(cx-pvx)*S,-(cy-pvy)*S,(q.z||0)*S,hc(col,q.k),[x+lx*c,(19-pvy)*S+by,z-lx*s,yaw,q.pit||0])};
+ const D=3.05,ey='#2a1a12',bw=sh(hair,.8),lp=fem?'#d0605a':'#a8574a';
+ /* ขา+กระโปรง */
+ const lg=mv?[sw,-sw]:[0,0];
+ if(C.long){P(6,16.5,8.4,5,5.4,bot);P(6,19,8.4,1,5.4,sh(bot,.84));if(!sit){P(4.5,19,3,1,4,'#2b2118',{z:.5});P(7.5,19,3,1,4,'#2b2118',{z:.5})}}
+ else if(sit){[4.5,7.5].forEach(cx=>{P(cx,15.3,3,3,6,C.skirt?skin:bot,{z:2.6});P(cx,17.6,3,5,3,C.skirt?skin:bot,{z:5});P(cx,19.6,3,1,4,'#2b2118',{z:5.4})});if(C.skirt)P(6,15,8.4,3,8.4,bot,{z:1.2})}
+ else{[4.5,7.5].forEach((cx,i)=>{const pp={px:cx,py:14.5,pit:lg[i]};P(cx,17,3,5,3,C.skirt?skin:bot,pp);P(cx,19.2,3,1,4,'#2b2118',Object.assign({z:.5},pp))});if(C.skirt){P(6,15.5,8.4,3,5.4,bot);P(6,17,8.4,1,5.4,sh(bot,.84))}}
+ /* ลำตัว */
+ P(6,12,8,6,4,top);P(6,13.7,8.1,1,4.1,sh(top,.86));P(6,9.6,4,1,4.1,sh(top,1.16));if(!C.skirt)P(6,14.5,8.1,1,4.1,bot);
+ /* แขน */
+ const ar=op.arms||0,aw=mv?[-sw,sw]:[0,0];
+ [[1,0],[11,1]].forEach(a=>{const pp={px:a[0],py:10,pit:aw[a[1]]-ar};P(a[0],12.6,2,5,3,sh(top,.9),pp);P(a[0],15.5,2,1,2.6,skin,pp)});
+ /* หัว + ผม */
+ P(6,5,6,8,6,skin);P(6,8.6,6,.9,6.05,sh(skin,.86));
+ const hs=C.hs,sb=(h)=>sh(hair,h);P(6,1.4,6.6,3.2,6.6,hair);P(6,4.3,6.6,7.6,1.4,hair,{z:-2.8});P(6,3.4,6.6,1.2,.8,sb(1.35),{z:-.5,py:3.4});
+ P(2.8,3.2,.8,2.4,5.8,hair);P(9.2,3.2,.8,2.4,5.8,hair);
+ const hp=(cx,cy,w,h,d,col,z)=>P(cx,cy,w,h,d,col||hair,{z:z});
+ if(hs==='long'||hs==='hime'||hs==='wavy'||hs==='hanbun'||hs==='sidebraid'||hs==='bangs'||hs==='ribbon'){hp(2.2,6,1.2,9,5.4);hp(9.8,6,1.2,9,5.4);hp(6,8,7,9,1.6,hair,-2.6);if(hs==='bangs'||hs==='ribbon'||hs==='hime')hp(6,3.2,6.4,1.4,1,hair,2.8);
+  if(hs==='ribbon'){P(3.8,-.5,2.2,2.2,2,'#e8749b');P(8.2,-.5,2.2,2.2,2,'#e8749b');P(6,-.2,1.6,1.2,1.6,sh('#e8749b',.75))}
+  if(hs==='hanbun'){hp(6,-2,6,3,5,hair);P(6,-1,8,1,5,'#f2c14e')}}
+ else if(hs==='bob'||hs==='curly'||hs==='vintage'){hp(2.2,4,1.2,6,5.4);hp(9.8,4,1.2,6,5.4);hp(6,6,7,6,1.6,hair,-2.6);if(hs!=='bob'){hp(6,-.5,8,3,7.4);hp(1.8,2,2,3,5);hp(10.2,2,2,3,5)}}
+ else if(hs==='pony'){hp(9.6,4,1.4,2,2,hair,-2.6);hp(10.2,7,1.4,6,1.8,hair,-3.2)}
+ else if(hs==='twintail'){[0.8,11.2].forEach(cx=>{P(cx,1.5,2,1.2,2,'#e8749b',{z:-.2});hp(cx,6,2.4,8,2.4,hair,-.2)})}
+ else if(hs==='topbun'||hs==='manbun'||hs==='samurai'){P(6,-2.4,3.4,3,3.4,hair);P(6,-.5,3.6,.9,3.6,hs==='topbun'?'#e8749b':'#c0392b');if(hs==='samurai'){hp(6,7,2.4,10,2.2,hair,-3.4)}}
+ else if(hs==='buns'){P(3,-.8,2.8,2.8,2.8,hair);P(9,-.8,2.8,2.8,2.8,hair)}
+ else if(hs==='spiky'||hs==='quiff'||hs==='undercut'){P(4,-1.2,1.4,1.6,1.4,hair);P(6,-1.6,1.4,2,1.4,hair);P(8,-1.2,1.4,1.6,1.4,hair);if(hs==='quiff')P(6,-1.5,5,2,2.4,hair,{z:1.4})}
+ else if(hs==='mohawk'){P(6,-1.6,1.8,4,6.4,hair)}
+ /* หน้า: ตาขาว+ตาดำ คิ้วชาย ขนตา/แก้ม/ปากหญิง */
+ [4.5,7.5].forEach(cx=>{P(cx,4.5,1.1,1.1,.12,'#ffffff',{z:D});P(cx,5.5,1.1,1.1,.14,ey,{z:D});if(!fem)P(cx,3.4,2.1,.9,.12,bw,{z:D});else{P(cx<6?3.4:8.6,5.5,.9,1,.12,ey,{z:D});P(cx<6?4:8,6.5,1.8,1,.1,'#f2a094',{z:D})}});
+ P(6,7.5,2,1,.12,lp,{z:D});if(!fem)P(6,6.5,2,.8,.1,sh(skin,.93),{z:D});
+ if(GLC[o.acc]){P(4.5,4.8,3,1.2,.2,GLC[o.acc],{z:D+.05});P(7.5,4.8,3,1.2,.2,GLC[o.acc],{z:D+.05})}
+ if(o.face==='mask')P(6,7.4,6.2,3,.3,'#e6f2f8',{z:D+.05});
+ if(o.acc==='hat'){P(6,-.2,10.5,.9,10.5,'#e6c872');P(6,-1.2,6.8,1.8,6.8,'#e6c872');P(6,-.4,7,.5,7,'#c9892b')}
+ /* ชุดตามอาชีพ/เทศกาล (จุดเด่นของแต่ละชุดจากภาพ 2D) */
+ switch(fit){
+  case 'student':if(fem)P(6,9.6,2,1,.2,'#c0392b',{z:2.2});else{P(6,9.6,2,1,.2,'#fff',{z:2.2});P(6,11,1,3,.2,'#c0392b',{z:2.2})}break;
+  case 'scout':P(6,10,4,2,.2,'#2f6fb5',{z:2.2});P(6,0,7,1.6,7,'#6a5a3a');P(6,1,10,.8,10,'#6a5a3a');break;
+  case 'sport':P(6,11.5,8.1,1,4.1,'#fff');P(6,13.5,8.1,1,4.1,'#fff');break;
+  case 'official':P(8.5,10.5,1,1,.2,'#f2c14e',{z:2.2});break;
+  case 'thai':if(fem){P(5.5,10,1,3,.2,'#f2c14e',{z:2.2})}else P(6,9.6,2,1,.2,'#fff',{z:2.2});break;
+  case 'winter':P(6,9.5,6.4,1.2,4.4,'#e8749b');P(8.5,11,1,3,.5,'#e8749b',{z:2});P(6,-.4,6.8,2.4,6.8,'#e8749b');break;
+  case 'fisher':P(6,-.2,10.5,.9,10.5,'#e6d9a8');P(6,-1.4,6.8,2.4,6.8,'#e6d9a8');break;
+  case 'chef':P(6,-.2,6.8,1,6.8,'#e6e6e6');P(6,-2.6,6.8,3.6,6.8,'#fff');P(6,9.5,6.4,1,4.4,'#c0392b');break;
+  case 'overall':P(6,-.2,10.5,.9,10.5,'#d9a441');P(6,-1.6,6.8,3,6.8,'#e8c05a');P(3.5,12,1,5,4.1,bot);P(8.5,12,1,5,4.1,bot);P(6,12.6,4,3,4.1,bot);break;
+  case 'hoodie':P(6,-.4,6.8,2.4,7,'#222');P(6,9.5,8.2,1,4.4,sh(top,.8));break;
+  case 'mohom':P(6,-.2,13,.9,9,'#d9b45a');P(6,-1.6,6,2,6.4,'#e3c26a');break;
+  case 'fantasy':P(6,-.2,9,.9,9,'#3a1d6a');P(6,-2.6,6,3.6,6,'#3a1d6a');break;
+  case 'cute':P(3.8,-1.8,2.2,2.2,2,'#ffb3d1');P(8.2,-1.8,2.2,2.2,2,'#ffb3d1');break;
+ }}
 function f3car(c){const d=c.dir||'r',hz=(d==='l'||d==='r'),k=c.k||'sedan',col=hc(c.col||'#d94a3a'),dk=hc('#2a2a30'),gl=hc('#9ccfe8');const x=c.x,z=c.y+.28;const yaw=hz?Math.PI/2:0;
  const T=[x,0,z,yaw,0],dim={sedan:[2,.85,.5],pick:[2.2,.9,.55],van:[2.3,.95,.85],song:[2.5,.95,.9],moto:[1,.3,.45]}[k]||[2,.85,.5];
  if(k==='moto'){f3box(.3,.1,1,0,.35,0,dk,T);f3box(.3,.28,.5,0,.5,.05,col,T);f3box(.5,.04,.05,0,.74,-.4,dk,T);f3box(.14,.34,.14,0,.65,-.05,hc('#3a6ea8'),T);f3box(.1,.1,.1,0,.93,-.05,hc('#f0cfa8'),T);[-.45,.45].forEach(zz=>f3box(.1,.3,.3,0,.15,zz,dk,T));return}
@@ -4812,7 +4856,8 @@ const F3P={bench(p,x,z){const w=hc('#8a5a32'),dk=hc('#3a2a1c');f3ab(x-.48,.3,z-.
  board(p,x,z){f3ab(x-.4,0,z-.05,x-.32,.8,z+.05,hc('#6a4a2a'));f3ab(x+.32,0,z-.05,x+.4,.8,z+.05,hc('#6a4a2a'));f3ab(x-.46,.5,z-.07,x+.46,1.05,z+.07,hc('#c9a46b'));f3ab(x-.3,.62,z+.07,x-.08,.9,z+.09,hc('#f6f0e0'));f3ab(x+.08,.62,z+.07,x+.3,.9,z+.09,hc('#f2d88a'))},
  bodhi(p,x,z){f3ab(x-.3,0,z-.3,x+.3,1.6,z+.3,hc('#7a5a32'));const g1=hc('#3f9a45'),g2=hc('#2f7a35');f3ab(x-1.1,1.5,z-1.1,x+1.1,2.1,z+1.1,g1);f3ab(x-.8,2.1,z-.8,x+.8,2.6,z+.8,g2);f3ab(x-.45,2.6,z-.45,x+.45,2.95,z+.45,g1)},
  shrine(p,x,z){f3ab(x-.4,0,z-.35,x+.4,.8,z+.35,hc('#e8d8b0'));f3roof(x-.4,z-.35,x+.4,z+.35,.8,.5,hc('#c9a02a'),hc('#e8d8b0'));f3ab(x-.12,0,z+.34,x+.12,.5,z+.4,hc('#3a2a1a'))},
- flagpole(p,x,z){f3ab(x-.04,0,z-.04,x+.04,2.4,z+.04,hc('#cfd2d8'));f3ab(x+.04,1.9,z-.01,x+.74,2.38,z+.01,hc('#d83a2a'))},
+ flagpole(p,x,z){const fr=flagFrac();f3ab(x-.45,0,z-.1,x+.45,.16,z+.1,hc('#6b6b72'));f3ab(x-.06,.16,z-.06,x+.06,3.8,z+.06,hc('#9a9aa2'));f3ab(x-.12,3.8,z-.12,x+.12,4.04,z+.12,hc('#f2c14e'));
+  if(fr>0){const cs=['#a51931','#f4f5f8','#2d2a4a','#f4f5f8','#a51931'],hs=[4,4,8,4,4],top=(22+fr*96)/32;for(let i=0;i<6;i++){let yy=top;const w=fr>.98?Math.sin(time*4+i)*.05:0,zz=z+(fr>.98?Math.sin(time*3+i*.9)*.06*i/5:0);for(let j=0;j<5;j++){const h=hs[j]/32;f3ab(x+.06+i*.19,yy-h+w,zz-.015,x+.06+(i+1)*.19+.005,yy+w,zz+.015,hc(cs[j]));yy-=h}}}},
  bin(p,x,z){f3ab(x-.18,0,z-.18,x+.18,.5,z+.18,hc('#5a6068'));f3ab(x-.2,.5,z-.2,x+.2,.55,z+.2,hc('#3a3d44'))},
  post(p,x,z){f3ab(x-.07,0,z-.07,x+.07,.9,z+.07,hc('#8a5a32'))},
  grave(p,x,z){f3ab(x-.3,0,z-.18,x+.3,.1,z+.3,hc('#8d8f95'));f3ab(x-.2,.1,z-.06,x+.2,.7,z+.04,hc('#a6a8ae'))},
@@ -4855,7 +4900,7 @@ function fpRender3D(){
   const lc=wl?hc('#9a8a4a'):hc(g0<.5?'#6fbf4a':'#3f9a45');for(let i=0;i<4;i++){const ox=(i&1)?.7:.3,oz=(i&2)?.7:.3;f3ab(x+ox-.03,.07,z+oz-.03,x+ox+.03,.07+hh,z+oz+.03,lc);if(g0>.55)f3ab(x+ox-.07,.07+hh*.55,z+oz-.07,x+ox+.07,.07+hh*.55+.14,z+oz+.07,hc(wl?'#8a7a40':(d.fruit||'#e9503a')))}}
  /* ผู้คน */
  const labs=[],pers=(id,look,r,u,nm,nn)=>{if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2))return;const dv=DV[r.dir||'d']||DV.d,A=nn&&r.at&&!r.moving?((NAD[nn.id]||{})[r.loc]||NAG[r.loc]):null;
-  f3person(x,z,Math.atan2(dv[0],dv[1]),look,{t:tm+id*.37,mv:!!r.moving,sit:!!(A&&A.sit),arms:A&&!A.sit?.8:0,sc:u<2?.78:1});if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
+  f3person(x,z,Math.atan2(dv[0],dv[1]),look,{t:tm+id*.37,mv:!!r.moving,sit:!!(A&&A.sit),arms:A&&!A.sit?.8:0,sc:u<2?.8:1.0});if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
  NPCS.forEach(nn=>pers(nn.id.length,nn.look,S.npcR[nn.id],2,nn.name,nn));SK.forEach(k=>pers(k.id.length,skLook(k),k.r,k.u||2,k.name));
  CARS.forEach(c=>{if(c.x===undefined||!vis(c.x,c.y,2))return;try{f3car(c)}catch(e){}});
  /* ช่องเป้าหมาย */
