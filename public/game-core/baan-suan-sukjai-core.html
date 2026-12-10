@@ -20238,14 +20238,16 @@ function yuPost(){const r=S.npcR&&S.npcR.yuri;if(r&&r.inside==='school'&&yuRoomN
  };
  Object.assign(NACT,{yuri:{yuFlag:'ยืนเคารพธงชาติหน้าโรงเรียน','in:school':'สอนภาษาอังกฤษอยู่ที่โรงเรียน',yuOnsen:'แช่ออนเซ็นอ่านหนังสือเล่มเล็ก ♨️ (ไม่เกิน 1 ชั่วโมง)',market:'เลือกซื้อของใช้ที่ตลาด',plazaW:'นั่งอ่านนิยายภาษาอังกฤษที่ลานกลาง',plazaE:'นั่งอ่านนิยายภาษาอังกฤษที่ลานกลาง',dock:'นั่งอ่านหนังสือที่ท่าน้ำริมทะเลสาบ',lake:'นั่งอ่านหนังสือริมทะเลสาบ','in:grocery':'แวะซื้อขนมที่ร้านชำ'}});
  Object.assign(NAD,{yuri:{yuOnsen:{k:'book',f:'lr',sit:1},plazaW:{k:'book',f:'lr'},plazaE:{k:'book',f:'lr'},dock:{k:'book',f:'lr',sit:1},lake:{k:'book',f:'lr',sit:1}}});
-/* 🪑 NPC ที่กิจวัตรเขียนว่า "นั่ง..." ต้องนั่งจริงและมีที่นั่งรองรับ: ตั้งท่านั่งใน NAD + วางม้านั่งตรงจุดนั้น (ไม่ขวางทาง ไม่ทึบ) */
-(()=>{const done=new Set();Object.keys(NACT).forEach(id=>Object.keys(NACT[id]).forEach(l=>{const t=NACT[id][l];if(l.indexOf('in:')===0||l==='street'||!/นั่ง|พักผ่อน|อ่านหนังสือ/.test(t)||!LOC[l])return;
- const a=((NAD[id]=NAD[id]||{})[l]=Object.assign({k:(NAG[l]&&NAG[l].k)||'chat',f:'lr'},NAD[id][l]||{}));a.sit=1;
- const x=LOC[l][0],y=LOC[l][1],k=Math.round(x*2)+','+Math.round(y*2);if(done.has(k))return;done.add(k);
- const tx=Math.floor(x),ty=Math.floor(y),gd=(ground[ty]||[])[tx];
- if(PROPS.some(q=>q.t==='bench'&&Math.abs(q.x+.5-x)<1.3&&Math.abs(q.y+.5-y)<1.3))return;
- if(gd===2||gd===9)return;
- SEATS.push({t:'bench',x:x-.5,y:y-22/TS,seat:1})}))})();
+/* 🪑 NPC ที่กิจวัตรเขียนว่า "นั่ง..." ต้องนั่งจริงและมีที่นั่งรองรับ: ตั้งท่านั่งใน NAD + วางม้านั่ง (ไม่ขวางทาง ไม่ทึบ)
+   • จุดที่อยู่ใกล้กัน (ไม่เกิน 5 ช่อง) ใช้ม้านั่งตัวเดียวร่วมกัน ไม่วางเยอะเกินไป • จุดที่ติดม้านั่งเดิม (ทึบ นั่งไม่ได้) ย้ายไปนั่งม้านั่งใหม่ที่ใกล้ที่สุด */
+(()=>{const locs={},near=[];Object.keys(NACT).forEach(id=>Object.keys(NACT[id]).forEach(l=>{const t=NACT[id][l];if(l.indexOf('in:')===0||l==='street'||!/นั่ง|พักผ่อน|อ่านหนังสือ/.test(t)||!LOC[l])return;
+ const a=((NAD[id]=NAD[id]||{})[l]=Object.assign({k:(NAG[l]&&NAG[l].k)||'chat',f:'lr'},NAD[id][l]||{}));a.sit=1;locs[l]=1}));
+ const seats=[],ben=PROPS.filter(q=>q.t==='bench'),nb=(x,y)=>ben.some(q=>Math.abs(q.x+.5-x)<2.6&&Math.abs(q.y+.5-y)<2.6);
+ const join=(l,mx)=>{const x=LOC[l][0],y=LOC[l][1];let b=null,bd=mx;seats.forEach(s=>{const d=Math.hypot(s.cx-x,s.cy-y);if(d<=bd){bd=d;b=s}});return b};
+ Object.keys(locs).forEach(l=>{const x=LOC[l][0],y=LOC[l][1],gd=(ground[Math.floor(y)]||[])[Math.floor(x)];if(gd===2||gd===9)return;if(nb(x,y)){near.push(l);return}
+  const s=join(l,5);if(s)s.l.push(l);else seats.push({cx:x,cy:y,l:[l]})});
+ near.forEach(l=>{const s=join(l,14);if(s)s.l.push(l);else{const x=LOC[l][0],y=LOC[l][1];seats.push({cx:x,cy:y,l:[l]})}});
+ seats.forEach(s=>{if(s.l.length>1)s.l.forEach((l,i)=>{LOC[l][0]=s.cx+(i%2?.3:-.3);LOC[l][1]=s.cy});SEATS.push({t:'bench',x:s.cx-.5,y:s.cy-22/TS,seat:1})})})();
  if(typeof NDEST!=='undefined')Object.assign(NDEST,{yuFlag:'หน้าโรงเรียน',yuOnsen:'ออนเซ็น (น้ำพุร้อน)'});
  Object.assign(NPC_HAB,{yuri:{g:[0,0],m:[[6.8,7.4,['🍙','🍵']],[12,12.7,['🍱','🍵']],[19,20,['🍚','🍵']]],th:44,c:['#f4f0e4','#9ad3f0']}});
 })();
