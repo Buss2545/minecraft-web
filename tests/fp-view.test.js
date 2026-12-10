@@ -18,6 +18,12 @@ const nv=JSON.parse(await E(`(()=>{const n=NPCS[0],r=S.npcR[n.id];const dirs=['u
 ok(nv.length===4,'ทิศ NPC เทียบกับกล้องเปลี่ยนตามมุมมอง '+nv.join(','));
 const rt=await E(`(()=>{const n=NPCS.find(q=>NAD[q.id]&&NAD[q.id].square&&NAD[q.id].square.sit)||NPCS[0];return !!S.npcR[n.id]&&typeof nDraw==='function'})()`);ok(rt,'ตารางกิจวัตร/ท่าทางเดิมยังอยู่');
 await E("(()=>{P.sw={id:'hoe',t:.28,dir:'r',fired:1};dirty=1;render()})()");ok(await E("!!OPT.fp"),'วาดมือ/เครื่องมือไม่ error');
+/* 3D โลว์โพลี (WebGL): ใช้ตาข่ายสามเหลี่ยมจริง ตัวละครเป็นโมเดลบล็อกไม่หมุนเข้าหาผู้เล่น */
+const w3=JSON.parse(await E(`(()=>{OPT.fp=1;OPT.fp3=1;P.x=20*TS;P.y=11*TS;P.fa=0;dirty=1;render();return JSON.stringify({ok:FPG.ok,n:F3.n})})()`));
+ok(w3.ok&&w3.n>5000,'ตาข่าย 3 มิติถูกสร้าง tri='+w3.n/3);
+const yw=JSON.parse(await E(`(()=>{const n=NPCS.find(q=>S.npcR[q.id]&&!S.npcR[q.id].inside),r=S.npcR[n.id];const out=[];for(const d of ['u','d','l','r']){r.dir=d;const dv=DV[d];out.push(Math.round(Math.atan2(dv[0],dv[1])*100)/100)}return JSON.stringify(out)})()`));
+ok(new Set(yw).size===4,'NPC หันตามทิศกิจวัตร (ไม่หันเข้าหาผู้เล่น) '+yw.join(','));
+await E("(()=>{OPT.fp3=0;dirty=1;render()})()");ok(await E("fpOn()"),'ตัวถอยกลับ raycaster ยังทำงาน');await E("OPT.fp3=1");
 /* ในบ้านยังเป็นมุมมองเดิม */
 await E("(()=>{toScene('i','player');dirty=1})()");await p.waitForTimeout(600);ok(await E("scene==='i'&&!fpOn()"),'ในบ้านไม่ใช้บุคคลที่ 1');
 /* ปิดแล้วกลับมามุมมองบน */
