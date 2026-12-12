@@ -1,0 +1,16 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await E("closeM&&closeM();OPT.fp=1;OPT.fp3=1;toScene('w');P.x=26.5*TS;P.y=24*TS;P.fa=-Math.PI/2");
+ const r=JSON.parse(await E(`(()=>{const o={};
+  FPT.pit=0;fpTurn(.016);o.p0=FPT.pit;
+  FPT.dp=5;fpTurn(.016);o.top=FPT.pit;FPT.dp=-9;fpTurn(.016);o.bot=FPT.pit;FPT.dp=0;FPT.pit=.5;
+  o.render=!!(fp3Try(fpRender3D));o.ok=FPG.ok;
+  o.hy=1;S.bup=0;fpBuild();o.lotOff=bOff(BID.barn);o.lotMarked=!!FPPM[BID.barn.x1+','+BID.barn.y1];
+  FPT.pit=0;return JSON.stringify(o)})()`));
+ ok(r.p0===0,'ไม่ก้มเงยเมื่อไม่ได้ขยับ '+r.p0);
+ ok(r.top>1&&r.top<=1.1+1e-6,'เงยสุดถูกจำกัดที่ ~63° '+r.top);
+ ok(r.bot<-1&&r.bot>=-1.1-1e-6,'ก้มสุดถูกจำกัดที่ ~63° '+r.bot);
+ ok(r.ok===true,'เรนเดอร์ 3D ยังทำงานตอนก้มเงย');
+ ok(r.lotOff&&r.lotMarked,'ที่ว่างโรงนาวาดเป็นลานดิน ไม่เป็นกล่องทึบ');
+ ok(!errs.length,'ไม่มี page error '+errs.join('|'));
+ await done(g,'fp-pitch')})().catch(e=>{console.error(e);process.exit(1)});

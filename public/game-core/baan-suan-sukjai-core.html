@@ -4701,12 +4701,13 @@ function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save(
    • เดิน: W/S หน้า-หลัง, A/D ก้าวข้าง, ←/→ หรือ Q/E หรือลากเมาส์/นิ้วบนจอ = หันมอง, จอยเกมแพด: คันโยกขวา
    • ทิศ P.dir ถูกตั้งตามที่หันหน้า เครื่องมือ/คุย/ใช้ของทำงานกับช่องข้างหน้าเหมือนเดิม • ใช้ได้เฉพาะโลกข้างนอก (ในบ้านยังเป็นมุมมองเดิม) */
 const fpOn=()=>!!OPT.fp&&!!S&&(scene==='w'||((scene==='i'||scene==='m')&&OPT.fp3!==0&&FPG.ok!==false));
-const FPT={d:0,drag:null};
+const FPT={d:0,dp:0,pit:0,drag:null};/* pit = มุมก้ม/เงย (เรเดียน, + = เงยขึ้น) */
 const FPC=document.createElement('canvas'),FPX=FPC.getContext('2d');let FPI=null,FPD=null,FPZB=null;
 const FPCOL={};function fpRgb(h){let c=FPCOL[h];if(!c){const n=parseInt(h.slice(1),16);c=FPCOL[h]=[n>>16&255,n>>8&255,n&255]}return c}
 const FPS={},EH=.8;let FPBM=null,FPPM=null,FPSIG='';
 function fpBuild(){const sig=BLD.length+':'+(S&&S.barnB?1:0)+':'+PROPS.length;if(FPBM&&sig===FPSIG)return;FPSIG=sig;FPBM={};FPPM={};
  BLD.forEach(b=>{if(b.type==='decor'||bOff(b))return;for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++)FPBM[x+','+y]=b});
+ BLD.forEach(b=>{if(b.type==='barn'&&bOff(b))for(let y=b.y1;y<=b.y2;y++)for(let x=b.x1;x<=b.x2;x++)FPPM[x+','+y]=1});/* ที่ว่างโรงนา: วาดเองเป็นลานดิน ไม่ต้องเป็นกล่องทึบ */
  PROPS.concat(SEATS).forEach(p=>{const w=p.w||1,h=p.h||1;for(let y=Math.floor(p.y);y<Math.floor(p.y)+h;y++)for(let x=Math.floor(p.x);x<Math.floor(p.x)+w;x++)FPPM[x+','+y]=1});BINS.forEach(b=>{FPPM[b.x+','+b.y]=1});FPPM[TRASH.x+','+TRASH.y]=1}
 function fpTile(x,y){if(x<WX0||x>WX1||y<WY0||y>WY1)return 2;const k=x+','+y;if(FPBM[k])return 1;const gr=ground[y][x];
  if(gr===9)return 2;if(gr===10||gr===12)return 3;
@@ -4744,18 +4745,18 @@ const F3={V:new Float32Array(9*900000),n:0,MAX:900000};
 const F3H={};
 function fpGLInit(){if(FPG.ok!==null)return FPG.ok;FPG.ok=false;try{
  const gl=FPG.c.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return false;
- const vs=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec4 uPr;varying vec3 vC;varying vec3 vN;varying float vD;
- void main(){vec3 d=aP-uCam;float xv=dot(d,uR);float yv=d.y;float zv=dot(d,uF);gl_Position=vec4(xv*uPr.x,yv*uPr.y,zv*uPr.z+uPr.w,zv);vC=aC;vN=aN;vD=zv;}`;
+ const vs=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec3 uU;uniform vec4 uPr;varying vec3 vC;varying vec3 vN;varying float vD;
+ void main(){vec3 d=aP-uCam;float xv=dot(d,uR);float yv=dot(d,uU);float zv=dot(d,uF);gl_Position=vec4(xv*uPr.x,yv*uPr.y,zv*uPr.z+uPr.w,zv);vC=aC;vN=aN;vD=zv;}`;
  const fs=`precision mediump float;uniform vec3 uL;uniform vec3 uSun;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uTint;uniform vec2 uFd;varying vec3 vC;varying vec3 vN;varying float vD;
  void main(){float dl=abs(dot(normalize(vN),uL));vec3 col=vC*(uAmb+uSun*dl)*uTint;float f=clamp((vD-uFd.x)/(uFd.y-uFd.x),0.,1.);col=mix(col,uFog,f);gl_FragColor=vec4(col,1.);}`;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('link');
- try{const vs2=`attribute vec3 aP;attribute vec2 aU;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec4 uPr;varying vec2 vU;varying float vD;
- void main(){vec3 d=aP-uCam;float xv=dot(d,uR);float yv=d.y;float zv=dot(d,uF);gl_Position=vec4(xv*uPr.x,yv*uPr.y,zv*uPr.z+uPr.w,zv);vU=aU;vD=zv;}`,fs2=`precision mediump float;uniform sampler2D uT;uniform vec3 uSun;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uTint;uniform vec2 uFd;varying vec2 vU;varying float vD;
+ try{const vs2=`attribute vec3 aP;attribute vec2 aU;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec3 uU;uniform vec4 uPr;varying vec2 vU;varying float vD;
+ void main(){vec3 d=aP-uCam;float xv=dot(d,uR);float yv=dot(d,uU);float zv=dot(d,uF);gl_Position=vec4(xv*uPr.x,yv*uPr.y,zv*uPr.z+uPr.w,zv);vU=aU;vD=zv;}`,fs2=`precision mediump float;uniform sampler2D uT;uniform vec3 uSun;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uTint;uniform vec2 uFd;varying vec2 vU;varying float vD;
  void main(){vec4 t=texture2D(uT,vU);if(t.a<.04)discard;vec3 col=t.rgb*(uAmb+uSun*.6)*uTint;float f=clamp((vD-uFd.x)/(uFd.y-uFd.x),0.,1.);col=mix(col,uFog,f);gl_FragColor=vec4(col*t.a,t.a);}`;
-  const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,vs2));gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,fs2));gl.linkProgram(p2);if(gl.getProgramParameter(p2,gl.LINK_STATUS)){FPG.p2=p2;FPG.l2={};['aP','aU'].forEach(n=>FPG.l2[n]=gl.getAttribLocation(p2,n));['uCam','uF','uR','uPr','uSun','uAmb','uFog','uTint','uFd','uT'].forEach(n=>FPG.l2[n]=gl.getUniformLocation(p2,n));FPG.qb=gl.createBuffer();FPG.tx={}}}catch(e){FPG.p2=null}
+  const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,vs2));gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,fs2));gl.linkProgram(p2);if(gl.getProgramParameter(p2,gl.LINK_STATUS)){FPG.p2=p2;FPG.l2={};['aP','aU'].forEach(n=>FPG.l2[n]=gl.getAttribLocation(p2,n));['uCam','uF','uR','uU','uPr','uSun','uAmb','uFog','uTint','uFd','uT'].forEach(n=>FPG.l2[n]=gl.getUniformLocation(p2,n));FPG.qb=gl.createBuffer();FPG.tx={}}}catch(e){FPG.p2=null}
  gl.useProgram(pr);FPG.gl=gl;FPG.pr=pr;FPG.buf=gl.createBuffer();
- ['aP','aN','aC'].forEach(n=>FPG.loc[n]=gl.getAttribLocation(pr,n));['uCam','uF','uR','uPr','uL','uSun','uAmb','uFog','uTint','uFd'].forEach(n=>FPG.loc[n]=gl.getUniformLocation(pr,n));
+ ['aP','aN','aC'].forEach(n=>FPG.loc[n]=gl.getAttribLocation(pr,n));['uCam','uF','uR','uU','uPr','uL','uSun','uAmb','uFog','uTint','uFd'].forEach(n=>FPG.loc[n]=gl.getUniformLocation(pr,n));
  FPG.c.addEventListener('webglcontextlost',e=>{e.preventDefault();FPG.ok=false});FPG.ok=true}catch(e){console.warn('FP3D off',e);FPG.ok=false}return FPG.ok}
 function f3tri(a,b,c,col){if(F3.n+3>F3.MAX)return;const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;const V=F3.V;let o=F3.n*9;
  for(let i=0;i<3;i++){const p=i===0?a:i===1?b:c;V[o++]=p[0];V[o++]=p[1];V[o++]=p[2];V[o++]=nx;V[o++]=ny;V[o++]=nz;V[o++]=col[0];V[o++]=col[1];V[o++]=col[2]}F3.n+=3}
@@ -4806,6 +4807,30 @@ function f3school(b,lit){const x0=b.x1,x1=b.x2+1,z0=b.y1,z1=b.y2+1,cs=(x0+x1)/2,
  /* ต้นไม้กระถาง */
  f3pot(x1-.3,z1+.3,'#ffffff');f3pot(x0+.25,z1+.3,'#f6d34a')}
 const zc2=(a,b)=>(a+b)/2;
+/* 🏗️ ที่ว่างโรงนา (ยังไม่สร้าง) และไซต์ก่อสร้างข้ามคืน แบบ 3D ตาม barnLotParts ของภาพ 2D */
+function f3barnLot(b){const pend=!!(S&&S.bup),px=1/TS,gx=b.x1+4*px,gz=b.y1+.7,gw=(b.x2-b.x1+1)-8*px,gd=(b.y2-b.y1+1)-.7-6*px,gx1=gx+gw,gz1=gz+gd,wood=hc('#8a5a30'),wood2=hc('#a8743d');
+ f3ab(gx,0,gz,gx1,.035,gz1,hc('#b49a68'));f3ab(gx,.035,gz,gx1,.045,gz+3*px,hc('#cdb683'));f3ab(gx,.035,gz1-3*px,gx1,.045,gz1,hc('#9c8556'));
+ for(let i=0;i<14;i++){const sx=gx+.3+((i*53)%Math.max(8,gw*TS-18))*px,sz=gz+.3+((i*29)%Math.max(8,gd*TS-16))*px;f3ab(sx,.045,sz,sx+.19,.052,sz+.06,hc('#8c7448'))}
+ const sx0=b.x1+4*px,sbz=b.y2+1-4*px;
+ const sign=(bg,l1,l2,fg)=>{f3ab(sx0+13*px,0,sbz-.1,sx0+17*px,.9,sbz-.04,hc('#5a3a1e'));f3ab(sx0+2*px,.62,sbz-.12,sx0+54*px,1.38,sbz-.04,hc(bg));f3ab(sx0+3*px,.64,sbz-.04,sx0+53*px,.66,sbz-.02,hc('#7a5530'));f3ab(sx0+3*px,1.34,sbz-.04,sx0+53*px,1.36,sbz-.02,hc('#7a5530'));
+  f3sg(sx0+28*px,1.15,sbz-.01,l1,fg,.19,1.2,[0,1]);f3sg(sx0+28*px,.85,sbz-.01,l2,fg,.16,1.2,[0,1])};
+ if(!pend){/* เชือกวางบนพื้น + หลักมุม + กองไม้ + ก้อนหิน + ป้ายที่ว่าง */
+  const ix0=gx+4.5*px,iz0=gz+4.5*px,ix1=gx1-5.5*px,iz1=gz1-7.5*px,rc=hc('#f0e2b4'),t=.025;
+  f3ab(ix0,.05,iz0,ix1,.075,iz0+t,rc);f3ab(ix0,.05,iz1,ix1,.075,iz1+t,rc);f3ab(ix0,.05,iz0,ix0+t,.075,iz1,rc);f3ab(ix1,.05,iz0,ix1+t,.075,iz1,rc);
+  [[gx+2*px,gz+2*px],[gx1-6*px,gz+2*px],[gx1-6*px,gz1-8*px]].forEach(([x,z])=>{f3ab(x,0,z,x+.13,.5,z+.13,hc('#7a5530'));f3ab(x-.01,.5,z-.01,x+.14,.56,z+.14,hc('#e0b24a'))});
+  for(let i=0;i<4;i++){const y0=.04+i*.13,xx=gx1-60*px;f3ab(xx+(i%2)*.04,y0,gz+.35,xx+1.06+(i%2)*.04,y0+.11,gz+.53,hc(i%2?'#a8794a':'#bd8a55'))}
+  [[gx+14*px,gz1-22*px,.5],[gx+30*px,gz1-18*px,.4],[gx+20*px,gz1-12*px,.45]].forEach(([x,z,s])=>{f3ell(s*.5,s*.38,s*.42,0,s*.3,0,hc('#9a9aa2'),[x+s*.4,0,z+s*.3,0,0],8,5)});
+  sign('#e9d6b0','ที่ว่าง','สร้างโรงนา','#4a2e18')}
+ else{/* ไซต์ก่อสร้าง: เสาไม้ คานขวาง ผ้าใบน้ำเงิน ป้ายเหลือง */
+  const tt=time||0,yb=.0;[gx+10*px,gx+gw*.33,gx+gw*.66,gx1-14*px].forEach(x=>{f3ab(x,0,gz+.55,x+.16,1.55,gz+.71,wood)});
+  f3ab(gx+8*px,.95,gz+.55,gx1-4*px,1.07,gz+.71,wood2);f3ab(gx+8*px,1.7,gz+.55,gx1-4*px,1.82,gz+.71,wood2);
+  [[gx+12*px,gx+gw*.33+.1],[gx1-12*px,gx+gw*.66+.1]].forEach(([a,c])=>{f3ab(Math.min(a,c),.1,gz1-.5,Math.max(a,c),.2,gz1-.38,wood)});
+  const tx0=gx+gw*.33+.16,tx1=gx+gw*.66;f3q([tx0,1.05,gz+.4],[tx1,1.05,gz+.4],[tx1,1.7,gz+.62],[tx0,1.7,gz+.62],hc('#4a8ec4'));f3q([tx0,1.05,gz+.7],[tx1,1.05,gz+.7],[tx1,1.7,gz+.5],[tx0,1.7,gz+.5],hc('#4a8ec4'));
+  for(let i=0;i<4;i++)f3ab(gx+.8,.04+i*.13,gz1-.55,gx+1.8,.15+i*.13,gz1-.4,hc(i%2?'#a8794a':'#bd8a55'));
+  f3ab(gx+gw*.78-.18,.04,gz1-.55,gx+gw*.78+.18,.3,gz1-.2,hc('#b88a52'));
+  f3ab(gx+gw*.78-.03,.3+Math.max(0,Math.sin(tt*9))*.12,gz1-.5,gx+gw*.78+.03,.78+Math.max(0,Math.sin(tt*9))*.12,gz1-.44,hc('#5a3a1e'));f3ab(gx+gw*.78-.14,.78+Math.max(0,Math.sin(tt*9))*.12,gz1-.53,gx+gw*.78+.14,.9+Math.max(0,Math.sin(tt*9))*.12,gz1-.41,hc('#8a8f98'));
+  sign('#f2c14e','กำลังสร้าง','เสร็จพรุ่งนี้เช้า','#3a2410')}
+}
 function f3building(b,lit){if(b.id==='school'){f3school(b,lit);return}const bw=b.x2-b.x1+1,bd=b.y2-b.y1+1,x0=b.x1,x1=b.x2+1,z0=b.y1,z1=b.y2+1,SH=b.type==='shop'?SHP[b.id]:null,wall=hc(SH?SH.wall:(b.wall||'#e8dcc0')),roof=hc(b.type==='temple'?'#b5261e':b.type==='barn'?'#6b3a2a':SH?SH.roof:(b.roof||'#8a4a3a')),cx=b.d+1;
  if(b.type==='cave'){/* ภูเขาสูงเป็นชั้นๆ เหมือนภาพ 2D: ยอดสูง ปากถ้ำมีโครงไม้ รางรถเข็นแร่ */
   const g1=hc('#7b7f88'),g2=hc('#6a6e77'),g3=hc('#8b8f98'),g4=hc('#5a5d66'),bh=bd;
@@ -5016,8 +5041,7 @@ function fpRender3D(){
  /* ท้องฟ้า (2D) */
  let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));
  if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}
- g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,ch*.62);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
- g.fillStyle=gr;g.fillRect(0,0,cw,ch*.62);g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,ch*.5,cw,ch*.5);
+ g.setTransform(1,0,0,1,0,0);f3skyBg(top,hz,cw,ch);
  /* สร้างตาข่าย */
  F3.n=0;const R=17,R2=R*R,ix0=Math.floor(px-R),ix1=Math.ceil(px+R),iy0=Math.floor(py-R),iy1=Math.ceil(py+R);
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
@@ -5032,7 +5056,7 @@ function fpRender3D(){
   if(gk===9&&!(tx<WX0||tx>WX1||ty<WY0||ty>WY1)||tx<WX0||tx>WX1||ty<WY0||ty>WY1){const hh=.9+((h>>4)&3)*.12;f3ab(tx+.02,0,ty+.02,tx+.98,hh,ty+.98,hc((h&1)?'#2f7a3f':'#3a8a48'));f3ab(tx+.15,hh,ty+.15,tx+.85,hh+.18,ty+.85,hc('#3f9a4a'))}
   else if(gk===10||gk===12){const wd=hc('#a8793f');f3ab(tx+.42,0,ty+.42,tx+.58,.7,ty+.58,wd);f3ab(tx,.45,ty+.46,tx+1,.52,ty+.54,wd);f3ab(tx,.28,ty+.46,tx+1,.35,ty+.54,wd)}
   else if(!FPBM[tx+','+ty]&&!TR[tx+','+ty]&&!ROCKS[tx+','+ty]&&!FPPM[tx+','+ty]&&solid[ty]&&solid[ty][tx]&&gk!==2&&gk!==4&&gk!==9&&!(S.placed[tx+','+ty]&&PLACE_SOLID[S.placed[tx+','+ty]])){f3ab(tx+.05,0,ty+.05,tx+.95,.7,ty+.95,hc('#7d6c58'))}}
- BLD.forEach(b=>{if(bOff(b))return;if(!vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,(b.x2-b.x1+b.y2-b.y1)/2+4))return;let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}f3building(b,lit)});
+ BLD.forEach(b=>{if(bOff(b)){if(b.type==='barn'&&vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,6)){try{f3barnLot(b)}catch(e){console.error(e)}}return}if(!vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,(b.x2-b.x1+b.y2-b.y1)/2+4))return;let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}f3building(b,lit)});
  trees.forEach(t=>{const k=t.x+','+t.y,stp=S.stump[k]||0;if(stp!==0&&TFALL[k])return;if(!vis(t.x+.5,t.y+.5,2))return;f3tree(t,stp,pal)});
  for(const k in ROCKS){const r=ROCKS[k];if(S.broken[k]||!vis(r.x+.5,r.y+.5,1.5))continue;f3rock(r)}
  /* 🗑️ ถังขยะหมู่บ้าน (BINS ถังฟ้า) และถังขยะข้างบ้านลุงชัย (TRASH ถังเขียว) ตามภาพ 2D: ตัวถังเรียวลง ขอบฝา มือจับ แถบสว่าง และป้าย ♻ */
@@ -5113,27 +5137,27 @@ function f3handBuild(px,py,fx,fy,EYE){
  else F3HS.hist.length=0;
  if(id==='can'&&pour>.25){const sp0=T(10.5,4,0),tt=now/1000;for(let i=0;i<7;i++){const k=((tt*2.4+i/7)%1),pt=[sp0[0]+fx*k*.35,sp0[1]-k*k*.9,sp0[2]+fy*k*.35];f3box(.035,.05,.035,0,0,0,[.35,.62,.95],[pt[0],pt[1],pt[2],0,0])}}
  return true}
-function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,labs}=c,cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=40,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR);
+function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,labs}=c,cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=40,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR),PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),F3v=[fx*cP,sP,fy*cP],U3v=[-fx*sP,cP,-fy*sP];
  gl.viewport(0,0,NW,NH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
- gl.uniform3f(L.uCam,px,EYE,py);gl.uniform3f(L.uF,fx,0,fy);gl.uniform3f(L.uR,-fy,0,fx);gl.uniform4f(L.uPr,f/asp,f,a,b);
+ gl.uniform3f(L.uCam,px,EYE,py);gl.uniform3f(L.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L.uR,-fy,0,fx);gl.uniform3f(L.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L.uPr,f/asp,f,a,b);
  gl.uniform3f(L.uL,-.42,.82,.34);gl.uniform3f(L.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L.uAmb,amb,amb,amb*1.02);gl.uniform3f(L.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L.uFd,fd[0],fd[1]);gl.uniform3f(L.uTint,tint[0],tint[1],tint[2]);
  const hs0=F3.n;FPG.hand3=false;try{FPG.hand3=f3handBuild(px,py,fx,fy,EYE)}catch(e){FPG.hand3=false;F3.n=hs0}
  gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);gl.bufferData(gl.ARRAY_BUFFER,F3.V.subarray(0,F3.n*9),gl.DYNAMIC_DRAW);
  [['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});
  gl.drawArrays(gl.TRIANGLES,0,hs0);
  if(F3SL.length&&FPG.p2){try{const L2=FPG.l2,q=[];const vis2=F3SL.filter(l=>{const o=l[4],dx=l[0]-px,dz=l[2]-py,zv=dx*fx+dz*fy;return zv>.4&&zv<18&&((px-l[0])*o.face[0]+(py-l[2])*o.face[1])>.2});
-  gl.useProgram(FPG.p2);gl.uniform3f(L2.uCam,px,EYE,py);gl.uniform3f(L2.uF,fx,0,fy);gl.uniform3f(L2.uR,-fy,0,fx);gl.uniform4f(L2.uPr,f/asp,f,a,b);gl.uniform3f(L2.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L2.uAmb,amb,amb,amb*1.02);gl.uniform3f(L2.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L2.uFd,fd[0],fd[1]);gl.uniform3f(L2.uTint,tint[0],tint[1],tint[2]);gl.uniform1i(L2.uT,0);
+  gl.useProgram(FPG.p2);gl.uniform3f(L2.uCam,px,EYE,py);gl.uniform3f(L2.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L2.uR,-fy,0,fx);gl.uniform3f(L2.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L2.uPr,f/asp,f,a,b);gl.uniform3f(L2.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L2.uAmb,amb,amb,amb*1.02);gl.uniform3f(L2.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L2.uFd,fd[0],fd[1]);gl.uniform3f(L2.uTint,tint[0],tint[1],tint[2]);gl.uniform1i(L2.uT,0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.qb);gl.enableVertexAttribArray(L2.aP);gl.enableVertexAttribArray(L2.aU);gl.vertexAttribPointer(L2.aP,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(L2.aU,2,gl.FLOAT,false,20,12);
   vis2.forEach(l=>{const o=l[4],key=l[3]+'|'+o.fg+'|'+o.w+'|'+o.h;let t=FPG.tx[key];if(!t){const cw2=512,ch2=Math.max(32,Math.min(160,Math.round(cw2*(o.h*1.5)/o.w))),c2=document.createElement('canvas');c2.width=cw2;c2.height=ch2;const x2=c2.getContext('2d');let fs3=ch2*.62;x2.font='bold '+fs3+'px Mali,sans-serif';const tw=x2.measureText(l[3]).width;if(tw>cw2*.94)fs3*=cw2*.94/tw;x2.font='bold '+fs3+'px Mali,sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillStyle=o.fg;x2.fillText(l[3],cw2/2,ch2/2+fs3*.04);const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);t=FPG.tx[key]={tx,hh:o.h*1.5};if(Object.keys(FPG.tx).length>160){}}
    gl.bindTexture(gl.TEXTURE_2D,t.tx);const hw=o.w/2,hh=t.hh/2,x0=l[0]-hw,x1=l[0]+hw,y0=l[1]-hh,y1=l[1]+hh,z=l[2]+.004;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([x0,y0,z,0,1,x1,y0,z,1,1,x1,y1,z,1,0,x0,y0,z,0,1,x1,y1,z,1,0,x0,y1,z,0,0]),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,6)});
   gl.depthMask(true);gl.disable(gl.BLEND);gl.disableVertexAttribArray(L2.aP);gl.disableVertexAttribArray(L2.aU);gl.useProgram(FPG.pr)}catch(e){FPG.p2=null;try{gl.useProgram(FPG.pr)}catch(e2){}}}
- if(F3.n>hs0){gl.useProgram(FPG.pr);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);[['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform2f(L.uFd,900,901);gl.uniform3f(L.uAmb,.7,.7,.72);gl.uniform3f(L.uTint,1,1,1);gl.drawArrays(gl.TRIANGLES,hs0,F3.n-hs0)}
+ if(F3.n>hs0){gl.useProgram(FPG.pr);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);[['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform3f(L.uF,fx,0,fy);gl.uniform3f(L.uU,0,1,0);gl.uniform2f(L.uFd,900,901);gl.uniform3f(L.uAmb,.7,.7,.72);gl.uniform3f(L.uTint,1,1,1);gl.drawArrays(gl.TRIANGLES,hs0,F3.n-hs0)}
  F3SL.length=0;
  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;g.drawImage(FPG.c,0,0,cw,ch);
  if(rain&&!snowDay()){g.strokeStyle='rgba(210,225,245,.45)';g.lineWidth=Math.max(1,cw/900);g.beginPath();for(let i=0;i<70;i++){const x=((i*173.3+tm*260)%cw+cw)%cw,y=((i*97.7+tm*900)%ch+ch)%ch;g.moveTo(x,y);g.lineTo(x-cw*.004,y+ch*.03)}g.stroke()}
  g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  F3SL.length=0;
- labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,zv=dx*fx+dz*fy;if(zv<.4||zv>7)return;const xv=-dx*fy+dz*fx,sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*(l[1]-EYE)*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
+ labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>7)return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
  if(!FPG.hand3)fpHand(cw,ch);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
@@ -5232,6 +5256,9 @@ const F3M=(()=>{const A=f3ab,H=(h,k)=>hc(h,k),M={};
 const F3HT={counter:.78,shelf:1.9,cabinet:1.4,bed:.55,cot:.5,table:.65,desk:.68,chair:.5,sofa:.6,tv:.5,fridge:1.8,plant:.8,tub:.5,bench:.5,rack:1.5,mannequin:1.4,box:.6,crate:.6,sack:.6,bucket:.5,stall:1.1,glass:1,computer:.9,loom:1.2,buddha:1.8,offer:.6,drum:.9,gong:1.4,lotus:.4,donate:.8,flowerstand:.9,bdoor:2,stove:.9,sink:.9,wardrobe:1.9,closet:1.9,piano:1.2,altar:1.1};
 const F3WP={window:[1,2],poster:[1.1,1.9],banner:[.5,2.3],mirror:[.9,1.9],frame:[1.2,1.9],clock:[1.9,2.3],blackboard:[.9,2.1],curtain:[.8,2.1],hanglamp:[2,2.5],lantern:[1.9,2.4]};
 const F3FLAT={rug:1,runner:1,mat:1,doormat:1};
+/* ท้องฟ้า/พื้นหลังตามมุมก้มเงย: เส้นขอบฟ้าเลื่อนตาม FPT.pit (เงยขึ้น = ขอบฟ้าเลื่อนลง) */
+function f3skyBg(top,hz,cw,ch){const PT=FPT.pit||0,hy=ch*(.5+.5*1.4302*Math.tan(PT)),span=ch*(.5+.4*Math.max(0,PT/1.1)),gr=g.createLinearGradient(0,hy-span,0,hy+ch*.12);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
+ g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}}
 function f3sky(){const st=skyState(),n=st.n,rain=S.rain?1:0;let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}return{top,hz,n,st,rain}}
 function f3size(){const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1,NW=Math.max(320,Math.round(cw/q)),NH=Math.max(180,Math.round(ch/q));if(FPG.c.width!==NW||FPG.c.height!==NH){FPG.c.width=NW;FPG.c.height=NH}return{cw,ch,NW,NH}}
 
@@ -5282,7 +5309,7 @@ function fpRenderInt3D(){
  if(!fpGLInit())return false;const o=curInt;if(!o)return false;const {cw,ch,NW,NH}=f3size();
  if(P.fa==null)P.fa=-Math.PI/2;const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),px=P.x/TS,py=(P.y-4)/TS,tm=time,W=o.w,Hh=o.h,labs=[],out=!!o.outdoor,SK2=f3sky();
  g.setTransform(1,0,0,1,0,0);
- if(out){const gr=g.createLinearGradient(0,0,0,ch*.62);gr.addColorStop(0,'rgb('+(SK2.top[0]|0)+','+(SK2.top[1]|0)+','+(SK2.top[2]|0)+')');gr.addColorStop(1,'rgb('+(SK2.hz[0]|0)+','+(SK2.hz[1]|0)+','+(SK2.hz[2]|0)+')');g.fillStyle=gr;g.fillRect(0,0,cw,ch*.62);g.fillStyle='rgb('+(SK2.hz[0]*.8|0)+','+(SK2.hz[1]*.8|0)+','+(SK2.hz[2]*.8|0)+')';g.fillRect(0,ch*.5,cw,ch*.5)}
+ if(out)f3skyBg(SK2.top,SK2.hz,cw,ch)
  else{g.fillStyle='#0e0b08';g.fillRect(0,0,cw,ch)}
  F3.n=0;const wall=hc(o.wall||'#c8a35a'),dado=hc(o.dado||shade(o.wall||'#c8a35a',.8)),trim=hc(o.trim||'#f2c14e'),fl1=o.floor||'#c9a36a',fl2=o.floor2||shade(fl1,.92),CH=2.6;
  for(let y=out?0:1;y<Hh;y++)for(let x=0;x<W;x++){f3q([x,0,y],[x+1,0,y],[x+1,0,y+1],[x,0,y+1],hc((x+y)&1?fl1:fl2))}
@@ -5412,10 +5439,10 @@ function fpRender(){
  g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0)}
 /* ลากเมาส์/นิ้วบนจอ = หันมอง (เฉพาะเปิดมุมมองบุคคลที่ 1) */
-(()=>{let lx=null;cv.addEventListener('pointerdown',e=>{if(!fpOn())return;lx=e.clientX;FPT.drag=e.pointerId});
- cv.addEventListener('pointermove',e=>{if(!fpOn()||FPT.drag!==e.pointerId||lx==null)return;const dx=e.clientX-lx;lx=e.clientX;if(e.buttons||e.pointerType==='touch')FPT.d+=dx*.006});
+(()=>{let lx=null,ly=0;cv.addEventListener('pointerdown',e=>{if(!fpOn())return;lx=e.clientX;ly=e.clientY;FPT.drag=e.pointerId});
+ cv.addEventListener('pointermove',e=>{if(!fpOn()||FPT.drag!==e.pointerId||lx==null)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(e.buttons||e.pointerType==='touch'){FPT.d+=dx*.006;FPT.dp-=dy*.005}});
  const up=e=>{if(FPT.drag===e.pointerId){FPT.drag=null;lx=null}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
-function fpTurn(dt){const tr=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(keys.KeyE?1:0)-(keys.KeyQ?1:0))*2.3+(GP.rx||0)*2.6;P.fa=(P.fa==null?({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0:P.fa)+tr*dt+FPT.d;FPT.d=0;{const cx=Math.cos(P.fa),cy=Math.sin(P.fa);P.dir=Math.abs(cx)>Math.abs(cy)?(cx>0?'r':'l'):(cy>0?'d':'u')}}
+function fpTurn(dt){const tr=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(keys.KeyE?1:0)-(keys.KeyQ?1:0))*2.3+(GP.rx||0)*2.6;P.fa=(P.fa==null?({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0:P.fa)+tr*dt+FPT.d;FPT.d=0;FPT.pit=Math.max(-1.1,Math.min(1.1,FPT.pit+FPT.dp+(((keys.PageUp?1:0)-(keys.PageDown?1:0))*1.5-(GP.ry||0)*1.8)*dt));FPT.dp=0;{const cx=Math.cos(P.fa),cy=Math.sin(P.fa);P.dir=Math.abs(cx)>Math.abs(cy)?(cx>0?'r':'l'):(cy>0?'d':'u')}}
 function render(){
  if(!S)return;
  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
@@ -20373,7 +20400,7 @@ function gpPoll(dt){
  /* คันโยกค้าง: ค่าคงที่เป๊ะเกิน 4 วินาทีทั้งที่ไม่ใช่การกดจริง → ถือว่าเสีย/ค้าง แล้วเมินจนกว่าค่าจะเปลี่ยน */
  if(GP.lx!==null&&Math.hypot(ax-GP.lx,ay-GP.ly)<.0015&&Math.hypot(ax,ay)>.22)GP.still+=dt||.016;else{GP.still=0;if(GP.ign&&GP.lx!==null&&Math.hypot(ax-GP.lx,ay-GP.ly)>.08)GP.ign=0}
  GP.lx=ax;GP.ly=ay;if(GP.still>4)GP.ign=1;if(GP.ign){ax=0;ay=0}
- const [lx,ly]=gpDz(ax,ay),[rx,ry]=std?gpDz(gpNum(p.axes[2]),gpNum(p.axes[3])):[0,0];GP.rx=rx;
+ const [lx,ly]=gpDz(ax,ay),[rx,ry]=std?gpDz(gpNum(p.axes[2]),gpNum(p.axes[3])):[0,0];GP.rx=rx;GP.ry=ry;
  {const sh=Math.hypot(lx,ly)>.5;if(IM!=='pad'&&((sh&&!GP.sh)||p.buttons.some((_,i)=>b(i)&&!pv[i])))IM_SET('pad');GP.sh=sh}
  let x=lx,y=ly;if(std){if(b(14))x-=1;if(b(15))x+=1;if(b(12))y-=1;if(b(13))y+=1}
  const on=M.classList.contains('on'),title=!started;
