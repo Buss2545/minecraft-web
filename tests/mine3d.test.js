@@ -1,0 +1,16 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await E("closeM&&closeM();OPT.fp=1;OPT.fp3=1;enterMine(1)");await p.waitForTimeout(400);
+ const r=JSON.parse(await E(`(()=>{const o={bad:[],n:0};const types=['slime','bat','ghost','golem','spider','scorpion','crab','lavaworm','drake','khamod'];
+  types.forEach(t=>{[0,3].forEach(tier=>{MINE.mons.length=0;MINE.mons.push({t,x:P.x,y:P.y-3*TS,hp:4,mhp:9,tier,vx:0,vy:0});FPG.ok=null;let e=null;try{fpRenderMine3D()}catch(x){e=String(x)}o.n++;if(e||FPG.ok===false)o.bad.push(t+':'+(e||'ok=false'))})});
+  const rk=MINE.rocks.filter(q=>q.hp>0);o.rocks=rk.length;o.ores=rk.filter(q=>q.ore).length;
+  rk.forEach(q=>{const h=q.hp;[2,1,.4].forEach(v=>{q.hp=v;try{FPG.ok=null;fpRenderMine3D()}catch(x){o.bad.push('rock:'+x)}});q.hp=h});
+  let fires=0;for(let y=0;y<MINE.h;y++)for(let x=0;x<MINE.w;x++)if(MINE.g[y][x]==='F')fires++;o.fires=fires;
+  FPG.ok=null;MINE.mons.length=0;fpRenderMine3D();o.final=FPG.ok;return JSON.stringify(o)})()`));
+ ok(r.n===20,'เรนเดอร์มอนสเตอร์ครบ 10 ชนิด × 2 ระดับ '+r.n);
+ ok(!r.bad.length,'ไม่มี error: '+r.bad.join(','));
+ ok(r.rocks>0&&r.ores>0,'มีหินและแร่ให้ตรวจ '+r.rocks+'/'+r.ores);
+ ok(r.fires>0,'มีกองไฟในถ้ำ '+r.fires);
+ ok(r.final!==false,'ตัวเรนเดอร์ 3D ถ้ำยังใช้ได้');
+ ok(!errs.length,'ไม่มี page error '+errs.join('|'));
+ await done(g,'mine3d')})().catch(e=>{console.error(e);process.exit(1)});
