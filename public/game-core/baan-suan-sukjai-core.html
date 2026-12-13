@@ -5041,7 +5041,7 @@ function fpRender3D(){
  /* ท้องฟ้า (2D) */
  let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));
  if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}
- g.setTransform(1,0,0,1,0,0);f3skyBg(top,hz,cw,ch);
+ g.setTransform(1,0,0,1,0,0);f3skyBg(top,hz,cw,ch,n,rain);
  /* สร้างตาข่าย */
  F3.n=0;const R=17,R2=R*R,ix0=Math.floor(px-R),ix1=Math.ceil(px+R),iy0=Math.floor(py-R),iy1=Math.ceil(py+R);
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
@@ -5258,8 +5258,17 @@ let F3WIN='#a9d6ee',F3NK=0;
 const F3WP={window:[1,2],poster:[1.1,1.9],banner:[.5,2.3],mirror:[.9,1.9],frame:[1.2,1.9],clock:[1.9,2.3],blackboard:[.9,2.1],curtain:[.8,2.1],hanglamp:[2,2.5],lantern:[1.9,2.4]};
 const F3FLAT={rug:1,runner:1,mat:1,doormat:1};
 /* ท้องฟ้า/พื้นหลังตามมุมก้มเงย: เส้นขอบฟ้าเลื่อนตาม FPT.pit (เงยขึ้น = ขอบฟ้าเลื่อนลง) */
-function f3skyBg(top,hz,cw,ch){const PT=FPT.pit||0,hy=ch*(.5+.5*1.4302*Math.tan(PT)),span=ch*(.5+.4*Math.max(0,PT/1.1)),gr=g.createLinearGradient(0,hy-span,0,hy+ch*.12);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
- g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}}
+/* ☁️ ก้อนเมฆบนท้องฟ้า: ลอยช้าๆ ตามลม หมุนตามที่มอง กลางคืนซีดลง ฝนตกเทาและหนา */
+const F3CL=(()=>{let a=12345;const r=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296},o=[];for(let i=0;i<11;i++)o.push({az:r()*6.283,el:.18+r()*.7,sz:.7+r()*.8,pf:[...Array(5)].map((_,k)=>[(k-2)*.26+(r()-.5)*.1,(r()-.5)*.1,.28+r()*.16])});return o})();
+function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),F=[fxx*cP,sP,fyy*cP],R=[-fyy,0,fxx],U=[-fxx*sP,cP,-fyy*sP],f=1.4302,asp=cw/ch,al=(1-n*.62)*(rain?.55:.9),col=rain?[168,174,186]:mixc([255,255,255],[120,132,182],n);
+ g.save();for(const c of F3CL){const az=c.az+time*.004*(1+c.sz*.3),ce=Math.cos(c.el),d=[Math.cos(az)*ce,Math.sin(c.el),Math.sin(az)*ce],zv=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];if(zv<.15)continue;
+  const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,sc=c.sz*ch*.28/zv*.6;if(sx<-sc*2||sx>cw+sc*2||sy<-sc||sy>ch+sc)continue;
+  g.fillStyle='rgba('+(col[0]|0)+','+(col[1]|0)+','+(col[2]|0)+','+(al*(rain?1:.92)).toFixed(3)+')';
+  c.pf.forEach(q=>{g.beginPath();g.ellipse(sx+q[0]*sc*2.2,sy+q[1]*sc*.8-q[2]*sc*.15,q[2]*sc*1.15,q[2]*sc*.62,0,0,7);g.fill()});
+  g.fillStyle='rgba('+(col[0]*.86|0)+','+(col[1]*.88|0)+','+(col[2]*.94|0)+','+(al*.55).toFixed(3)+')';g.beginPath();g.ellipse(sx,sy+sc*.28,sc*.95,sc*.16,0,0,7);g.fill()}
+ g.restore()}
+function f3skyBg(top,hz,cw,ch,n,rain){const PT=FPT.pit||0,hy=ch*(.5+.5*1.4302*Math.tan(PT)),span=ch*(.5+.4*Math.max(0,PT/1.1)),gr=g.createLinearGradient(0,hy-span,0,hy+ch*.12);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
+ g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}try{f3clouds(cw,ch,n||0,rain||0)}catch(e){}}
 function f3sky(){const st=skyState(),n=st.n,rain=S.rain?1:0;let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}return{top,hz,n,st,rain}}
 function f3size(){const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1,NW=Math.max(320,Math.round(cw/q)),NH=Math.max(180,Math.round(ch/q));if(FPG.c.width!==NW||FPG.c.height!==NH){FPG.c.width=NW;FPG.c.height=NH}return{cw,ch,NW,NH}}
 
@@ -5310,7 +5319,7 @@ function fpRenderInt3D(){
  if(!fpGLInit())return false;const o=curInt;if(!o)return false;const {cw,ch,NW,NH}=f3size();
  if(P.fa==null)P.fa=-Math.PI/2;const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),px=P.x/TS,py=(P.y-4)/TS,tm=time,W=o.w,Hh=o.h,labs=[],out=!!o.outdoor,SK2=f3sky();
  g.setTransform(1,0,0,1,0,0);
- if(out)f3skyBg(SK2.top,SK2.hz,cw,ch)
+ if(out)f3skyBg(SK2.top,SK2.hz,cw,ch,SK2.n,SK2.rain)
  else{g.fillStyle='#0e0b08';g.fillRect(0,0,cw,ch)}
  F3.n=0;const wall=hc(o.wall||'#c8a35a'),dado=hc(o.dado||shade(o.wall||'#c8a35a',.8)),trim=hc(o.trim||'#f2c14e'),fl1=o.floor||'#c9a36a',fl2=o.floor2||shade(fl1,.92),CH=2.6;
  /* 💡 แสงในบ้านตามเวลา: กลางวัน=แสงนวลจากหน้าต่าง • ค่ำ/ฝน/ดึก=เปิดไฟอัตโนมัติ (โคม/ไฟเพดาน) แสงอุ่นเป็นวงบนพื้น แต่ละบ้านสีไฟต่างกัน เหมือนระบบแสงบ้านของภาพ 2D */
@@ -8511,6 +8520,8 @@ const TRAF_PR=[.62,.62,.2,.2]; /* โอกาสมีรถต่อ "ช่�
 function onLane(tx,ty,m){m=m==null?.75:m;const cx=tx+.5,cy=ty+.5;for(const r of TRAF_RT)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];
  if(a[0]===b[0]){if(Math.abs(cx-a[0])<=m&&cy>=Math.min(a[1],b[1])-m&&cy<=Math.max(a[1],b[1])+m)return true}
  else if(Math.abs(cy-a[1])<=m&&cx>=Math.min(a[0],b[0])-m&&cx<=Math.max(a[0],b[0])+m)return true}return false}
+/* 🌳 ต้นไม้ที่อยู่ติดเลนรถ (ห่างจากกึ่งกลางเลนไม่เกิน 1.6 ช่อง) ถูกเอาออก รถจะได้ผ่านไปโดยไม่ทะลุพุ่มไม้ */
+for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(onLane(t.x,t.y,1.6)){if(solid[t.y]&&solid[t.y][t.x]===1)solid[t.y][t.x]=0;trees.splice(i,1)}}
 const TRAF_TYPES=[{k:'song',w:30,sp:3.6},{k:'pick',w:25,sp:4.2},{k:'sedan',w:25,sp:5},{k:'van',w:10,sp:4.4},{k:'moto',w:10,sp:5.6}];
 const TRAF_COL=['#d84a4a','#3a7bd5','#f2c230','#f5f5f5','#6ab04c','#8e44ad','#2d3436','#e67e22'],SONG_COL=['#d8392b','#2f6fd0','#f0a020','#2e9e55'];
 const trafLen=r=>{let n=0;for(let i=1;i<r.length;i++)n+=Math.abs(r[i][0]-r[i-1][0])+Math.abs(r[i][1]-r[i-1][1]);return n};

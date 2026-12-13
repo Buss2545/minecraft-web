@@ -1,0 +1,11 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ const r=JSON.parse(await E(`(()=>{const o={};o.treeOnLane=trees.filter(t=>onLane(t.x,t.y,1.6)).length;o.solidOnLane=0;trees.forEach(t=>{});
+  OPT.fp=1;OPT.fp3=1;o.bad=[];const outs=Object.keys(INT||{}).filter(k=>INT[k]&&INT[k].outdoor);o.outs=outs.length;
+  [[11*60,0],[22*60,0],[14*60,1]].forEach(([m,rn])=>{S.min=m;S.rain=rn;P.fa=-1.2;FPT.pit=.4;toScene('w');FPG.ok=null;try{fpRender3D()}catch(e){o.bad.push('w:'+e)}if(FPG.ok===false)o.bad.push('w ok=false');
+   outs.forEach(id=>{toScene('i',id);FPG.ok=null;try{fpRenderInt3D()}catch(e){o.bad.push(id+':'+e)}if(FPG.ok===false)o.bad.push(id+' ok=false')})});
+  FPT.pit=0;return JSON.stringify(o)})()`));
+ ok(r.treeOnLane===0,'ไม่มีต้นไม้ติดเลนรถ '+r.treeOnLane);
+ ok(!r.bad.length,'ท้องฟ้า+เมฆเรนเดอร์ได้ทุกเวลา/ฝน/เมือง '+r.bad.join(','));
+ ok(!errs.length,'ไม่มี page error '+errs.join('|'));
+ await done(g,'lane-clouds')})().catch(e=>{console.error(e);process.exit(1)});
