@@ -1,0 +1,10 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await E("closeM&&closeM();OPT.fp=1;OPT.fp3=1");
+ const r=JSON.parse(await E(`(()=>{const o={bad:[],win:{}};['player','school','temple','grocery','clinic','yaisee'].forEach(id=>{[[12*60,0],[21*60,0],[8*60,1]].forEach(([m,rain])=>{S.min=m;S.rain=rain;toScene('i',id);FPG.ok=null;let e=null;try{fpRenderInt3D()}catch(x){e=String(x)}if(e||FPG.ok===false)o.bad.push(id+'@'+m+':'+(e||'ok=false'));o.win[m+'/'+rain]=F3WIN})});return JSON.stringify(o)})()`));
+ ok(!r.bad.length,'เรนเดอร์ในบ้านทุกเวลาไม่มี error '+r.bad.join(','));
+ ok(r.win['720/0']==='#a9d6ee','กลางวัน หน้าต่างเป็นฟ้า '+r.win['720/0']);
+ ok(r.win['1260/0']==='#ffe58a','กลางคืน หน้าต่างสว่างเหลือง '+r.win['1260/0']);
+ ok(r.win['480/1']!=='#a9d6ee','ฝนตก เปิดไฟ '+r.win['480/1']);
+ ok(!errs.length,'ไม่มี page error '+errs.join('|'));
+ await done(g,'int-light')})().catch(e=>{console.error(e);process.exit(1)});
