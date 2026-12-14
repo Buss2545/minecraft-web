@@ -4715,6 +4715,19 @@ function fpTile(x,y){if(x<WX0||x>WX1||y<WY0||y>WY1)return 2;const k=x+','+y;if(F
  if(solid[y][x]&&gr!==2&&gr!==4)return 4;return 0}
 const fpHash=(a,b)=>{let n=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;return n};
 /* พื้น: สีของช่องตามชนิดพื้น/ฤดู/ดินที่ขุด (คำนวณครั้งเดียวต่อช่องต่อเฟรม) */
+const FPRX={};
+/* 🛣️ ถนนต่อเนื่องใน 3D: ปลายถนนที่ชนขอบโลก/ช่องว่างทะเล (พื้น 9) ให้เป็นถนนวิ่งต่อออกไป (ช่องว่างกลางเป็นสะพาน) ไม่ใช่กำแพงพุ่มไม้
+   — แค่ภาพ: solid/ground จริงไม่เปลี่ยน ผู้เล่นยังเดินออกนอกถนนจริงไม่ได้ */
+function fpRoadX(tx,ty){const k=tx+','+ty;let v=FPRX[k];if(v!==undefined)return v;v=0;
+ const gAt=(x,y)=>{const r=ground[y];return r?r[x]:undefined};
+ if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){const cx=Math.max(WX0,Math.min(WX1,tx)),cy=Math.max(WY0,Math.min(WY1,ty));
+  if(gAt(cx,cy)===1&&Math.abs(tx-cx)+Math.abs(ty-cy)<=34)v=1}
+ else if(gAt(tx,ty)===9){
+  for(const[dx,dy]of[[1,0],[0,1]]){let a=0,b=0;for(let i=1;i<=16;i++){const g1=gAt(tx-dx*i,ty-dy*i);if(g1===1){a=i;break}if(g1!==9)break}
+   if(a)for(let i=1;i<=16;i++){const g2=gAt(tx+dx*i,ty+dy*i);if(g2===1){b=i;break}if(g2!==9)break}
+   if(a&&b){v=2;break}}
+  if(!v)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){for(let i=1;i<=22;i++){const g1=gAt(tx-dx*i,ty-dy*i);if(g1===1){const rx=tx-dx*i,ry=ty-dy*i;if(gAt(rx-dx,ry-dy)===1&&!(gAt(rx+dy,ry+dx)===1&&gAt(rx-dy,ry-dx)===1))v=2;break}if(g1!==9)break}if(v)break}}
+ FPRX[k]=v;return v}
 function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty];if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
  const r=ground[ty];const gr=r?r[tx]:9;
  switch(gr){case 1:return ((tx+ty)&1)?[217,191,138,0]:[210,181,124,0];case 2:return [63,143,208,2];case 5:return [70,190,190,5];case 6:return ((tx+ty)&1)?[122,122,128,0]:[114,114,122,0];case 4:return [154,107,58,3];case 7:return [236,217,160,0];case 8:return [205,198,182,4];case 9:return [31,111,154,2];case 11:return [138,160,112,0];case 14:return [196,168,120,0];
@@ -5058,14 +5071,20 @@ function fpRender3D(){
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
  const TC={};
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
-  const c=fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
+  const rxv=fpRoadX(tx,ty),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
   const sl=S.soil[tx+','+ty];if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
   f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
   const gk=ground[ty]?ground[ty][tx]:9;
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
-  if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){const hh=.9+((h>>4)&3)*.12;f3ab(tx+.02,0,ty+.02,tx+.98,hh,ty+.98,hc((h&1)?'#2f7a3f':'#3a8a48'));f3ab(tx+.15,hh,ty+.15,tx+.85,hh+.18,ty+.85,hc('#3f9a4a'))}
+  if(rxv===2){const wd=hc('#8a5a2c'),n9=(dx,dy)=>!!fpRoadX(tx+dx,ty+dy)||((ground[ty+dy]||[])[tx+dx]===1);
+   if(!n9(0,-1)){f3ab(tx,0,ty,tx+1,.55,ty+.09,wd);f3ab(tx+.42,0,ty-.02,tx+.58,.7,ty+.12,wd)}
+   if(!n9(0,1)){f3ab(tx,0,ty+.91,tx+1,.55,ty+1,wd);f3ab(tx+.42,0,ty+.88,tx+.58,.7,ty+1.02,wd)}
+   if(!n9(-1,0)){f3ab(tx,0,ty,tx+.09,.55,ty+1,wd);f3ab(tx-.02,0,ty+.42,tx+.12,.7,ty+.58,wd)}
+   if(!n9(1,0)){f3ab(tx+.91,0,ty,tx+1,.55,ty+1,wd);f3ab(tx+.88,0,ty+.42,tx+1.02,.7,ty+.58,wd)}}
+  else if(rxv){}
+  else if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){const hh=.9+((h>>4)&3)*.12;f3ab(tx+.02,0,ty+.02,tx+.98,hh,ty+.98,hc((h&1)?'#2f7a3f':'#3a8a48'));f3ab(tx+.15,hh,ty+.15,tx+.85,hh+.18,ty+.85,hc('#3f9a4a'))}
   else if(gk===10||gk===12){const wd=hc('#a8793f');f3ab(tx+.42,0,ty+.42,tx+.58,.7,ty+.58,wd);f3ab(tx,.45,ty+.46,tx+1,.52,ty+.54,wd);f3ab(tx,.28,ty+.46,tx+1,.35,ty+.54,wd)}
   else if(!FPBM[tx+','+ty]&&!TR[tx+','+ty]&&!ROCKS[tx+','+ty]&&!FPPM[tx+','+ty]&&solid[ty]&&solid[ty][tx]&&gk!==2&&gk!==4&&gk!==9&&!(S.placed[tx+','+ty]&&PLACE_SOLID[S.placed[tx+','+ty]])){f3ab(tx+.05,0,ty+.05,tx+.95,.7,ty+.95,hc('#7d6c58'))}}
  BLD.forEach(b=>{if(bOff(b)){if(b.type==='barn'&&vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,6)){try{f3barnLot(b)}catch(e){console.error(e)}}return}if(!vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,(b.x2-b.x1+b.y2-b.y1)/2+4))return;let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}f3building(b,lit)});
@@ -8585,7 +8604,7 @@ function skSep(dt){
    (เดิมแต่ละเครื่องสุ่มรถเอง ไม่ตรงกัน และโผล่ขึ้นจากขอบซ้ายสุดของแมพที่ไม่มีถนน)
    เส้นทาง (ขับชิดซ้าย): มาจาก "ทางเหนือ ↑ สารใจ" (ถนน x=71-72) หรือจากปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) → ลงถนนสายหลัก → วนถนนวงแหวนหมู่บ้าน → ออกไปทางเหนืออีกครั้ง
    ขอบแมพ (ปลายเหนือ/ปลายตะวันออก) ค่อยๆ จาง-ชัด ไม่ผุดกลางอากาศ • ฝั่งตะวันตกสุดเป็นทางตัน ไม่มีรถเข้า/ออก • รถไม่หยุดรอผู้เล่น (เพื่อให้ตรงกันทุกเครื่อง) แต่บีบแตรเตือนเมื่อยืนขวางเลน */
-const TRAF_TAIL=48,TRAF_SLOT=9,TRAF_SPD=4.4,CARS=[],TRAF={t:0,hk:0,live:new Map()};
+const TRAF_TAIL=48,TRAF_EXT=22,TRAF_SLOT=9,TRAF_SPD=4.4,CARS=[],TRAF={t:0,hk:0,live:new Map()};
 const TRAF_RT=[
  [[72.5,-15],[72.5,13.5],[82.5,13.5]],                                              /* 0 สารใจ → ปลายถนนตะวันออก (ไปฟาร์ม/เมืองใหญ่) */
  [[82.5,14.5],[71.5,14.5],[71.5,-15]],                                              /* 1 มาจากตะวันออก → ขึ้นเหนือไปสารใจ */
@@ -8601,7 +8620,7 @@ for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(onLane(t.x,t.y,1.6)){if(s
 const TRAF_TYPES=[{k:'song',w:30,sp:3.6},{k:'pick',w:25,sp:4.2},{k:'sedan',w:25,sp:5},{k:'van',w:10,sp:4.4},{k:'moto',w:10,sp:5.6}];
 const TRAF_COL=['#d84a4a','#3a7bd5','#f2c230','#f5f5f5','#6ab04c','#8e44ad','#2d3436','#e67e22'],SONG_COL=['#d8392b','#2f6fd0','#f0a020','#2e9e55'];
 const trafLen=r=>{let n=0;for(let i=1;i<r.length;i++)n+=Math.abs(r[i][0]-r[i-1][0])+Math.abs(r[i][1]-r[i-1][1]);return n};
-function trafPos(r,s){let a=s;for(let i=1;i<r.length;i++){const p=r[i-1],q=r[i],L=Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1]);if(a<=L||i===r.length-1){const t=L?Math.min(1,a/L):0,dx=Math.sign(q[0]-p[0]),dy=Math.sign(q[1]-p[1]);return{x:p[0]+(q[0]-p[0])*t,y:p[1]+(q[1]-p[1])*t,dir:dx>0?'r':dx<0?'l':dy<0?'u':'d'}}a-=L}return{x:r[0][0],y:r[0][1],dir:'r'}}
+function trafPos(r,s){let a=s;for(let i=1;i<r.length;i++){const p=r[i-1],q=r[i],L=Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1]);if(a<=L||i===r.length-1){const t=L?(i===r.length-1?a/L:Math.min(1,a/L)):0,dx=Math.sign(q[0]-p[0]),dy=Math.sign(q[1]-p[1]);return{x:p[0]+(q[0]-p[0])*t,y:p[1]+(q[1]-p[1])*t,dir:dx>0?'r':dx<0?'l':dy<0?'u':'d'}}a-=L}return{x:r[0][0],y:r[0][1],dir:'r'}}
 const trafNow=()=>Date.now()+(window._clkOff||0);
 function trafH(a){a=Math.imul((a|0)^0x9e3779b9,0x85ebca6b);a^=a>>>13;a=Math.imul(a,0xc2b2ae35);a^=a>>>16;return a>>>0}
 /* รถทุกคันที่ "กำลังวิ่งอยู่" ณ เวลา T (วินาที) — ฟังก์ชันบริสุทธิ์: T เดียวกัน = ผลเดียวกันทุกเครื่อง */
@@ -8609,7 +8628,7 @@ function trafAt(T){
  const out=[];
  TRAF_RT.forEach((r,ri)=>{const L=trafLen(r),life=(L+TRAF_TAIL)/TRAF_SPD,n1=Math.floor(T/TRAF_SLOT),n0=Math.floor((T-life)/TRAF_SLOT)-1;
   for(let n=n0;n<=n1;n++){const h=trafH(n*8+ri+1);if((h%1000)/1000>=TRAF_PR[ri])continue;
-   const t0=n*TRAF_SLOT+((h>>>10)%1000)/1000*TRAF_SLOT,s=(T-t0)*TRAF_SPD;if(s<0||s>=L+TRAF_TAIL)continue;
+   const t0=n*TRAF_SLOT+((h>>>10)%1000)/1000*TRAF_SLOT,s=(T-t0)*TRAF_SPD;if(s<-TRAF_EXT||s>=L+TRAF_TAIL)continue;
    const h2=trafH(h+101),h3=trafH(h+202),h4=trafH(h+303);let w=h2%100,ty=TRAF_TYPES[0];for(const t of TRAF_TYPES){if(w<t.w){ty=t;break}w-=t.w}
    const q=trafPos(r,s),al=Math.max(0,Math.min(1,s/3,(L-s)/3));
    out.push({id:ri+':'+n,ri,s,L,x:q.x,y:q.y,dir:q.dir,al,k:ty.k,v:TRAF_SPD,col:ty.k==='song'?SONG_COL[h3%SONG_COL.length]:TRAF_COL[h3%TRAF_COL.length],pax:ty.k==='song'?1+h4%4:0,seed:(h4%10000)/100,who:null,_h:h4})}});
@@ -8639,7 +8658,7 @@ function trafficTick(dt){TRAF_DT.dt=dt;if(TRAF.hitCd>0)TRAF.hitCd-=dt;
  if(!S||scene!=='w'||typeof RIDE!=='undefined'&&RIDE){if(CARS.length){CARS.length=0;TRAF.live.clear()}return}
  const list=trafAt(trafNow()/1000),seen=new Set(),px=P.x/TS,py=P.y/TS;
  const obs=trafObs();
- for(const n of list){if(!TRAF.live.has(n.id)&&n.s>=n.L)continue;seen.add(n.id);let c=TRAF.live.get(n.id);
+ for(const n of list){if(!TRAF.live.has(n.id)&&n.s>=n.L+TRAF_EXT)continue;seen.add(n.id);let c=TRAF.live.get(n.id);
   if(!c){c=n;if(c.k==='song'){const al=NPCS.filter(q=>q.look);c.who=al.length&&c.ri%2===0?al[c._h%al.length].name:null}c.hk=0;TRAF.live.set(c.id,c);CARS.push(c)}
   else{c.s=n.s;c.al=n.al;
    /* เบรกหลังชนคน: รถช้าลง/หยุดชั่วครู่ (เฉพาะในเครื่องนี้) แล้วค่อยเร่งตามเวลากลางทัน */
@@ -8649,7 +8668,7 @@ function trafficTick(dt){TRAF_DT.dt=dt;if(TRAF.hitCd>0)TRAF.hitCd-=dt;
     const tf=ah<9?Math.max(0,Math.min(1,(ah-2.2)/2.6)):1,sf0=c.sf==null?1:c.sf;c.sf=tf<sf0?Math.max(tf,sf0-dt*1.6):Math.min(tf,sf0+dt*.9);c.v=TRAF_SPD*c.sf;
     if(c.brk>0){c.lag=(c.lag||0)+dt;c.brk-=dt}else{c.lag=Math.min(10,(c.lag||0)+(1-c.sf)*dt);if(c.sf>.98&&c.lag>0)c.lag=Math.max(0,c.lag-dt*.4)}}
    const sd=Math.max(0,n.s-(c.lag||0)*TRAF_SPD);/* รถที่ถูกชะลอยังวิ่งต่อจนถึงปลายทางจริง (ไม่หายกลางถนน) */
-   if(sd>=n.L){seen.delete(c.id);continue}c.al=Math.max(0,Math.min(1,sd/3,(n.L-sd)/3));
+   if(sd>=n.L+TRAF_EXT){seen.delete(c.id);continue}c.al=Math.max(0,Math.min(1,sd/3,(n.L-sd)/3));
    if(c.lag>0){const q=trafPos(TRAF_RT[c.ri],sd);c.x=q.x;c.y=q.y;c.dir=q.dir}else{c.x=n.x;c.y=n.y;c.dir=n.dir}}
   /* บีบแตรเตือนเมื่อผู้เล่นยืนขวางเลนอยู่ข้างหน้า (เสียงในเครื่องตัวเองเท่านั้น) */
   const dx=c.dir==='r'?1:c.dir==='l'?-1:0,dy=c.dir==='d'?1:c.dir==='u'?-1:0,rx=px-c.x,ry=py-c.y,fw=rx*dx+ry*dy,lat=Math.abs(rx*dy-ry*dx);
