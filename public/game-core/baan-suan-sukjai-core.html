@@ -5167,13 +5167,52 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,l
  if(F3.n>hs0){gl.useProgram(FPG.pr);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);[['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform3f(L.uF,fx,0,fy);gl.uniform3f(L.uU,0,1,0);gl.uniform2f(L.uFd,900,901);gl.uniform3f(L.uAmb,.7,.7,.72);gl.uniform3f(L.uTint,1,1,1);gl.drawArrays(gl.TRIANGLES,hs0,F3.n-hs0)}
  F3SL.length=0;
  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;g.drawImage(FPG.c,0,0,cw,ch);
- if(rain&&!snowDay()){g.strokeStyle='rgba(210,225,245,.45)';g.lineWidth=Math.max(1,cw/900);g.beginPath();for(let i=0;i<70;i++){const x=((i*173.3+tm*260)%cw+cw)%cw,y=((i*97.7+tm*900)%ch+ch)%ch;g.moveTo(x,y);g.lineTo(x-cw*.004,y+ch*.03)}g.stroke()}
+ try{fpWeatherFx(cw,ch,rain,tm)}catch(e){}
  g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  F3SL.length=0;
  labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>7)return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
- if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
+ if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
+/* 🌦️ สภาพอากาศบุคคลที่ 1 (ข้างนอก): ฝนหนาขึ้นสามชั้น+ละอองบนเลนส์+วงกระเพื่อมพื้น • หิมะตกพลิ้วตามลม • ลม/ความร้อน/หมอก/เย็น ใช้ชุดเอฟเฟกต์เดียวกับภาพ 2D */
+function fpWeatherFx(cw,ch,rain,tm){
+ if(scene!=='w'||!S||OPT.saver)return;const sn=snowDay(),wv=(typeof WIND!=='undefined'&&WIND)?WIND:{s:0,vx:0,lx:0,ly:0,vy:0},slant=Math.max(-.5,Math.min(.5,-wv.vx*.35));
+ g.save();
+ if(rain&&!sn){
+  [[.35,26,520,.5],[.5,40,760,.7],[.7,60,1050,1]].forEach(([a,n,sp,th],li)=>{g.strokeStyle='rgba(215,230,248,'+a*.6+')';g.lineWidth=Math.max(1,cw/(1100-li*180))*th;g.beginPath();for(let i=0;i<n;i++){const x=((i*211.7+li*57+tm*sp*slant*.25)%cw+cw)%cw,y=((i*131.3+li*41+tm*sp)%ch+ch)%ch,L=ch*(.025+li*.02);g.moveTo(x,y);g.lineTo(x-L*slant*1.2,y+L)}g.stroke()});
+  /* ละอองฝนติดเลนส์ ไหลลง */
+  for(let i=0;i<9;i++){const ph=((tm*.05+i*.113)%1),x=cw*(((i*79+13)%97)/97),y=ch*(.05+ph*.8),r=cw*(.006+((i*7)%5)*.002);g.globalAlpha=Math.sin(ph*Math.PI)*.5;g.fillStyle='rgba(200,225,245,.35)';g.beginPath();g.ellipse(x,y,r,r*1.5,0,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=1;g.beginPath();g.arc(x-r*.3,y-r*.4,r*.4,3.4,4.7);g.stroke()}
+  /* วงกระเพื่อมบนพื้น */
+  g.globalAlpha=1;g.strokeStyle='rgba(235,245,255,.5)';g.lineWidth=1.2;for(let i=0;i<10;i++){const q=((tm*1.6+i*.31)%1),x=cw*(((i*53+7)%100)/100),y=ch*(.74+((i*37)%24)/100);g.globalAlpha=(1-q)*.55;g.beginPath();g.ellipse(x,y,cw*(.004+q*.02),ch*(.002+q*.007),0,0,7);g.stroke()}
+  g.globalAlpha=1;g.fillStyle='rgba(60,75,100,.10)';g.fillRect(0,0,cw,ch)}
+ if(sn){g.fillStyle='rgba(235,242,252,.07)';g.fillRect(0,0,cw,ch);for(let li=0;li<3;li++){const n=34+li*18,sp=34+li*28,r=cw*(.0022+li*.0018);g.fillStyle='rgba(255,255,255,'+(.55+li*.2)+')';for(let i=0;i<n;i++){const x=(((i*173.1+li*31+Math.sin(tm*.9+i*1.7+li)*cw*.02+tm*sp*slant*.8)%cw)+cw)%cw,y=((i*97.9+li*53+tm*sp*(1+li*.5))%ch+ch)%ch;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}}
+ g.restore();
+ /* ลมพัดใบไม้/กลีบดอกไม้ • ความร้อนระอุ/หนาว/หมอกเช้า: ใช้ฟังก์ชันเดียวกับภาพ 2D (วาดในหน่วย CSS px) */
+ g.save();g.scale(DPR,DPR);try{drawTempFx(cw/DPR,ch/DPR)}catch(e){}try{drawWindFx(cw/DPR,ch/DPR)}catch(e){}g.restore()}
+/* 🍴 อนิเมชันกิน/ดื่ม บุคคลที่ 1: มือยกอาหารเข้าปาก กัด 3 คำ (ชิ้นลดลง + เศษร่วง + เคี้ยวโยกจอ) / ยกแก้วเอียงดื่ม น้ำลดลง */
+function fpEatOverlay(cw,ch){
+ const s=P.sw;if(!s||s.id!=='eat')return;const dur=s.drink?2.3:1.8,p=Math.min(1,s.t/dur),eo=q=>1-Math.pow(1-q,2.4),dk=!!s.drink;
+ const e=dk?(p<.2?eo(p/.2):p<.84?1:1-eo((p-.84)/.16)):(p<.24?eo(p/.24):p<.84?1:1-eo((p-.84)/.16));
+ const nb=dk?0:(p<.34?0:p<.52?1:p<.7?2:3),chew=(!dk&&p>.3&&p<.84)?Math.sin(p*70)*ch*.004:0,sip=dk&&p>.2&&p<.84?Math.sin(p*18)*ch*.003:0;
+ const lk=S.look||{},sk=lk.skin||'#f3d3b4',sl=lk.shirt||'#5b8fd6',L=(a,b,t)=>a+(b-a)*t;
+ const hx=L(cw*.74,cw*.52,e),hy=L(ch*1.02,ch*.6,e)+chew+sip,rot=dk?-.75*e:-.1*e,u=Math.min(cw,ch*1.4);
+ g.save();g.lineCap='round';
+ /* แขน: แขนเสื้อ + แขนเปลือย ลากจากมุมล่างขวาถึงมือ */
+ const bx=cw*.9,by=ch*1.12,mx=L(bx,hx,.45),my=L(by,hy,.45);
+ g.strokeStyle=sl;g.lineWidth=u*.1;g.beginPath();g.moveTo(bx,by);g.lineTo(mx,my);g.stroke();
+ g.strokeStyle=sk;g.lineWidth=u*.082;g.beginPath();g.moveTo(mx,my);g.lineTo(hx,hy+u*.02);g.stroke();
+ /* ของที่ถือ */
+ g.translate(hx,hy-u*.02);g.rotate(rot);
+ if(dk){const gw=u*.11,gh=u*.17;g.fillStyle='rgba(235,245,250,.28)';g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.beginPath();g.moveTo(-gw*.5,-gh);g.lineTo(gw*.5,-gh);g.lineTo(gw*.4,0);g.lineTo(-gw*.4,0);g.closePath();g.fill();g.stroke();
+  const lv=Math.max(.12,1-Math.max(0,(p-.25))*1.3);g.fillStyle=s.col||'#5ab4ff';g.globalAlpha=.85;g.beginPath();g.moveTo(-gw*.5+gw*.06,-gh*lv);g.lineTo(gw*.5-gw*.06,-gh*lv);g.lineTo(gw*.4,-gh*.03);g.lineTo(-gw*.4,-gh*.03);g.closePath();g.fill();g.globalAlpha=1;
+  g.fillStyle='rgba(255,255,255,.55)';g.fillRect(-gw*.34,-gh*.92,gw*.08,gh*.7)}
+ else{const R=u*.1,ic=s.ic||'🍙',hh=[...ic].reduce((a,c)=>a+c.codePointAt(0),0),pal=(/[🍙🍚🍘🥟🍥]/u.test(ic)?['#f7f4ea','#d8d2c0']:/[🍞🥐🥖🥯🍪🥨]/u.test(ic)?['#e6b061','#b87a32']:/[🍎🍓🍅🌶🍒]/u.test(ic)?['#e0553a','#a8301e']:/[🍌🍋🌽🧀]/u.test(ic)?['#f3d24a','#c9a420']:/[🥬🥒🥦🍏🥕]/u.test(ic)?['#7fbf4a','#4d8a2a']:[['#e6b061','#b87a32'],['#f3e3b0','#d9c07a'],['#e8a0b8','#c06080'],['#c98a4a','#8a5a2a']][hh%4]);
+  const cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(R*3);const x=cv.getContext('2d'),c0=R*1.5;x.fillStyle=pal[0];x.beginPath();x.ellipse(c0,c0,R,R*.82,0,0,7);x.fill();x.fillStyle=pal[1];x.beginPath();x.ellipse(c0,c0+R*.28,R*.92,R*.45,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.ellipse(c0-R*.3,c0-R*.3,R*.32,R*.16,-.4,0,7);x.fill();
+  x.globalCompositeOperation='destination-out';[[R*.75,-R*.2,R*.45],[R*.55,R*.45,R*.4],[-R*.2,-R*.78,R*.38]].slice(0,nb).forEach(b=>{x.beginPath();x.arc(c0+b[0],c0+b[1],b[2],0,7);x.fill()});
+  g.drawImage(cv,-c0,-c0-R*.4)}
+ g.restore();
+ /* เศษอาหารร่วง หลังกัดแต่ละคำ */
+ if(!dk&&nb>0){const cols=['#e6b061','#b87a32','#f3e3b0'];for(let k=0;k<nb;k++){const t0=[.34,.52,.7][k],q=Math.max(0,Math.min(1,(p-t0)/.14));if(q<=0||q>=1)continue;for(let i=0;i<5;i++){g.globalAlpha=1-q;g.fillStyle=cols[i%3];g.fillRect(cw*.52+(i-2)*cw*.012+Math.sin(i*5+k)*cw*.01,ch*.62+q*q*ch*.2,cw*.006,cw*.006)}}g.globalAlpha=1}}
 /* 🏊 ว่ายน้ำ/แช่ออนเซ็น มุมมองบุคคลที่ 1: ระดับน้ำ + แขนว่ายสลับ + ระลอก + ไอน้ำร้อน */
 function fpSwimOverlay(cw,ch){
  const t=time,mv=!!P.moving,sk=(S.look&&S.look.skin)||'#f3d3b4',sl=(S.look&&S.look.shirt)||'#5b8fd6',amp=mv?1:.3,sp=mv?6:2.2,wl=ch*(.66-Math.max(-.12,Math.min(.2,(FPT.pit||0)*.35)));
