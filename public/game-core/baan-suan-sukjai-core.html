@@ -3251,6 +3251,10 @@ function houseOn(b){
  if(!dark)return false;
  if(hr>=22||hr<6)return false;
  return NPCS.some(n=>{const r=S.npcR[n.id];return r&&r.inside===b.id})}
+/* 🪟 ช่องหน้าต่างด้านใน = ท้องฟ้าข้างนอกตามเวลาจริง (กลางวันฟ้า • พลบ/รุ่งส้ม • กลางคืนน้ำเงินเข้ม • ฝนเทา) — ไม่ใช่สี "เปิดไฟ" ของหน้าต่างด้านนอกบ้าน */
+function winSky(){const s=skyState(),n=s.n,w=s.warm*(1-n),r=s.rain,L=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+ let c=[154,211,240];c=L(c,[240,172,116],Math.min(1,w*.9));c=L(c,[20,32,70],n);if(r)c=L(c,[128,140,154],.55*(1-n*.5));
+ return{c:'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),n,r,w}}
 function winLit(){const hr=S.min/60;if(WL_B){const v=houseOn(WL_B);if(v!==null)return v}return hr>=17.5||S.rain}
 /* ---------- บ้านของผู้เล่น (ภายนอก) ---------- */
 function drawPlayerHouse(b){
@@ -3357,8 +3361,12 @@ function tvMini(sx,Y,sw,ch,t,watch){const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRe
 function drawFurnPl(f,X,Y,w,hh){const R=(x,y,ww,h,c)=>{g.fillStyle=c;g.fillRect(x,y,ww,h)},lit=winLit();
  switch(f.t){
   case 'wall':R(X,Y,w,hh,'#8a5a3a');R(X,Y,w,5,'#b8814f');R(X,Y+hh-5,w,5,'#5a3a1e');R(X+w-3,Y,3,hh,'#6b4423');R(X,Y,3,hh,'#a8743d');return true;
-  case 'window':R(X-1,Y+4,w+2,TS+12,'#5a3a1e');R(X+3,Y+8,w-6,TS+4,lit?'#ffe58a':'#9ad3f0');R(X+w/2-1,Y+8,2,TS+4,'#5a3a1e');R(X+3,Y+8+(TS+4)/2,w-6,2,'#5a3a1e');
-   if(!lit){R(X+6,Y+12,10,3,'#ffffff90');R(X+w-22,Y+20,12,3,'#ffffff80')}
+  case 'window':R(X-1,Y+4,w+2,TS+12,'#5a3a1e');const SKW=winSky();R(X+3,Y+8,w-6,TS+4,SKW.c);
+   if(SKW.n>.35){g.fillStyle='rgba(255,255,255,'+(Math.min(1,SKW.n)*.85).toFixed(2)+')';[[.2,.15],[.5,.3],[.75,.12],[.35,.55],[.8,.5],[.6,.7]].forEach((q,i)=>g.fillRect(X+3+(w-6)*q[0],Y+8+(TS+4)*q[1],i%2?2:1,i%2?2:1));
+    if(!SKW.r){g.fillStyle='rgba(255,248,214,'+Math.min(1,SKW.n).toFixed(2)+')';g.beginPath();g.arc(X+w*.68,Y+8+(TS+4)*.3,5,0,7);g.fill();g.fillStyle=SKW.c;g.beginPath();g.arc(X+w*.68+2.5,Y+8+(TS+4)*.3-1.5,4.4,0,7);g.fill()}}
+   if(SKW.r){g.strokeStyle='rgba(235,245,255,.55)';g.lineWidth=1;for(let i=0;i<6;i++){const rx=X+5+((i*13+((time*40)|0))%(w-10)),ry=Y+10+((time*60+i*9)%(TS-4));g.beginPath();g.moveTo(rx,ry);g.lineTo(rx-2,ry+5);g.stroke()}}
+   if(SKW.n<.3&&!SKW.r){R(X+6,Y+12,10,3,'#ffffff90');R(X+w-22,Y+20,12,3,'#ffffff80')}
+   R(X+w/2-1,Y+8,2,TS+4,'#5a3a1e');R(X+3,Y+8+(TS+4)/2,w-6,2,'#5a3a1e');
    R(X+3,Y+8,9,TS+4,'#c0392b');R(X+w-12,Y+8,9,TS+4,'#c0392b');R(X+3,Y+8,9,3,'#8a2a2a');R(X+w-12,Y+8,9,3,'#8a2a2a');R(X+9,Y+8,2,TS+4,'#00000025');R(X+w-12,Y+8,2,TS+4,'#00000025');R(X+3,Y+22,9,3,'#f2c14e');R(X+w-12,Y+22,9,3,'#f2c14e');
    R(X-3,Y+TS+12,w+6,4,'#8a5a30');R(X-3,Y+TS+15,w+6,2,'#00000030');return true;
   case 'bed':R(X,Y,w,hh,'#5a3a1e');R(X,Y,w,10,'#4a2e18');R(X+4,Y+2,w-8,2,'#7a5230');R(X+3,Y+8,w-6,hh-12,'#f4ecd8');R(X+7,Y+11,w-14,15,'#fff');R(X+7,Y+24,w-14,2,'#d9d0bc');
@@ -5455,7 +5463,7 @@ function fpRenderInt3D(){
  /* 💡 แสงในบ้านตามเวลา: กลางวัน=แสงนวลจากหน้าต่าง • ค่ำ/ฝน/ดึก=เปิดไฟอัตโนมัติ (โคม/ไฟเพดาน) แสงอุ่นเป็นวงบนพื้น แต่ละบ้านสีไฟต่างกัน เหมือนระบบแสงบ้านของภาพ 2D */
  const hrI=S.min/60,ssI=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},dkI=out?0:Math.max(S.rain?.5:0,hrI<5?1:hrI<7.2?1-ssI((hrI-5)/2.2):hrI<17?0:hrI<19?ssI((hrI-17)/2):1),
   bulbPal=['#fff1b0','#ffe0a0','#ffd2a8','#f5f0d0','#ffe8c8','#ffd8c8'],hsI=(()=>{let h=0;String(o.id||'').split('').forEach(ch=>{h=(h*31+ch.charCodeAt(0))>>>0});return h})(),bulbC=bulbPal[hsI%bulbPal.length],bulbRGB=f3rgb(bulbC),LGT=[];
- F3NK=dkI;F3WIN=dkI>.5?'#ffe58a':dkI>.15?'#f6c98a':'#a9d6ee';
+ F3NK=dkI;F3WIN=out?'#a9d6ee':winSky().c;
  if(!out){(o.all||o.furn||[]).forEach(q=>{if(q.t==='lamp'||q.t==='hanglamp'||q.t==='lantern')LGT.push([q.x+q.w/2,q.y+q.h/2,q.t==='lamp'?3.4:4.2,q.t==='lamp'?1.2:2.0])});
   if(!LGT.some(q=>q[3]>1.9)){const nx=Math.max(1,Math.round(W/6));for(let i=0;i<nx;i++)LGT.push([(i+.5)*W/nx,1+(Hh-1)/2,4.4,2.45,1])}}
  const fa1=f3rgb(fl1),fa2=f3rgb(fl2);
