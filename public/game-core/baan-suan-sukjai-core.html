@@ -4720,8 +4720,9 @@ const FPRX={};
    — แค่ภาพ: solid/ground จริงไม่เปลี่ยน ผู้เล่นยังเดินออกนอกถนนจริงไม่ได้ */
 function fpRoadX(tx,ty){const k=tx+','+ty;let v=FPRX[k];if(v!==undefined)return v;v=0;
  const gAt=(x,y)=>{const r=ground[y];return r?r[x]:undefined};
- if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){/* เฉพาะทางเหนือ (ไปเมืองต้นทาง) — ปลายถนนฝั่งตะวันตกยังปิดตายไว้ เป็นของฉากตอนจบ */
-  if(ty<WY0&&tx>=WX0&&tx<=WX1){const cy=WY0;if(gAt(tx,cy)===1&&cy-ty<=34)v=1}}
+ if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){/* ปลายถนนที่ชนขอบแมพทุกด้าน (ทางเหนือไปเมืองต้นทาง • ปลายตะวันตกคือทางไปฉากตอนจบ ที่ปิดด้วยเงื่อนไข ENDING_OPEN ในตรรกะเกม) ให้เห็นเป็นทางผ่านไม่ใช่กำแพงพุ่มไม้ */
+  const cx=Math.max(WX0,Math.min(WX1,tx)),cy=Math.max(WY0,Math.min(WY1,ty));
+  if(gAt(cx,cy)===1&&Math.abs(tx-cx)+Math.abs(ty-cy)<=34)v=1}
  else if(gAt(tx,ty)===9){
   for(const[dx,dy]of[[1,0],[0,1]]){let a=0,b=0;for(let i=1;i<=16;i++){const g1=gAt(tx-dx*i,ty-dy*i);if(g1===1){a=i;break}if(g1!==9)break}
    if(a)for(let i=1;i<=16;i++){const g2=gAt(tx+dx*i,ty+dy*i);if(g2===1){b=i;break}if(g2!==9)break}
@@ -5071,7 +5072,7 @@ function fpRender3D(){
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
  const TC={};
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
-  const rxv=fpRoadX(tx,ty),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
+  const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,wo=!rxv&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
   const sl=S.soil[tx+','+ty];if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
@@ -5083,8 +5084,8 @@ function fpRender3D(){
    if(!n9(0,1)){f3ab(tx,0,ty+.91,tx+1,.55,ty+1,wd);f3ab(tx+.42,0,ty+.88,tx+.58,.7,ty+1.02,wd)}
    if(!n9(-1,0)){f3ab(tx,0,ty,tx+.09,.55,ty+1,wd);f3ab(tx-.02,0,ty+.42,tx+.12,.7,ty+.58,wd)}
    if(!n9(1,0)){f3ab(tx+.91,0,ty,tx+1,.55,ty+1,wd);f3ab(tx+.88,0,ty+.42,tx+1.02,.7,ty+.58,wd)}}
-  else if(rxv){}
-  else if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){const hh=.9+((h>>4)&3)*.12;f3ab(tx+.02,0,ty+.02,tx+.98,hh,ty+.98,hc((h&1)?'#2f7a3f':'#3a8a48'));f3ab(tx+.15,hh,ty+.15,tx+.85,hh+.18,ty+.85,hc('#3f9a4a'))}
+  else if(rxv||wo){}
+  else if(oob){const hh=.9+((h>>4)&3)*.12;f3ab(tx+.02,0,ty+.02,tx+.98,hh,ty+.98,hc((h&1)?'#2f7a3f':'#3a8a48'));f3ab(tx+.15,hh,ty+.15,tx+.85,hh+.18,ty+.85,hc('#3f9a4a'))}
   else if(gk===10||gk===12){const wd=hc('#a8793f');f3ab(tx+.42,0,ty+.42,tx+.58,.7,ty+.58,wd);f3ab(tx,.45,ty+.46,tx+1,.52,ty+.54,wd);f3ab(tx,.28,ty+.46,tx+1,.35,ty+.54,wd)}
   else if(!FPBM[tx+','+ty]&&!TR[tx+','+ty]&&!ROCKS[tx+','+ty]&&!FPPM[tx+','+ty]&&solid[ty]&&solid[ty][tx]&&gk!==2&&gk!==4&&gk!==9&&!(S.placed[tx+','+ty]&&PLACE_SOLID[S.placed[tx+','+ty]])){f3ab(tx+.05,0,ty+.05,tx+.95,.7,ty+.95,hc('#7d6c58'))}}
  BLD.forEach(b=>{if(bOff(b)){if(b.type==='barn'&&vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,6)){try{f3barnLot(b)}catch(e){console.error(e)}}return}if(!vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,(b.x2-b.x1+b.y2-b.y1)/2+4))return;let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}f3building(b,lit)});
@@ -8629,6 +8630,8 @@ function onLane(tx,ty,m){m=m==null?.75:m;const cx=tx+.5,cy=ty+.5;for(const r of 
  else if(Math.abs(cy-a[1])<=m&&cx>=Math.min(a[0],b[0])-m&&cx<=Math.max(a[0],b[0])+m)return true}return false}
 /* 🌳 ต้นไม้ที่อยู่ติดเลนรถ (ห่างจากกึ่งกลางเลนไม่เกิน 1.6 ช่อง) ถูกเอาออก รถจะได้ผ่านไปโดยไม่ทะลุพุ่มไม้ */
 for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(onLane(t.x,t.y,1.6)){if(solid[t.y]&&solid[t.y][t.x]===1)solid[t.y][t.x]=0;trees.splice(i,1)}}
+/* 🌴 ปลายถนนฝั่งตะวันตก (ทางไปฉากตอนจบ แถว y=13/14/20): เอาต้นไม้ที่ยืนขนาบปลายทางออก ภาพจะได้ไม่เหมือนถูกต้นไม้ปิดทาง */
+for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(t.x<=-17&&(t.y===12||t.y===15||t.y===19||t.y===21)){if(solid[t.y]&&solid[t.y][t.x]===1)solid[t.y][t.x]=0;trees.splice(i,1)}}
 const TRAF_TYPES=[{k:'song',w:30,sp:3.6},{k:'pick',w:25,sp:4.2},{k:'sedan',w:25,sp:5},{k:'van',w:10,sp:4.4},{k:'moto',w:10,sp:5.6}];
 const TRAF_COL=['#d84a4a','#3a7bd5','#f2c230','#f5f5f5','#6ab04c','#8e44ad','#2d3436','#e67e22'],SONG_COL=['#d8392b','#2f6fd0','#f0a020','#2e9e55'];
 const trafLen=r=>{let n=0;for(let i=1;i<r.length;i++)n+=Math.abs(r[i][0]-r[i-1][0])+Math.abs(r[i][1]-r[i-1][1]);return n};
