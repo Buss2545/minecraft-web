@@ -4720,13 +4720,13 @@ const FPRX={};
    — แค่ภาพ: solid/ground จริงไม่เปลี่ยน ผู้เล่นยังเดินออกนอกถนนจริงไม่ได้ */
 function fpRoadX(tx,ty){const k=tx+','+ty;let v=FPRX[k];if(v!==undefined)return v;v=0;
  const gAt=(x,y)=>{const r=ground[y];return r?r[x]:undefined};
- if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){const cx=Math.max(WX0,Math.min(WX1,tx)),cy=Math.max(WY0,Math.min(WY1,ty));
-  if(gAt(cx,cy)===1&&Math.abs(tx-cx)+Math.abs(ty-cy)<=34)v=1}
+ if(tx<WX0||tx>WX1||ty<WY0||ty>WY1){/* เฉพาะทางเหนือ (ไปเมืองต้นทาง) — ปลายถนนฝั่งตะวันตกยังปิดตายไว้ เป็นของฉากตอนจบ */
+  if(ty<WY0&&tx>=WX0&&tx<=WX1){const cy=WY0;if(gAt(tx,cy)===1&&cy-ty<=34)v=1}}
  else if(gAt(tx,ty)===9){
   for(const[dx,dy]of[[1,0],[0,1]]){let a=0,b=0;for(let i=1;i<=16;i++){const g1=gAt(tx-dx*i,ty-dy*i);if(g1===1){a=i;break}if(g1!==9)break}
    if(a)for(let i=1;i<=16;i++){const g2=gAt(tx+dx*i,ty+dy*i);if(g2===1){b=i;break}if(g2!==9)break}
    if(a&&b){v=2;break}}
-  if(!v)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){for(let i=1;i<=22;i++){const g1=gAt(tx-dx*i,ty-dy*i);if(g1===1){const rx=tx-dx*i,ry=ty-dy*i;if(gAt(rx-dx,ry-dy)===1&&!(gAt(rx+dy,ry+dx)===1&&gAt(rx-dy,ry-dx)===1))v=2;break}if(g1!==9)break}if(v)break}}
+  }
  FPRX[k]=v;return v}
 function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty];if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
  const r=ground[ty];const gr=r?r[tx]:9;
@@ -5113,7 +5113,7 @@ function fpRender3D(){
  try{if(marketOn())STALLS.forEach(st=>{if(vis(st.x+1,st.y+1,3))f3stall(st)});if(ysOn()&&vis(YS.x+1,YS.y+1,3))f3stall(YS)}catch(e){}
  /* ช่องเป้าหมาย */
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.1,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
- return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38,sun:.46-n*.34,fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:[7,21],rain,tm,labs})}
+ f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38,sun:.46-n*.34,fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:[7,21],rain,tm,labs})}
 
 /* ===== ✋ เครื่องมือในมือบุคคลที่ 1 แบบ 3 มิติ + แอนิเมชันฟาด/ขุด/ฟัน ===== */
 const F3HS={hist:[],cs:0};
@@ -5179,7 +5179,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,l
  const hs0=F3.n;FPG.hand3=false;try{FPG.hand3=FPG.swm?false:f3handBuild(px,py,fx,fy,EYE)}catch(e){FPG.hand3=false;F3.n=hs0}
  gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);gl.bufferData(gl.ARRAY_BUFFER,F3.V.subarray(0,F3.n*9),gl.DYNAMIC_DRAW);
  [['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});
- gl.drawArrays(gl.TRIANGLES,0,hs0);
+ {const CL=FPG.cl;FPG.cl=null;if(CL&&CL[1]===hs0&&CL[1]>CL[0]){gl.uniform2f(L.uFd,33,39.5);gl.drawArrays(gl.TRIANGLES,CL[0],CL[1]-CL[0]);gl.uniform2f(L.uFd,fd[0],fd[1]);gl.drawArrays(gl.TRIANGLES,0,CL[0])}else gl.drawArrays(gl.TRIANGLES,0,hs0)}
  if(F3SL.length&&FPG.p2){try{const L2=FPG.l2,q=[];const vis2=F3SL.filter(l=>{const o=l[4],dx=l[0]-px,dz=l[2]-py,zv=dx*fx+dz*fy;return zv>.4&&zv<18&&((px-l[0])*o.face[0]+(py-l[2])*o.face[1])>.2});
   gl.useProgram(FPG.p2);gl.uniform3f(L2.uCam,px,EYE,py);gl.uniform3f(L2.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L2.uR,-fy,0,fx);gl.uniform3f(L2.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L2.uPr,f/asp,f,a,b);gl.uniform3f(L2.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L2.uAmb,amb,amb,amb*1.02);gl.uniform3f(L2.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L2.uFd,fd[0],fd[1]);gl.uniform3f(L2.uTint,tint[0],tint[1],tint[2]);gl.uniform1i(L2.uT,0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.qb);gl.enableVertexAttribArray(L2.aP);gl.enableVertexAttribArray(L2.aU);gl.vertexAttribPointer(L2.aP,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(L2.aU,2,gl.FLOAT,false,20,12);
@@ -5355,6 +5355,18 @@ const F3FLAT={rug:1,runner:1,mat:1,doormat:1};
 /* ท้องฟ้า/พื้นหลังตามมุมก้มเงย: เส้นขอบฟ้าเลื่อนตาม FPT.pit (เงยขึ้น = ขอบฟ้าเลื่อนลง) */
 /* ☁️ ก้อนเมฆบนท้องฟ้า: ลอยช้าๆ ตามลม หมุนตามที่มอง กลางคืนซีดลง ฝนตกเทาและหนา */
 const F3CL=(()=>{let a=12345;const r=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296},o=[];for(let i=0;i<11;i++)o.push({az:r()*6.283,el:.18+r()*.7,sz:.7+r()*.8,pf:[...Array(5)].map((_,k)=>[(k-2)*.26+(r()-.5)*.1,(r()-.5)*.1,.28+r()*.16])});return o})();
+/* ☁️ ก้อนเมฆ 3 มิติแบบก้อนเหลี่ยมโลว์โพลี ลอยเหนือหัว (แทนวงรีแบน 2D): กริดเซลล์คงที่ในโลก เลื่อนตามเวลา/ลม ตัวก้อนซ้อนหลายกล่อง ท้องเมฆเทากว่ายอด */
+function f3cloudLayer(px,py,tm){const SK=f3sky(),n=SK.n,rain=SK.rain,C=22,dx=tm*.55+(typeof WIND!=='undefined'?WIND.cx*.004:0),dz=tm*.12,R=34,cl0=F3.n,
+ top=rain?[.84,.86,.9]:mixc([1.08,1.08,1.1],[.6,.66,1],n),bot=rain?[.6,.62,.68]:mixc([.86,.92,1.08],[.38,.43,.74],n),mid=rain?[.72,.74,.8]:mixc([1.0,1.03,1.08],[.5,.55,.86],n);
+ const H=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ const i0=Math.floor((px-dx-R)/C),i1=Math.ceil((px-dx+R)/C),j0=Math.floor((py-dz-R)/C),j1=Math.ceil((py-dz+R)/C),dens=rain?.85:.55;
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(H(i,j*7+3)>dens)continue;
+  const cx=(i+.15+H(i,j+11)*.7)*C+dx,cz=(j+.15+H(i+5,j)*.7)*C+dz,hh=Math.hypot(cx-px,cz-py);if(hh>R)continue;
+  const cy=15+H(i+9,j+2)*5,s=.8+H(i+1,j+1)*.8,nb=4+Math.floor(H(i+3,j+8)*4);
+  f3ab(cx-4.2*s,cy-.5,cz-2.6*s,cx+4.2*s,cy+.5,cz+2.6*s,bot);
+  for(let k=0;k<nb;k++){const a=H(i*13+k,j*5+1),b=H(i*3+k,j*17+2),w=(1.6+H(i+k,j+k)*2.2)*s,d=(1.4+H(i-k,j+k*2)*1.8)*s,ox=(a-.5)*7*s,oz=(b-.5)*4*s,top0=cy+.5+(1.1+H(i+k,j*2+k)*1.5)*s*(1-Math.abs(a-.5)*.9);
+   f3ab(cx+ox-w,cy-.4,cz+oz-d,cx+ox+w,cy+.5,cz+oz+d,mid);f3ab(cx+ox-w*.85,cy+.5,cz+oz-d*.85,cx+ox+w*.85,top0,cz+oz+d*.85,top)}}
+ FPG.cl=[cl0,F3.n]}
 function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),F=[fxx*cP,sP,fyy*cP],R=[-fyy,0,fxx],U=[-fxx*sP,cP,-fyy*sP],f=1.4302,asp=cw/ch,al=(1-n*.62)*(rain?.55:.9),col=rain?[168,174,186]:mixc([255,255,255],[120,132,182],n);
  g.save();for(const c of F3CL){const az=c.az+time*.004*(1+c.sz*.3),ce=Math.cos(c.el),d=[Math.cos(az)*ce,Math.sin(c.el),Math.sin(az)*ce],zv=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];if(zv<.15)continue;
   const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,sc=c.sz*ch*.28/zv*.6;if(sx<-sc*2||sx>cw+sc*2||sy<-sc||sy>ch+sc)continue;
@@ -5363,7 +5375,7 @@ function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),s
   g.fillStyle='rgba('+(col[0]*.86|0)+','+(col[1]*.88|0)+','+(col[2]*.94|0)+','+(al*.55).toFixed(3)+')';g.beginPath();g.ellipse(sx,sy+sc*.28,sc*.95,sc*.16,0,0,7);g.fill()}
  g.restore()}
 function f3skyBg(top,hz,cw,ch,n,rain){const PT=FPT.pit||0,hy=ch*(.5+.5*1.4302*Math.tan(PT)),span=ch*(.5+.4*Math.max(0,PT/1.1)),gr=g.createLinearGradient(0,hy-span,0,hy+ch*.12);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
- g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}try{f3clouds(cw,ch,n||0,rain||0)}catch(e){}}
+ g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}try{/* เมฆใช้ f3cloudLayer (3D) แทน */}catch(e){}}
 function f3sky(){const st=skyState(),n=st.n,rain=S.rain?1:0;let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}return{top,hz,n,st,rain}}
 function f3size(){const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1,NW=Math.max(320,Math.round(cw/q)),NH=Math.max(180,Math.round(ch/q));if(FPG.c.width!==NW||FPG.c.height!==NH){FPG.c.width=NW;FPG.c.height=NH}return{cw,ch,NW,NH}}
 
@@ -5447,7 +5459,7 @@ function fpRenderInt3D(){
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  let tint=out?[1,1,1]:[1,1-dkI*.1,1-dkI*.3];if(out){let c=mixc([255,255,255],[255,208,150],clamp(SK2.st.warm,0,1)*.45);c=mixc(c,[110,128,190],SK2.n*.7);if(SK2.rain)c=mixc(c,[200,208,220],.25);tint=[c[0]/255,c[1]/255,c[2]/255]}
  const amb=out?.66-SK2.n*.38:.8-dkI*.27,sun=out?.46-SK2.n*.34:.3-dkI*.14,fg=out?[SK2.hz[0]/255,SK2.hz[1]/255,SK2.hz[2]/255]:[.055,.043,.03];
- {const sw=(function(){try{return inWater()}catch(e){return false}})();FPG.swm=sw;return f3present({NW,NH,px,py,fx,fy,EYE:sw?.55+Math.sin(time*(P.moving?5.5:2))*.035:.95,tint,amb,sun,fog:fg,fd:out?[7,21]:[14,34],rain:out?SK2.rain:0,tm,labs})}}
+ {const sw=(function(){try{return inWater()}catch(e){return false}})();FPG.swm=sw;if(out)f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE:sw?.55+Math.sin(time*(P.moving?5.5:2))*.035:.95,tint,amb,sun,fog:fg,fd:out?[7,21]:[14,34],rain:out?SK2.rain:0,tm,labs})}}
 /* ⛏️ ถ้ำ 3D: มอนสเตอร์ กองไฟ และหิน ตามภาพ 2D ต้นฉบับ (หน่วย: 1 ช่อง = 32px) */
 function f3strip(X,pts,w,col){/* เส้นหนา (ขา/หนาม) เป็นแถบเหลี่ยมตามจุด [x,y,z] ในพิกัดตัวละคร */
  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];[[w,0,0],[0,0,w]].forEach(o=>{const q=[X(a[0]-o[0],a[1]-o[1],a[2]-o[2],1),X(a[0]+o[0],a[1]+o[1],a[2]+o[2],1),X(b[0]+o[0],b[1]+o[1],b[2]+o[2],1),X(b[0]-o[0],b[1]-o[1],b[2]-o[2],1)];f3q(q[0],q[1],q[2],q[3],col)})}}
