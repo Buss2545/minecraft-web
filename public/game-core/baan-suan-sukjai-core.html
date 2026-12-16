@@ -708,11 +708,24 @@ const VOW={a:[730,1090,2440],o:[570,840,2410],i:[290,2200,2950],e:[530,1840,2480
 const PAINW={
  th:{hit:[['o','i',.34,1.2,.8]],hard:[['o','i',.52,1.3,.7],['a','a',.3,.95,.65]],faint:[['u','o',.6,.8,.5]],sick:[['u','u',.5,.85,.72],['u','a',.32,.78,.62]],bump:[['o','a',.2,1.2,.9]]},
  jp:{hit:[['i','i',.1,1.2,1.28],['e','e',.15,1.05,.78,1]],hard:[['i','i',.12,1.2,1.32],['a','a',.2,1,.85,1],['i','i',.34,1.12,.72]],faint:[['u','o',.55,.85,.5]],sick:[['u','u',.5,.85,.72],['u','e',.3,.78,.62]],bump:[['o','o',.1,1.2,1.25],['e','e',.12,1,.8,1]]}};
+/* 💢 เสียงเจ็บสไตล์ Minecraft: "อึก/อึ๊บ" สั้นๆ แน่นๆ (ไม่ใช่พูดเป็นคำ) — ชาย=ทุ้มกร้าว หญิง=สูงเบาใส มีสุ่มระดับเสียงเล็กน้อยทุกครั้ง
+   kind: hit โดนตีปกติ • hard โดนแรง/ชน (มีเสียงต่อ "ฮึก" แหบๆ) • bump สะดุด/กระแทกเบาๆ */
+function mcHurt(fem,m,out,kind,hi){const a=ac();if(!a||!(m>0))return;const k=(.92+Math.random()*.16)*(hi||1),t0=a.currentTime+.003,hard=kind==='hard',bump=kind==='bump';
+ const grunt=(w,f0,f1,d,pk,rasp)=>{const t=t0+w,os=a.createOscillator(),mix=a.createGain(),sc=fem?1.17:1;os.type='sawtooth';os.frequency.setValueAtTime(f0*k,t);os.frequency.exponentialRampToValueAtTime(f1*k,t+d);
+  mix.gain.setValueAtTime(.0001,t);mix.gain.linearRampToValueAtTime(pk,t+.008);mix.gain.setValueAtTime(pk*.9,t+d*.3);mix.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(rasp){const lf=a.createOscillator(),lg=a.createGain();lf.frequency.value=48;lg.gain.value=pk*.55;lf.connect(lg);lg.connect(mix.gain);lf.start(t);lf.stop(t+d+.05)}
+  [[560,470,1],[1000,820,.6],[2500,2380,.22]].forEach(([fa,fb,gn])=>{const bp=a.createBiquadFilter(),gg=a.createGain();bp.type='bandpass';bp.Q.value=6;bp.frequency.setValueAtTime(fa*sc*k,t);bp.frequency.linearRampToValueAtTime(fb*sc*k,t+d);gg.gain.value=gn;os.connect(bp);bp.connect(gg);gg.connect(mix)});
+  mix.connect(out);os.start(t);os.stop(t+d+.05);nzBurst({t:'bandpass',f0:fem?2500:1600,d:d*.7,v:.2*m,a:.004,q:.8,w:w,o:out})};
+ if(bump){grunt(0,fem?300:140,fem?230:100,.13,m*1.5,0)}
+ else if(hard){grunt(0,fem?340:155,fem?200:80,.24,m*1.9,0);grunt(.2,fem?250:105,fem?170:62,.3,m*1.5,1)}
+ else grunt(0,fem?330:150,fem?210:92,.24,m*1.8,0);
+ pitchBlip({f0:125,f1:55,d:.09,v:.28*m,o:out});nzBurst({t:'lowpass',f0:800,f1:220,d:.07,v:.2*m,o:out})}
 let PAIN_CH=null;/* ช่องเสียงร้องเจ็บช่องเดียว: ไม่ให้เสียงซ้อนกัน — ตัวที่หนักกว่าตัดตัวเก่า ตัวเบากว่า/ซ้ำถี่ๆ ถูกข้าม */
 function painVoice(kind,m,out){const a=ac();if(!a||!(m>0))return;
  const now=a.currentTime,PR={bump:1,hit:1,sick:1,hard:2,faint:3}[kind]||1,cu=PAIN_CH;
  if(cu&&now<cu.end){if(PR<cu.pr||(PR===cu.pr&&now-cu.t0<.5))return;try{cu.mg.gain.cancelScheduledValues(now);cu.mg.gain.setTargetAtTime(0,now,.015)}catch(e){}}
  const mg=a.createGain();mg.gain.value=1;mg.connect(out);out=mg;
+ if(kind==='hit'||kind==='hard'||kind==='bump'){mcHurt(!!(S&&S.gender==='f'),m,out,kind);PAIN_CH={mg,pr:PR,t0:now,end:now+(kind==='hard'?.55:.25)};return}
  const fem=!!(S&&S.gender==='f'),e=eth(),lang=e==='th'?'th':e==='jp'?'jp':(Math.random()<.5?'th':'jp'),sc=fem?1.17:1,base=(fem?255:122)*(.95+Math.random()*.1),sy=PAINW[lang][kind]||PAINW.th.hit;
  let t=a.currentTime+.005;
  sy.forEach(q=>{const [va,vb,d,p0,p1,pre]=q,A=VOW[va],B=VOW[vb];if(pre){nzBurst({t:'bandpass',f0:3400,d:.03,v:.32*m,q:1.2,a:.004,w:t-a.currentTime,o:out});t+=.03}
@@ -753,10 +766,10 @@ var SFXSYN={
  slash:(m,o)=>{const k=.92+Math.random()*.16;nzBurst({t:'bandpass',f0:2000*k,f1:650,d:.1,v:.9*m,q:1.1,a:.004,o});pitchBlip({t:'triangle',f0:230*k,f1:85,d:.12,v:.8*m,o});nzBurst({t:'lowpass',f0:700,f1:220,d:.1,v:.45*m,o});pitchBlip({f0:2900*k,d:.12,v:.12*m,w:.01,o})},
  slash2:(m,o)=>{const k=.92+Math.random()*.16;nzBurst({t:'bandpass',f0:2400*k,f1:500,d:.14,v:1*m,q:1,a:.004,o});pitchBlip({t:'triangle',f0:260*k,f1:70,d:.16,v:.95*m,o});nzBurst({t:'lowpass',f0:800,f1:180,d:.16,v:.6*m,o});pitchBlip({f0:3100*k,d:.3,v:.2*m,w:.01,o});pitchBlip({f0:4650*k,d:.22,v:.1*m,w:.01,o})},
  pain_hit:(m,o)=>painVoice('hit',m,o),pain_hard:(m,o)=>painVoice('hard',m,o),pain_faint:(m,o)=>painVoice('faint',m,o),pain_sick:(m,o)=>painVoice('sick',m,o),pain_bump:(m,o)=>painVoice('bump',m,o),
- ouch_m:(m,o)=>voiceBlip('m',m,o),
- ouch_f:(m,o)=>voiceBlip('f',m,o),
- ouch_m2:(m,o)=>voiceBlip('m',m,o,{hi:1.12,d:.3}),
- ouch_f2:(m,o)=>voiceBlip('f',m,o,{hi:1.12,d:.32}),
+ ouch_m:(m,o)=>mcHurt(false,m,o,'hit'),
+ ouch_f:(m,o)=>mcHurt(true,m,o,'hit'),
+ ouch_m2:(m,o)=>mcHurt(false,m,o,'hard',1.06),
+ ouch_f2:(m,o)=>mcHurt(true,m,o,'hard',1.06),
  /* จอบ: ดินแตก + ตุบทุ้ม */
  /* จอบขุดดิน: ตุบทุ้ม + ดินแตกกรุบ + ก้อนดินร่วงกราวๆ + ดินไถลซู่ */
  hoe:(m,o)=>{const k=.92+Math.random()*.16;

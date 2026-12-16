@@ -11,7 +11,7 @@ const {boot,done,ok}=require('./lib');
  ok(r.err===0,'สร้างเสียงทุกชนิดไม่ error');
  const quiet=Object.entries(r.res).filter(([k,v])=>v[0]<.02);ok(quiet.length===0,'ทุกชนิด/เพศ/ภาษา มีเสียงดังพอ '+JSON.stringify(quiet));
  ok(r.res.th_f_hit[1]>r.res.th_m_hit[1]*1.03,'เสียงหญิงสูงกว่าชาย (zero-cross '+r.res.th_f_hit[1]+' vs '+r.res.th_m_hit[1]+')');
- ok(r.res.th_m_hit[1]!==r.res.jp_m_hit[1],'ไทยกับญี่ปุ่นเสียงต่างกัน');
+ ok(r.res.th_m_faint[1]!==r.res.jp_m_faint[1],'ไทยกับญี่ปุ่นเสียงหมดสติต่างกัน (เสียงโดนตีเป็นเสียงเจ็บแบบเกมเดียวกันทุกภาษา)');
  /* ไม่ซ้อนกัน: เรนเดอร์ต่อเนื่อง hit รัวๆ + hard + faint ในช่องเดียว → มีเสียงไม่เกินหนึ่งเสียงพร้อมกัน (เทียบพลังงานกับเสียงเดี่ยว) */
  const ov=JSON.parse(await E(`(async()=>{const oac=ac;const run=async(fn)=>{const oc=new OfflineAudioContext(1,44100*2,44100);ac=()=>oc;PAIN_CH=null;S.eth='th';S.gender='m';fn(oc);const d=(await oc.startRendering()).getChannelData(0);let pk=0,e=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;e+=d[i]*d[i]}return{pk,e}};
   const one=await run(oc=>painVoice('hit',1,oc.destination));
