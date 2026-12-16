@@ -5724,13 +5724,13 @@ function fpRender(){
  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!fpOn()||menuOn()||LAYON)return;
   if(document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
   e.preventDefault();if(paused||!started)return;
-  if(e.button===0){lmb=1;pressA(false)}else if(e.button===2){RMBUSE=1;try{act()}finally{RMBUSE=0}}});
- addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0&&lmb){lmb=0;releaseA()}},true);
+  if(e.button===0){lmb=1;HITONLY=1;try{pressA(false)}finally{HITONLY=0}}else if(e.button===2){RMBUSE=1;try{act()}finally{RMBUSE=0}}});
+ addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0&&lmb){lmb=0;HITONLY=1;try{releaseA()}finally{HITONLY=0}}},true);
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&fpOn()&&!menuOn()){FPT.d+=e.movementX*.0032;FPT.dp-=e.movementY*.0028}});
  cv.addEventListener('wheel',e=>{if(document.pointerLockElement!==cv||!fpOn()||menuOn())return;e.preventDefault();hbStep(e.deltaY>0?1:-1)},{passive:false});
  cv.addEventListener('contextmenu',e=>{if(fpOn())e.preventDefault()});
  setInterval(()=>{if(document.pointerLockElement===cv&&(!fpOn()||menuOn()||paused)){lmb=0;try{document.exitPointerLock()}catch(e){}}
-  if(lmb&&fpOn()&&!menuOn()&&!paused&&started&&!P.sw&&!CHG.on)pressA(true)},140)})();
+  if(lmb&&fpOn()&&!menuOn()&&!paused&&started&&!P.sw&&!CHG.on){HITONLY=1;try{pressA(true)}finally{HITONLY=0}}},140)})();
 function fpTurn(dt){const tr=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(keys.KeyE?1:0)-(keys.KeyQ?1:0))*2.3+(GP.rx||0)*2.6;P.fa=(P.fa==null?({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0:P.fa)+tr*dt+FPT.d;FPT.d=0;FPT.pit=Math.max(-1.1,Math.min(1.1,FPT.pit+FPT.dp+(((keys.PageUp?1:0)-(keys.PageDown?1:0))*1.5-(GP.ry||0)*1.8)*dt));FPT.dp=0;{const cx=Math.cos(P.fa),cy=Math.sin(P.fa);P.dir=Math.abs(cx)>Math.abs(cy)?(cx>0?'r':'l'):(cy>0?'d':'u')}}
 function render(){
  if(!S)return;
@@ -10513,7 +10513,7 @@ function holdVec(){if(!HOLD||!HOLD.on||!S||paused||!started)return null;const r=
  cv.addEventListener('pointerup',e=>{const wasHold=HOLD&&HOLD.id===e.pointerId&&HOLD.on;if(HOLD&&HOLD.id===e.pointerId)HOLD=null;
   if(!dn||dn.id!==e.pointerId)return;const d=dn;dn=null;if(wasHold)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<14&&performance.now()-d.t<600){try{ac()}catch(_){}if(!MP.tap(e.clientX,e.clientY))tapScreen(e.clientX,e.clientY,e.pointerType==='mouse')}});
  cv.addEventListener('pointercancel',()=>{dn=null;HOLD=null})})();
-let RMBUSE=0;
+let RMBUSE=0,HITONLY=0;
 function act(){
  if(paused||!started||DN.on)return;
  if(P.sit)return standUp();
@@ -10523,30 +10523,30 @@ function act(){
  if(scene==='i')return intAct();
  if(scene==='m')return mineAct();
  if(S.fishing)return reelStart();
- const d=DV[P.dir],fx=P.x+d[0]*22,fy=P.y+d[1]*22;
+ const d=DV[P.dir],fx=P.x+d[0]*22,fy=P.y+d[1]*22,NT=P.swFire||HITONLY;
  let best=null,bd=34;
  NPCS.forEach(n=>{const p=npcWorldPos(n);if(!p)return;const dd=Math.hypot(p.x-fx,p.y-fy);if(dd<bd){bd=dd;best=n}});
- if(best&&!P.swFire)return npcMenu(best);
-  if(kidOut()&&!P.swFire&&Math.hypot(KD.r.x-fx,KD.r.y-fy)<34){sfx('tap');return kidMenu()}
-   {let ab=null,ad=36;S.animals.forEach(a=>{if(!a.out)return;const dd=Math.hypot(a.x-fx,(a.y-8)-fy);if(dd<ad){ad=dd;ab=a}});if(ab&&!P.swFire){sfx('tap');return animalMenu(ab)}}
-  {let sb=null,sd=34;SK.forEach(k=>{const r=k.r;if(!r||r.inside)return;const dd=Math.hypot(r.x-fx,r.y-fy);if(dd<sd){sd=dd;sb=k}});if(sb&&!P.swFire)return skTalk(sb)}
-  if(S.gender==='f'&&!P.swFire){const mk=monkInFront();if(mk)return skTalk(mk)}
- if(S.pet&&S.pet.loc!=='in'&&!P.swFire&&Math.hypot(S.pet.x-fx,S.pet.y-fy)<30)return petMenu();
- if(merOn()&&!P.swFire&&Math.hypot(merPos().x-fx,(merPos().y-14)-fy)<42)return merTalk();
- if(koyOn()&&!P.swFire&&Math.hypot(koyPos().x-fx,(koyPos().y-14)-fy)<52)return koyTalk();
- if(ghostOn()&&!P.swFire){const go=GH.find(q=>q.fl<=0&&Math.hypot(q.x-fx,(q.y-18)-fy)<38);if(go)return ghostTalk(go)}
-  if(sprOn()&&!P.swFire&&Math.hypot(S.spr.x-fx,S.spr.y-fy)<36)return sprTalk();
-  if(danceOn()&&!P.swFire&&Math.hypot(DANCE.x-fx,DANCE.y+10-fy)<58)return danceTalk();
-  if(!P.swFire&&tourTap(fx,fy))return;
+ if(best&&!NT)return npcMenu(best);
+  if(kidOut()&&!NT&&Math.hypot(KD.r.x-fx,KD.r.y-fy)<34){sfx('tap');return kidMenu()}
+   {let ab=null,ad=36;S.animals.forEach(a=>{if(!a.out)return;const dd=Math.hypot(a.x-fx,(a.y-8)-fy);if(dd<ad){ad=dd;ab=a}});if(ab&&!NT){sfx('tap');return animalMenu(ab)}}
+  {let sb=null,sd=34;SK.forEach(k=>{const r=k.r;if(!r||r.inside)return;const dd=Math.hypot(r.x-fx,r.y-fy);if(dd<sd){sd=dd;sb=k}});if(sb&&!NT)return skTalk(sb)}
+  if(S.gender==='f'&&!NT){const mk=monkInFront();if(mk)return skTalk(mk)}
+ if(S.pet&&S.pet.loc!=='in'&&!NT&&Math.hypot(S.pet.x-fx,S.pet.y-fy)<30)return petMenu();
+ if(merOn()&&!NT&&Math.hypot(merPos().x-fx,(merPos().y-14)-fy)<42)return merTalk();
+ if(koyOn()&&!NT&&Math.hypot(koyPos().x-fx,(koyPos().y-14)-fy)<52)return koyTalk();
+ if(ghostOn()&&!NT){const go=GH.find(q=>q.fl<=0&&Math.hypot(q.x-fx,(q.y-18)-fy)<38);if(go)return ghostTalk(go)}
+  if(sprOn()&&!NT&&Math.hypot(S.spr.x-fx,S.spr.y-fy)<36)return sprTalk();
+  if(danceOn()&&!NT&&Math.hypot(DANCE.x-fx,DANCE.y+10-fy)<58)return danceTalk();
+  if(!NT&&tourTap(fx,fy))return;
  const t=target(),k=t.x+','+t.y;
- if(t.x===TRASH.x&&t.y===TRASH.y&&!P.swFire&&!P.sw)return trashSearch();
-  {const pb=BINS.find(b=>b.x===t.x&&b.y===t.y);if(pb&&!P.swFire&&!P.sw)return publicBin(pb)}
+ if(t.x===TRASH.x&&t.y===TRASH.y&&!NT&&!P.sw)return trashSearch();
+  {const pb=BINS.find(b=>b.x===t.x&&b.y===t.y);if(pb&&!NT&&!P.sw)return publicBin(pb)}
  if(t.x<WX0||t.y<WY0||t.x>WX1||t.y>WY1)return;
- {const bb=BID.barn;if(bOff(bb)&&t.x===bb.x1&&t.y===bb.y2&&!P.swFire&&!P.sw){sfx('tap');return toast(S.bup?'🚧 ข้าวหอมกำลังสร้างโรงนาอยู่ พรุ่งนี้เช้าเสร็จ':'🏗️ ที่ดินว่างสำหรับสร้างโรงนา — คุยกับข้าวหอม (ช่างไม้) เพื่อจ้างสร้าง แล้วไปซื้อสัตว์ที่กาฟิว',4200)}}
- const door=BLD.find(b=>t.y===b.y2&&(t.x===b.d||t.x===b.d+1)&&!bOff(b)&&(b.type!=='decor'||b.id==='school'||b.id==='kuti'||b.id==='kuti2'));if(door)return enterBld(door);
- if(ysOn()&&t.y===YS.y&&(t.x===YS.x||t.x===YS.x+1)&&!P.swFire&&!P.sw)return yaiMenu();  {const ms=marketOn()&&STALLS.find(q=>t.y===q.y&&(t.x===q.x||t.x===q.x+1));if(ms&&!P.swFire&&!P.sw)return marketMenu(ms)}
+ {const bb=BID.barn;if(bOff(bb)&&t.x===bb.x1&&t.y===bb.y2&&!NT&&!P.sw){sfx('tap');return toast(S.bup?'🚧 ข้าวหอมกำลังสร้างโรงนาอยู่ พรุ่งนี้เช้าเสร็จ':'🏗️ ที่ดินว่างสำหรับสร้างโรงนา — คุยกับข้าวหอม (ช่างไม้) เพื่อจ้างสร้าง แล้วไปซื้อสัตว์ที่กาฟิว',4200)}}
+ const door=BLD.find(b=>t.y===b.y2&&(t.x===b.d||t.x===b.d+1)&&!bOff(b)&&(b.type!=='decor'||b.id==='school'||b.id==='kuti'||b.id==='kuti2'));if(door&&!HITONLY)return enterBld(door);
+ if(ysOn()&&t.y===YS.y&&(t.x===YS.x||t.x===YS.x+1)&&!NT&&!P.sw)return yaiMenu();  {const ms=marketOn()&&STALLS.find(q=>t.y===q.y&&(t.x===q.x||t.x===q.x+1));if(ms&&!NT&&!P.sw)return marketMenu(ms)}
  const pr=PROPS.find(p=>t.x===p.x&&t.y>=p.y&&t.y<p.y+(p.h||1))||SEATS.find(p=>t.x===Math.floor(p.x+.5)&&t.y>=Math.floor(p.y)&&t.y<=Math.floor(p.y)+1);
- if(pr){if(pr.t==='grave')return toast('🪦 '+pr.n+'\n'+pr.d,3400);if(pr.t==='cemgate')return toast('🪦 สุสานวัดสุขใจ\nยามค่ำช่วง 21:00–24:00 มีวิญญาณลอยออกมา… อย่าเสียงดังนะ',3800);if(pr.t==='bin')return binMenu();if(pr.t==='camp')return campMenu();if(pr.t==='board')return boardMenu();if(pr.t==='shrine')return shrineMenu();if(pr.t==='flagpole')return toast('เสาธงชาติไทย 🇹🇭 ชักขึ้น 08:00 เชิญลง 18:00');if(pr.t==='bodhi')return toast('ต้นโพธิ์ใหญ่ร่มเย็น ผูกริบบิ้นไว้หลายสี 🌳');if(pr.t==='bench')return sitDown(pr);if(pr.t==='lamp')return toast('🏮 เสาไฟข้างถนน ตกเย็นจะสว่างขึ้นเอง');if(pr.t==='rentboard'){sfx('tap');return islMenu()}if(pr.t==='post')return toast('🪧 '+pr.txt.join(' • '),3200)}
+ if(pr&&!HITONLY){if(pr.t==='grave')return toast('🪦 '+pr.n+'\n'+pr.d,3400);if(pr.t==='cemgate')return toast('🪦 สุสานวัดสุขใจ\nยามค่ำช่วง 21:00–24:00 มีวิญญาณลอยออกมา… อย่าเสียงดังนะ',3800);if(pr.t==='bin')return binMenu();if(pr.t==='camp')return campMenu();if(pr.t==='board')return boardMenu();if(pr.t==='shrine')return shrineMenu();if(pr.t==='flagpole')return toast('เสาธงชาติไทย 🇹🇭 ชักขึ้น 08:00 เชิญลง 18:00');if(pr.t==='bodhi')return toast('ต้นโพธิ์ใหญ่ร่มเย็น ผูกริบบิ้นไว้หลายสี 🌳');if(pr.t==='bench')return sitDown(pr);if(pr.t==='lamp')return toast('🏮 เสาไฟข้างถนน ตกเย็นจะสว่างขึ้นเอง');if(pr.t==='rentboard'){sfx('tap');return islMenu()}if(pr.t==='post')return toast('🪧 '+pr.txt.join(' • '),3200)}
  {const k2=BLD.find(b=>b.id==='kuti2'&&t.x>=b.x1&&t.x<=b.x2&&t.y===b.y2);if(k2)return toast('🛖 กุฏิเจ้าอาวาส ที่พักของหลวงพ่อทันโต เข้าได้ทางประตู',3000)}
  {const kb=BLD.find(b=>b.id==='kuti'&&t.x>=b.x1&&t.x<=b.x2&&t.y===b.y2);if(kb)return toast('🛖 กุฏิสงฆ์ ที่พักของหลวงพี่สุขและหลวงพี่ใจ เข้าได้ทางประตู',3000)}
   if(BLD.some(b=>b.type==='decor'&&b.id!=='kuti'&&b.id!=='kuti2'&&t.x>=b.x1&&t.x<=b.x2&&t.y===b.y2))return toast(schoolOpen()?'โรงเรียนบ้านสวน เข้าได้ทางประตู':'โรงเรียนบ้านสวน ปิดอยู่');
