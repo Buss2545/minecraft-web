@@ -1,0 +1,15 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await E("closeM&&closeM();S.min=11*60;S.rain=0;OPT.fp=1;OPT.fp3=1;trafficTick=()=>{};started=true");
+ const r=JSON.parse(await E(`(()=>{const o={};const orig=f3person;let n=0;f3person=function(){n++;return orig.apply(this,arguments)};
+  const run=(id,sx,sy)=>{n=0;toScene('i',id);const c=curInt;P.x=(sx*c.w)*TS;P.y=(sy*c.h)*TS;P.fa=-Math.PI/2;fpRenderInt3D();o[id]=n};
+  run('hometown',.5,.9);run('city',.5,.9);run('hospital',.5,.8);run('citygate',.5,.8);run('bath',.5,.8);run('bank',.5,.8);
+  S.min=12.5*60;run('bathbed',.5,.7);f3person=orig;return JSON.stringify(o)})()`));
+ ok(r.hometown>=6,'เมืองสารใจมีชาวเมืองเดินในมุมมอง 3D '+r.hometown);
+ ok(r.city>=6,'มหานครมีผู้คนเดินในมุมมอง 3D '+r.city);
+ ok(r.hospital>=1,'โรงพยาบาลมีพยาบาล '+r.hospital);
+ ok(r.citygate>=1,'ประตูเมืองมีพี่ใบตอง '+r.citygate);
+ ok(r.bath>=1,'ห้องอาบน้ำมีป้าสมหมาย '+r.bath);
+ ok(r.bathbed>=1,'พักเที่ยง ป้าสมหมายกินข้าวในห้องพัก '+r.bathbed);
+ ok(!errs.length,'ไม่มี page error '+errs.join('|'));
+ await done(g,'town-folk3d')})().catch(e=>{console.error(e);process.exit(1)});
