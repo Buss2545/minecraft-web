@@ -5266,6 +5266,22 @@ function fpRender3D(){
  try{(S.animals||[]).forEach(a=>{if(a.out&&vis(a.x/TS,a.y/TS,2)){f3animal(a);if(a.nm&&Math.hypot(a.x-P.x,a.y-P.y)<TS*3)labs.push([a.x/TS,1.35,a.y/TS,a.nm])}});if(S.pet&&S.pet.loc!=='in'){const pv=petView();if(vis(pv.x/TS,pv.y/TS,2))f3pet(pv)}}catch(e){}
  try{BFLY.forEach(b=>{if(b.a>.03&&vis(b.x/TS,b.y/TS,3))f3bfly(b)});PESTS.forEach(v=>{if(vis(v.x/TS,v.y/TS,3))f3pest(v)});WSOCK.forEach(w=>{if(vis(w.x+.5,w.y+.5,3))f3wsock(w)});const fe=festToday();if(fe)f3festdec(fe,vis)}catch(e){}
  try{if(marketOn())STALLS.forEach(st=>{if(vis(st.x+1,st.y+1,3))f3stall(st)});if(ysOn()&&vis(YS.x+1,YS.y+1,3))f3stall(YS)}catch(e){}
+
+ /* 🌊 เงาสะท้อนบนผิวน้ำ (เหมือน 2D): ตัวผู้เล่นที่ยืนริม/บนสะพาน + ชาวบ้านที่ยืนอยู่ใกล้น้ำ */
+ try{if(!OPT.saver&&!SWM&&!(P.sit&&false)){const wtile=(tx,ty)=>{if(fpRoadX(tx,ty))return null;const oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1;let t;if(oob){const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];t=(gg===2||gg===9||gg===4)?2:0}else t=fpFloorTile(tx,ty,pal)[3];return t===2?-.1:t===5?-.16:null};
+  const nt=n,Wc=nt>.4?[.08,.14,.3]:[.13,.42,.6],fade=h=>[Math.min(.92,.34+.5*Math.min(1,h/1.9)+nt*.12),Wc[0],Wc[1],Wc[2]];
+  const refl=(x,z,build,maxD)=>{const tx0=Math.floor(x),tz0=Math.floor(z);const cells=[];for(let dz=-1;dz<=3;dz++)for(let dx=-2;dx<=2;dx++){const wy=wtile(tx0+dx,tz0+dz);if(wy!=null)cells.push([tx0+dx,tz0+dz,wy])}
+   if(!cells.length)return;const ys=[...new Set(cells.map(c=>c[2]))];
+   ys.forEach(wy=>{const cs=cells.filter(c=>c[2]===wy),s0=F3.n;build();if(F3.n===s0)return;
+    const lift=wy+.006,clip=vs=>{const out=[];cs.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out};
+    f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
+  if(!(DN.on||FNT)){const lk=lookOf(),yw=Math.atan2(fx,fy),hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit});
+   if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
+   else{let s=-1;for(let k=.25;k<=3.2;k+=.15){if(wtile(Math.floor(px+F[0]*k),Math.floor(py+F[1]*k))!=null){s=k;break}}
+    if(s>0){const ax0=px+F[0]*s,az0=py+F[1]*s,s0=F3.n;mk();if(F3.n>s0){const cx=Math.floor(ax0+F[0]*.8),cz=Math.floor(az0+F[1]*.8),cs=[];for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const wy=wtile(cx+dx,cz+dz);if(wy!=null)cs.push([cx+dx,cz+dz,wy])}
+     const wy0=cs.length?cs[0][2]:-.1,csf=cs.filter(c=>c[2]===wy0),clip=vs=>{const out=[];csf.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out};
+     f3lay(s0,[px,py],F,[ax0,az0],wy0+.006,[px,EYE,py],clip,fade,(u,w)=>Math.sin(tm*3.1+w*4.3)*.018)}}}}
+  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2)||Math.hypot(x-px,z-py)>11)return;const dv=DV[r.dir||'d']||DV.d;refl(x,z,()=>f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1}))})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  /* ช่องเป้าหมาย */
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.1,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38,sun:.46-n*.34,fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:[7,21],rain,tm,labs})}
@@ -5327,6 +5343,40 @@ function f3handBuild(px,py,fx,fy,EYE){
  else F3HS.hist.length=0;
  if(id==='can'&&pour>.25){const sp0=T(10.5,4,0),tt=now/1000;for(let i=0;i<7;i++){const k=((tt*2.4+i/7)%1),pt=[sp0[0]+fx*k*.35,sp0[1]-k*k*.9,sp0[2]+fy*k*.35];f3box(.035,.05,.035,0,0,0,[.35,.62,.95],[pt[0],pt[1],pt[2],0,0])}}
  return true}
+/* 🪞 เงาสะท้อน 3D (กระจกในบ้าน + ผิวน้ำ): สร้างโมเดลจริงลงบัฟเฟอร์ → สะท้อนข้ามระนาบ → ฉายจากตาผู้เล่นลงบนระนาบนั้น
+   → ตัดให้อยู่ในกรอบกระจก/ช่องน้ำ แล้วเลื่อนเข้าหากล้องนิดเดียวตามระยะ (ใกล้ชนะไกล) จึงซ้อนทับถูกต้องโดยไม่ต้องใช้ความโปร่งใส */
+function f3reflect(s0,E,ax,pv,clipFn,fade,dxf,lift){const V=F3.V,n=F3.n;if(n<=s0||(n-s0)%3)return 0;const src=V.slice(s0*9,n*9);F3.n=s0;
+ const ai=ax==='y'?1:2,u0=0,u1=ax==='y'?2:1,pc=[0,0,0];let made=0;
+ for(let j=0;j<src.length;j+=27){const vs=[];let ok=true;
+  for(let k=0;k<3;k++){const o=j+k*9,p=[src[o],src[o+1]+(lift||0),src[o+2]],h=Math.max(0,p[ai]-pv);p[ai]=2*pv-p[ai];
+   const den=p[ai]-E[ai];if(Math.abs(den)<1e-5){ok=false;break}const t=(pv-E[ai])/den;if(!(t>0&&t<1.0001)){ok=false;break}
+   const q=[E[0]+(p[0]-E[0])*t,E[1]+(p[1]-E[1])*t,E[2]+(p[2]-E[2])*t],d=Math.hypot(p[0]-E[0],p[1]-E[1],p[2]-E[2]),m=fade(h);
+   if(dxf)q[0]+=dxf(p);
+   vs.push([q[u0===0?0:0],ax==='y'?q[2]:q[1],d,src[o+6]*(1-m[0])+m[1]*m[0],src[o+7]*(1-m[0])+m[2]*m[0],src[o+8]*(1-m[0])+m[3]*m[0]])}
+  if(!ok)continue;const nrm=[src[j+3],ax==='y'?-src[j+4]:src[j+4],ax==='y'?src[j+5]:-src[j+5]];
+  const polys=clipFn(vs);
+  for(const poly of polys){if(poly.length<3)continue;
+   const pt=q=>{const dl=.004+.05/(1+q[2]),a=ax==='y'?[q[0],pv,q[1]]:[q[0],q[1],pv];return [E[0]+(a[0]-E[0])*(1-dl),E[1]+(a[1]-E[1])*(1-dl),E[2]+(a[2]-E[2])*(1-dl)]};
+   for(let i=1;i<poly.length-1;i++){if(F3.n+3>F3.MAX)return made;const T=[poly[0],poly[i],poly[i+1]];let o=F3.n*9;
+    for(const q of T){const P3=pt(q);V[o++]=P3[0];V[o++]=P3[1];V[o++]=P3[2];V[o++]=nrm[0];V[o++]=nrm[1];V[o++]=nrm[2];V[o++]=q[3];V[o++]=q[4];V[o++]=q[5]}F3.n+=3;made++}}}
+ return made}
+/* ตัวเราทอดเป็นเงาบนผิวน้ำข้างหน้า (เหมือนเงาใต้เท้าใน 2D): ความสูงตัว → ระยะไปข้างหน้า, หน้าตัวหงายขึ้นหาฟ้า, เริ่มที่ขอบน้ำ */
+function f3lay(s0,feet,F,anc,pv,E,clipFn,fade,dxf){const V=F3.V,n=F3.n;if(n<=s0||(n-s0)%3)return 0;const src=V.slice(s0*9,n*9);F3.n=s0;const R=[-F[1],F[0]];let made=0;
+ for(let j=0;j<src.length;j+=27){const vs=[];
+  for(let k=0;k<3;k++){const o=j+k*9,rx=src[o]-feet[0],rz=src[o+2]-feet[1],y=Math.max(0,src[o+1]),d=rx*F[0]+rz*F[1],l=rx*R[0]+rz*R[1],m=fade(y);
+   let u=anc[0]+R[0]*l+F[0]*y*1.1,w=anc[1]+R[1]*l+F[1]*y*1.1;if(dxf){u+=dxf(u,w)}
+   vs.push([u,w,3-d*2.2,src[o+6]*(1-m[0])+m[1]*m[0],src[o+7]*(1-m[0])+m[2]*m[0],src[o+8]*(1-m[0])+m[3]*m[0]])}
+  for(const poly of clipFn(vs)){if(poly.length<3)continue;
+   for(let i=1;i<poly.length-1;i++){if(F3.n+3>F3.MAX)return made;let o=F3.n*9;
+    for(const q of [poly[0],poly[i],poly[i+1]]){const dl=.004+.05/(1+Math.max(0,q[2])),a=[q[0],pv,q[1]];V[o++]=E[0]+(a[0]-E[0])*(1-dl);V[o++]=E[1]+(a[1]-E[1])*(1-dl);V[o++]=E[2]+(a[2]-E[2])*(1-dl);V[o++]=0;V[o++]=1;V[o++]=0;V[o++]=q[3];V[o++]=q[4];V[o++]=q[5]}F3.n+=3;made++}}}
+ return made}
+/* ตัดหลายเหลี่ยม (u,w,d,r,g,b) กับสี่เหลี่ยม [a0,a1]×[b0,b1] แบบ Sutherland–Hodgman (ค่าอื่นๆ เฉลี่ยตามสัดส่วน) */
+function f3clipRect(poly,a0,a1,b0,b1){const ed=[[0,1,a0],[0,-1,-a1],[1,1,b0],[1,-1,-b1]];let P=poly;
+ for(const [ix,sg,lim] of ed){if(!P.length)return[];const out=[];
+  for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],da=sg*A[ix]-lim,db=sg*B[ix]-lim;
+   if(da>=0)out.push(A);if((da>=0)!==(db>=0)){const t=da/(da-db);out.push(A.map((v,k)=>v+(B[k]-v)*t))}}
+  P=out}
+ return P}
 function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,labs}=c,cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=40,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR),PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),F3v=[fx*cP,sP,fy*cP],U3v=[-fx*sP,cP,-fy*sP];
  gl.viewport(0,0,NW,NH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  gl.uniform3f(L.uCam,px,EYE,py);gl.uniform3f(L.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L.uR,-fy,0,fx);gl.uniform3f(L.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L.uPr,f/asp,f,a,b);
@@ -5638,6 +5688,12 @@ function fpRenderInt3D(){
   if(o.id==='citygate')FP2(TKT_X/TS,TKT_Y/TS,'d',TKT,0,'พี่ใบตอง',5);
   if(o.id==='bath'&&!bathBreak())FP2(5.5,4.6,'d',BATH_LOOK,0,'ป้าสมหมาย',6);
   if(o.id==='bathbed'&&bathBreak())FP2(3.5,3.9,'r',BATH_LOOK,0,'ป้าสมหมาย',6)}catch(e){console.error(e)}
+
+ /* 🪞 กระจกเงาในบ้าน: เห็นหน้า/ตัว/ชุดของเราสะท้อนในกระจก (กระจกติดผนังเหนือ หันหน้าไป +z) */
+ try{if(!(DN.on||FNT)&&P.fa!=null){const lk=lookOf(),yw=Math.atan2(fx,fy);let cnt=0;
+  (o.all||o.furn||[]).forEach(fm=>{if(fm.t!=='mirror'||cnt>=3)return;const x0=fm.x+.23,x1=fm.x+fm.w-.23,m=1.08;if(py<m+.25||x1<=x0)return;const cx=(x0+x1)/2,dx=cx-px,dz=m-py;if(dx*fx+dz*fy<.3||Math.hypot(dx,dz)>9)return;
+   cnt++;const s0=F3.n;f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit});if(F3.n===s0)return;
+   f3reflect(s0,[px,.95,py],'z',m,vs=>[f3clipRect(vs,x0,x1,.96,1.84)],()=>[.1,.82,.92,.96],null,.72)})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  let tint=out?[1,1,1]:[1,1-dkI*.1,1-dkI*.3];if(out){let c=mixc([255,255,255],[255,208,150],clamp(SK2.st.warm,0,1)*.45);c=mixc(c,[110,128,190],SK2.n*.7);if(SK2.rain)c=mixc(c,[200,208,220],.25);tint=[c[0]/255,c[1]/255,c[2]/255]}
  const amb=out?.66-SK2.n*.38:.8-dkI*.27,sun=out?.46-SK2.n*.34:.3-dkI*.14,fg=out?[SK2.hz[0]/255,SK2.hz[1]/255,SK2.hz[2]/255]:[.055,.043,.03];
