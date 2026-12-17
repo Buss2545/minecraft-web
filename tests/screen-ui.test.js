@@ -1,0 +1,20 @@
+const fs=require('fs');const {boot,done,ok,ROOT}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;
+ await E("closeM&&closeM()");
+ const r=JSON.parse(await E(`(()=>{const o={};menu('settings');o.txt=M.innerText;
+  o.fn=[typeof fsToggle,typeof oriSet,typeof oriLock,typeof scrFsOn].join(',');
+  oriSet('auto');o.a=OPT.ori;try{oriSet('portrait')}catch(e){o.err=e.message}o.p=OPT.ori;try{oriSet('landscape')}catch(e){o.err=e.message}o.l=OPT.ori;oriSet('auto');
+  try{fsToggle()}catch(e){o.err2=e.message}
+  o.ls=localStorage.getItem(SAVE+'_opt');
+  o.h=getComputedStyle(document.documentElement).height;o.ih=innerHeight;
+  return JSON.stringify(o)})()`));
+ ok(/แนวจอ/.test(r.txt)&&/เต็มจอ/.test(r.txt),'ตั้งค่ามีแถว "แนวจอ" และ "เต็มจอ"');
+ ok(r.fn==='function,function,function,function','ฟังก์ชันเต็มจอ/ล็อกแนวจอพร้อมใช้ '+r.fn);
+ ok(r.a==='auto'&&r.p==='portrait'&&r.l==='landscape'&&!r.err,'เลือกแนวจอได้ทั้ง 3 แบบ '+[r.a,r.p,r.l].join('/')+(r.err||''));
+ ok(!r.err2,'กดเต็มจอแล้วไม่ error '+(r.err2||''));
+ ok(/"ori":"auto"/.test(r.ls||''),'จำค่าแนวจอไว้ในเครื่อง');
+ ok(r.h===r.ih+'px','ความสูงหน้าเกมเท่าพื้นที่ที่มองเห็นจริง '+r.h+' / '+r.ih);
+ const css=fs.readFileSync(ROOT+'/public/game-core/baan-suan-sukjai-core.html','utf8'),mf=JSON.parse(fs.readFileSync(ROOT+'/public/manifest.webmanifest','utf8'));
+ ok(/100dvh/.test(css)&&/orientation:landscape\) and \(max-height:480px\) and \(pointer:coarse\)/.test(css),'มี CSS ใช้ความสูงจริง (dvh) และจัดปุ่มแนวนอนสมดุล');
+ ok(mf.orientation==='any'&&mf.display_override.includes('fullscreen'),'แอปที่ติดตั้งหมุนได้ทุกแนว และขอเต็มจอ');
+ await done(g,'screen-ui')})().catch(e=>{console.error(e);process.exit(1)});
