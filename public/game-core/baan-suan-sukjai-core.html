@@ -4937,27 +4937,33 @@ function f3cols(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit
  return{fit,fem,top:(SW&&SW.top)||top0,bot:(SW&&SW.bot)||bot0,skirt:!!skirt,long:!!(fit&&(LNG.has(fit)||kim||(fit==='thai'&&fem)||fit==='fantasy')),hs:o.hs||(o.long?'long':'short')}}
 
 /* ===== 🎭 ท่าทางกิจวัตรของ NPC แบบ 3D (ตรงกับ NAR ใน 2D): แขน + ของที่ถือ ===== */
+/* npcPose (2D) → ท่า 3D: กิน/ดื่ม/โบกมือทัก/ดีใจกระโดดเล็ก ใช้กับทุกคนที่ 2D ใช้ npcPose (ลูกจ้างร้าน เจ้าของบ้านชาวเมือง) */
+function f3pzOp(pz,key,x,z){if(!pz||(!pz.a&&!(pz.hop>0)))return null;const o={hy:(pz.hop||0)*.012,al:.1,ar:.1};
+ if(pz.a==='eat'||pz.a==='drink'){o.ar=(pz.a==='eat'?1.95:2.3)+(pz.a==='eat'?Math.sin(pz.t*11)*.12:Math.sin(pz.t*3)*.05);o.eat=pz;pz.fc=({'🍚':'#f6f1e0','🍌':'#f2d043','🍜':'#e8c27a','🍉':'#e0506a','🥭':'#f2a63a','🍮':'#e8b86a'})[pz.ic]||'#e9b24c';try{chewBeat(key,pz,x,z)}catch(e){}}
+ else if(pz.a==='wave')o.ar=2.35+Math.sin(time*14)*.35;
+ return o}
 /* ท่ากิจวัตรเสริมเฉพาะ 3D บุคคลที่ 1 (ไม่กระทบ 2D): ให้ตรงกับคำอธิบายกิจกรรมใน 2D (NACT) */
 const NAD3={khaohom:{street:{k:'dine',f:'d'}},gafiew:{gfFarm:{k:'mwater',f:'d'}},yuri:{yuFlag:{k:'salute',f:'u'}}};
 const NAD3_SHOP=/^in:(grocery|flower|clothes|market)$/;
 function A3(id,loc){const o=NAD3[id];if(o&&o[loc])return o[loc];const A=(NAD[id]||{})[loc];if(A)return A;if(NAD3_SHOP.test(loc))return{k:'shop',f:'d'};return NAG[loc]||null}
-function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;let al=.1,ar=.1,sit=!!A.sit,act=k,kn=false;
+function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;let al=.1,ar=.1,sit=!!A.sit,act=k,kn=false,hy=0;
  switch(k){
   case'gaze':break;case'chat':al=.15;ar=.5+s(t*2.5)*.4;break;case'shop':al=.1;ar=.9;break;case'scan':ar=2.25;break;
   case'fold':al=.95+s(t*3)*.2;ar=.95-s(t*3)*.2;break;
   case'pray':{const cyc=20,ph=((time||0)+(r&&r.id?r.id.length:0)*1.7)%cyc;kn=ph>5&&ph<14;al=ar=1.45;break}
   case'give':al=ar=.95+s(t*1.3)*.04;break;case'bowl':al=ar=.95;break;
   case'paint':al=.95;ar=1.25+s(t*2.2)*.3;break;case'fish':al=ar=1.1;break;case'fiddle':al=1.3;ar=1.0+s(t*3)*.4;break;
-  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':al=.5;ar=1.05+s(t*5)*.3;break;case'dine':al=.1;ar=1.95+s(t*11)*.12;break;case'salute':al=.1;ar=2.45+s(t*.6)*.03;break;
+  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':al=.5;ar=1.05+s(t*5)*.3;break;case'dine':al=.1;ar=1.95+s(t*11)*.12;break;case'play':al=.9+s(t*6)*.7;ar=.9-s(t*6)*.7;hy=ab(s(t*5))*.1;break;case'salute':al=.1;ar=2.45+s(t*.6)*.03;break;
   case'book':al=ar=1.0;break;case'books':al=1.1;ar=.9+s(t*2)*.4;break;case'phone':al=ar=1.25;break;
   case'chart':al=1.0;ar=1.1+s(t*5)*.1;break;case'bouquet':al=ar=.8;break;case'ledger':al=1.0;ar=1.1+s(t*4)*.15;break;
   case'lift':al=ar=1.6+s(t*2)*.5;break;case'sew':al=.9;ar=.9+s(t*6)*.2;break;case'pot':al=ar=1.0+s(t*1.2)*.1;break;
   case'dig':al=1.0;ar=1.0+s(t*3)*.5;break;case'sow':ar=.7+s(t*3)*.3;break;case'water':al=ar=.9;break;case'pluck':ar=1.2+s(t*3)*.3;break;
   case'msit':al=ar=1.45;break;case'msweep':al=.9;ar=1.05+s(t*7)*.3;break;case'mdrum':al=.7;ar=.8+ab(s(t*3))*1.1;break;case'mwater':al=1.15;ar=.95+s(t*2)*.15;break;
   default:al=ar=.8}
- return{al,ar,sit,act,kneel:kn,mv:!!A.mv,hold:k==='bowl'||k==='give'}}
+ return{al,ar,sit,act,kneel:kn,mv:!!A.mv,hold:k==='bowl'||k==='give',hy}}
 function f3actProp(k,x,z,yaw,t,sc,o,C){const T=[x,0,z,yaw,0],q=sc||1,B=(w,h,d,ox,oy,oz,col,pt)=>f3box(w*q,h*q,d*q,ox*q,oy*q,oz*q,hc(col),pt?[x,0,z,yaw,pt]:T),s=Math.sin,E=(rx,ry,rz,ox,oy,oz,col)=>f3ell(rx*q,ry*q,rz*q,ox*q,oy*q,oz*q,hc(col),T,8,5);
  switch(k){
+  case'play':{const bn=Math.abs(s(t*5));E(.085,.085,.085,.28,.1+bn*.5,.36,'#e9503a');E(.086,.02,.086,.28,.1+bn*.5,.36,'#ffffff');break}
   case'pray':B(.012,.2,.012,-.02,.74,.3,'#7a5a3a');B(.012,.2,.012,.02,.75,.3,'#7a5a3a');E(.01,.01,.01,-.02,.85,.3,'#ff6a2a');E(.01,.01,.01,.02,.86,.3,'#ff6a2a');E(.045,.07,.045,0,.7,.34,'#f4b6d2');E(.03,.05,.03,0,.72,.34,'#ffffff');break;
   case'bowl':E(.13,.08,.13,0,.35,.29,'#2a2420');E(.14,.022,.14,0,.415,.29,'#d9a521');E(.115,.018,.115,0,.3,.29,'#8c1d18');break;
   case'give':B(.34,.03,.24,0,.33,.3,'#8a5a2b');E(.09,.06,.09,-.09,.4,.3,'#f6f1e0');E(.065,.035,.065,-.09,.45,.3,'#fffdf0');E(.075,.045,.075,.09,.39,.28,'#d9822b');E(.055,.06,.055,.1,.38,.38,'#4a9a45');E(.045,.05,.045,0,.4,.39,'#f4b6d2');break;
@@ -4992,7 +4998,7 @@ function f3actProp(k,x,z,yaw,t,sc,o,C){const T=[x,0,z,yaw,0],q=sc||1,B=(w,h,d,ox
   case'pluck':B(.22,.12,.18,.28,.42,.22,'#b98550');E(.07,.04,.06,.28,.55,.22,'#e9503a');E(.06,.04,.05,.33,.56,.25,'#3f9a45');break;
  }}
 function f3person(x,z,yaw,o,op){const C=f3cols(o),t=op.t||0,sit=!!op.sit,mv=!!op.mv,sc=op.sc||1,S=.055*sc,fem=C.fem,fit=C.fit;
- const top=C.top,bot=C.bot,skin=o.skin,hair=o.hair,sh=(c,f)=>shade(c,f),sw=mv?Math.sin(t*(op.hold?5.5:8))*(op.hold?.42:.7):0,by=op.kneel?-2.4*S:(sit?-1.2*S:0),c=Math.cos(yaw),s=Math.sin(yaw);
+ const top=C.top,bot=C.bot,skin=o.skin,hair=o.hair,sh=(c,f)=>shade(c,f),sw=mv?Math.sin(t*(op.hold?5.5:8))*(op.hold?.42:.7):0,by=(op.kneel?-2.4*S:(sit?-1.2*S:0))+(op.hy||0),c=Math.cos(yaw),s=Math.sin(yaw);
  /* ชิ้นส่วนในพิกัดพิกเซลของภาพ 2D: x กลาง=6, y ลง, z หน้า+ */
  const P=(cx,cy,w,h,d,col,q)=>{q=q||{};const pvx=q.px!=null?q.px:cx,pvy=q.py!=null?q.py:cy,lx=(pvx-6)*S;
   f3box(w*S,h*S,d*S,(cx-pvx)*S,-(cy-pvy)*S,(q.z||0)*S,hc(col,q.k),[x+lx*c,(19-pvy)*S+by,z-lx*s,yaw,q.pit||0])};
@@ -5229,8 +5235,8 @@ function fpRender3D(){
   /* หันหน้าตามงานเหมือน 2D: nFace (หันหาน้ำ/ศาลเจ้า/แนวซ้ายขวา) • คุยกับเพื่อน=หันหาคู่สนทนา • ยืนมอง=เหลียวซ้ายขวาเป็นช่วงๆ */
   if(A){try{if(A.k==='chat'){const pr=nPartner(nn,r);if(pr){const ex=pr[1].x-r.x,ey=pr[1].y-r.y,ln=Math.hypot(ex,ey)||1;dv=[ex/ln,ey/ln]}else dv=DV[nFace(nn,r,A)]||dv}
    else{dv=DV[nFace(nn,r,A)]||dv;if(A.k==='gaze'&&((tm+id*.37)/9)%1>.78){const hh=((nHash(nn.id)%1000)/1000);dv=[dv[1]*(hh<.5?1:-1),-dv[0]*(hh<.5?1:-1)]}}}catch(e){}}
-  {const ac=A?f3npcAct(A,tm+id*.37,{id:nn?nn.id:'mk'+id}):null;f3person(x,z,Math.atan2(dv[0],dv[1]),look,ac?{eat:ac.act==='dine'?(chewBeat(nn.id,{a:'eat',t:(tm+id*.37)%1.8},x,z),{a:'eat',t:(tm+id*.37)%1.8,fc:'#f6f1e0'}):null,t:tm+id*.37,mv:ac.mv?!!r.moving:false,hold:ac.hold,sit:ac.sit,kneel:ac.kneel,al:ac.al,ar:ac.ar,act:ac.act,sc:(u<2?.8:1.0)*FDS}:{t:tm+id*.37,mv:!!r.moving,sit:false,arms:0,sc:(u<2?.8:1.0)*FDS})};if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
- NPCS.forEach(nn=>pers(nn.id.length,nn.look,S.npcR[nn.id],2,nn.name,nn));SK.forEach(k=>{const rr=k.r,MA=k.t==='monk'&&rr&&!rr.inside&&rr.loc==='alms'?{k:'bowl',mv:1}:k.t==='monk'&&rr&&rr.sw&&!rr.inside&&!rr.moving?({sit:{k:'msit',sit:1},sweep:{k:'msweep'},drum:{k:'mdrum'},water:{k:'mwater'}})[rr.loc]:null;pers(k.id.length,skLook(k),rr,k.u||2,k.name,null,MA||null)});
+  {const ac=A?f3npcAct(A,tm+id*.37,{id:nn?nn.id:'mk'+id}):null;f3person(x,z,Math.atan2(dv[0],dv[1]),look,ac?{eat:ac.act==='dine'?(chewBeat(nn.id,{a:'eat',t:(tm+id*.37)%1.8},x,z),{a:'eat',t:(tm+id*.37)%1.8,fc:'#f6f1e0'}):null,t:tm+id*.37,mv:ac.mv?!!r.moving:false,hold:ac.hold,hy:ac.hy,sit:ac.sit,kneel:ac.kneel,al:ac.al,ar:ac.ar,act:ac.act,sc:(u<2?.8:1.0)*FDS}:{t:tm+id*.37,mv:!!r.moving,sit:false,arms:0,sc:(u<2?.8:1.0)*FDS})};if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
+ NPCS.forEach(nn=>pers(nn.id.length,nn.look,S.npcR[nn.id],2,nn.name,nn));SK.forEach(k=>{const rr=k.r,MA=k.t==='monk'&&rr&&!rr.inside&&rr.loc==='alms'?{k:'bowl',mv:1}:k.t==='monk'&&rr&&rr.sw&&!rr.inside&&!rr.moving?({sit:{k:'msit',sit:1},sweep:{k:'msweep'},drum:{k:'mdrum'},water:{k:'mwater'}})[rr.loc]:k.t!=='monk'&&rr&&!rr.inside&&!rr.moving?({play:{k:'play'},play2:{k:'play'},market:{k:'shop'},temple:{k:'pray'}})[rr.loc]:null;pers(k.id.length,skLook(k),rr,k.u||2,k.name,null,MA||null)});
  try{TOURS.forEach(k=>{if(!k.r||k.pi==null)return;const t=TOURIST_POOL[k.pi];if(!t)return;pers(9+k.pi,t.look,k.r,2,t.th);if(vis(k.r.x/TS,k.r.y/TS,2)){const x=k.r.x/TS+.38,z=k.r.y/TS-.12;f3ab(x-.1,.02,z-.06,x+.1,.34,z+.06,hc('#c8553d'));f3ab(x-.1,.14,z-.065,x+.1,.17,z+.065,hc('#7a2e1f'));f3ab(x-.04,.34,z-.01,x+.04,.4,z+.01,hc('#444'))}})}catch(e){}
  CARS.forEach(c=>{if(c.x===undefined||!vis(c.x,c.y,2))return;try{f3car(c)}catch(e){}});
  try{(S.animals||[]).forEach(a=>{if(a.out&&vis(a.x/TS,a.y/TS,2)){f3animal(a);if(a.nm&&Math.hypot(a.x-P.x,a.y-P.y)<TS*3)labs.push([a.x/TS,1.35,a.y/TS,a.nm])}});if(S.pet&&S.pet.loc!=='in'){const pv=petView();if(vis(pv.x/TS,pv.y/TS,2))f3pet(pv)}}catch(e){}
@@ -5421,11 +5427,11 @@ const F3M=(()=>{const A=f3ab,H=(h,k)=>hc(h,k),M={};
  M.desk=(f,c,x0,z0,x1,z1)=>{A(x0+.04,.64,z0+.05,x1-.04,.72,z1-.05,H(wood));A(x0+.06,0,z0+.1,x0+.2,.64,z1-.1,H(dw));A(x1-.2,0,z0+.1,x1-.06,.64,z1-.1,H(dw));A(x0+.2,.3,z0+.1,x1-.2,.64,z0+.2,H(dw));A(x1-.7,.34,z0+.15,x1-.22,.6,z1-.1,H('#8a5a30'));A(x1-.5,.45,z1-.1,x1-.4,.5,z1-.06,H(gold));
   A(x0+.25,.72,z0+.2,x0+.7,.76,z0+.6,H('#f4f0e6'));A(x0+.4,.76,z0+.3,x0+.5,.78,z0+.5,H('#2f6fb5'))};
  M.bench=(f,c,x0,z0,x1,z1)=>{A(x0+.04,.4,z0+.12,x1-.04,.46,z1-.12,H(wood));[x0+.12,x1-.22].forEach(x=>{A(x,0,z0+.15,x+.1,.4,z0+.28,H(dw));A(x,0,z1-.28,x+.1,.4,z1-.15,H(dw))});A(x0+.1,.18,z0+.46,x1-.1,.23,z0+.54,H(dw))};
- M.counter=(f,c,x0,z0,x1,z1)=>{A(x0,0,z0+.08,x1,.78,z1-.1,H(c,.95));for(let x=x0+.5;x<x1-.3;x+=1){A(x,.1,z1-.11,x+.04,.7,z1-.08,H(c,.7));}A(x0-.04,.78,z0,x1+.04,.86,z1,H(lw));A(x0,.86,z0+.1,x1,.88,z1-.1,H(c,1.2));
+ M.counter=(f,c,x0,z0,x1,z1)=>{/* เตี้ยลงให้เห็นพนักงานหลังเคาน์เตอร์ (เดิม .88 สูงกว่าตัวพนักงาน บังมิดทั้งตัว) */A(x0,0,z0+.08,x1,.5,z1-.1,H(c,.95));for(let x=x0+.5;x<x1-.3;x+=1){A(x,.08,z1-.11,x+.04,.45,z1-.08,H(c,.7));}A(x0-.04,.5,z0,x1+.04,.56,z1,H(lw));A(x0,.56,z0+.1,x1,.58,z1-.1,H(c,1.2));
   A(x0+.7,.88,z0+.2,x0+1.1,1.0,z0+.6,H('#e8d9b0'));A(x1-1.3,.88,z0+.3,x1-.9,1.15,z0+.7,H('#6a6f78'))};
  M.stall=(f,c,x0,z0,x1,z1)=>{A(x0,0,z0+.1,x1,.7,z1-.1,H(wood));A(x0-.02,.7,z0,x1+.02,.76,z1,H(lw));A(x0,0,z0,x0+.08,1.8,z0+.08,H(dw));A(x1-.08,0,z0,x1,1.8,z0+.08,H(dw));
   for(let i=0;i<8;i++)A(x0-.05+i*(f.w+.1)/8,1.7+.05*(i&1),z0-.1,x0-.05+(i+1)*(f.w+.1)/8,1.78,z1+.2,H((i&1)?'#f4f0e6':'#d94a4a'));A(x0+.2,.76,z0+.3,x0+.55,.95,z0+.7,H('#e8b53a'));A(x1-.6,.76,z0+.3,x1-.25,.92,z0+.7,H('#d94a4a'))};
- M.mystall=M.stall;M.tktdesk=(f,c,x0,z0,x1,z1)=>{M.counter(f,c,x0,z0,x1,z1);A(x0+.3,.88,z0,x1-.3,1.8,z0+.06,H('#bfe6f5'));A(x0+.2,1.8,z0,x1-.2,1.9,z0+.12,H('#2f6ea8'));A(x0+.2,1.2,z0-.01,x0+.4,1.5,z0+.05,H('#fff'))};
+ M.mystall=M.stall;M.tktdesk=(f,c,x0,z0,x1,z1)=>{M.counter(f,c,x0,z0,x1,z1);A(x0+.3,.58,z0,x0+.33,1.8,z0+.06,H('#bfe6f5'));A(x1-.33,.58,z0,x1-.3,1.8,z0+.06,H('#bfe6f5'));A(x0+.2,1.8,z0,x1-.2,1.9,z0+.12,H('#2f6ea8'));A(x0+.2,1.2,z0-.01,x0+.4,1.5,z0+.05,H('#fff'))};
  M.tktbk=(f,c,x0,z0,x1,z1)=>{A(x0,0,z0+.3,x1,.8,z1-.3,H(c,.9));A(x0-.04,.8,z0+.2,x1+.04,.88,z1-.2,H(lw));for(let x=x0+.4;x<x1-1;x+=1.6){A(x,.88,z0+.4,x+1.2,1.9,z0+.46,H('#bfe6f5'));A(x,1.9,z0+.35,x+1.2,2,z0+.55,H('#2f6ea8'))}};
  M.shelf=(f,c,x0,z0,x1,z1)=>shelfAt(x0,z0,x1,z1,1.8,BK,.9);
  M.cabinet=(f,c,x0,z0,x1,z1)=>{A(x0+.05,0,z0,x1-.05,1.35,z0+.8,H(wood));A(x0+.1,.05,z0+.8,x1-.1,1.3,z0+.84,H(c,.9));A(x0+.48,.05,z0+.8,x0+.52,1.3,z0+.85,H(dw));A(x0+.4,.6,z0+.85,x0+.46,.8,z0+.9,H(gold));A(x0+.54,.6,z0+.85,x0+.6,.8,z0+.9,H(gold));A(x0,1.35,z0-.02,x1,1.4,z0+.84,H(dw))};
@@ -5562,7 +5568,7 @@ function f3festdec(fe,vis){const tt=performance.now()/1000;
  if(fe.k==='loy'&&festOn(fe)){for(let i=0;i<14;i++){const x=1.6+(i*.37+tt*.05)%4.6+Math.sin(tt*.8+i)*.12,z=22.6+((i*2.3)%9.4)+Math.sin(tt*1.1+i*1.7)*.18;if(!vis(x,z,3))continue;f3cyl(.18,.18,.12,.12,.08,0,0,0,hc('#8a5a2b'),[x,.02,z,0,0],8);f3ell(.14,.1,.14,0,.14,0,hc(i%3?'#f4a6c0':'#ffffff'),[x,.02,z,0,0],7,4);f3ell(.05,.07,.05,0,.22,0,hc('#ffd84a'),[x,.02,z,0,0],5,3)}
   for(let i=0;i<12;i++){const x=7.05,z=21.6+i*.95,fl=.75+.25*Math.sin(tt*5+i*1.9);if(!vis(x,z,3))continue;f3cyl(.015,.015,.015,.015,1.4,0,0,0,hc('#6b4423'),[x,0,z,0,0],4);f3ell(.2,.26,.2,0,1.5,0,hc('#e6392a',.6+.4*fl),[x,0,z,0,0],8,5);f3ell(.1,.04,.1,0,1.78,0,hc('#f2c14e'),[x,0,z,0,0],6,3)}}
  if(fe.k==='harvest'&&festOn(fe)){[[52.8,12.4],[58.2,9.2],[54,12.6],[57.6,12.5],[51.2,9.4],[59.6,9.5]].forEach(([x,z],i)=>{if(!vis(x,z,3))return;const T=[x,0,z,0,0];if(i%2){f3cyl(.28,.28,.34,.34,.34,0,0,0,hc('#b88a4a'),T,10);f3ell(.3,.14,.3,0,.4,0,hc('#e8c15a'),T,8,4)}else{for(let j=0;j<5;j++)f3cyl(.02,.02,.03,.03,.9,(j-2)*.07,0,0,hc('#e8c15a'),[x,0,z,0,(j-2)*.12],4);f3cyl(.11,.11,.11,.11,.08,0,.4,0,hc('#c0392b'),T,8)}})}}
-function f3person2(x,z,look,mk,u,id,nm,labs,sit,A,pz){let ac=A?f3npcAct(A,time+id*.37,{id:nm||''}):null;if(pz&&(pz.a==='eat'||pz.a==='drink')){const b=pz.a==='eat'?Math.sin(pz.t*11)*.12:Math.sin(pz.t*3)*.05;chewBeat(nm||id,pz,x,z);pz.fc=({'🍚':'#f6f1e0','🍌':'#f2d043','🍜':'#e8c27a','🍉':'#e0506a','🥭':'#f2a63a','🍮':'#e8b86a'})[pz.ic]||'#e9b24c';ac={al:.1,ar:(pz.a==='eat'?1.95:2.3)+b,sit:false,act:null}}f3person(x,z,0,look,ac?{eat:pz,t:time+id*.37,mv:false,sit:ac.sit||!!sit,kneel:ac.kneel,hold:ac.hold,al:ac.al,ar:ac.ar,act:ac.act,sc:u<2?.8:1}:{t:time+id*.37,mv:false,sit:!!sit,sc:u<2?.8:1});if(nm)labs.push([x,1.35*(u<2?.8:1)+.15,z,nm])}
+function f3person2(x,z,look,mk,u,id,nm,labs,sit,A,pz){let ac=A?f3npcAct(A,time+id*.37,{id:nm||''}):null;if(pz&&(pz.a==='eat'||pz.a==='drink')){const b=pz.a==='eat'?Math.sin(pz.t*11)*.12:Math.sin(pz.t*3)*.05;chewBeat(nm||id,pz,x,z);pz.fc=({'🍚':'#f6f1e0','🍌':'#f2d043','🍜':'#e8c27a','🍉':'#e0506a','🥭':'#f2a63a','🍮':'#e8b86a'})[pz.ic]||'#e9b24c';ac={al:.1,ar:(pz.a==='eat'?1.95:2.3)+b,sit:false,act:null}}else if(pz&&(pz.a==='wave'||pz.hop>0)){const w=f3pzOp(pz,'',x,z);ac={al:.1,ar:w.ar,sit:false,act:null,hy:w.hy}}f3person(x,z,0,look,ac?{eat:pz,t:time+id*.37,mv:false,sit:ac.sit||!!sit,kneel:ac.kneel,hold:ac.hold,hy:ac.hy,al:ac.al,ar:ac.ar,act:ac.act,sc:u<2?.8:1}:{t:time+id*.37,mv:false,sit:!!sit,sc:u<2?.8:1});if(nm)labs.push([x,1.35*(u<2?.8:1)+.15,z,nm])}
 function fpRenderInt3D(){
  if(!fpGLInit())return false;const o=curInt;if(!o)return false;const {cw,ch,NW,NH}=f3size();
  if(P.fa==null)P.fa=-Math.PI/2;const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),px=P.x/TS,py=(P.y-4)/TS,tm=time,W=o.w,Hh=o.h,labs=[],out=!!o.outdoor,SK2=f3sky();
@@ -5599,10 +5605,10 @@ function fpRenderInt3D(){
   if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id);let MA=null,msit=false;if(k.t==='monk'){let md='';try{md=monkInDo(k)}catch(e){}if(/สมาธิ|สวดมนต์|ประชุม|ฟัง|เทศน์|จำวัด/.test(md)){MA={k:'msit',sit:1}}else if(/ฉัน/.test(md)){MA={k:'bowl',sit:1}}else if(/ศึกษา/.test(md)){MA={k:'book',sit:1}}}
    f3person2(sq[0],sq[1],skLook(k),0,k.u||2,k.id.length,k.name,labs,false,MA)})}catch(e){}
  /* 🏙️ ชาวเมืองสองเมือง (สารใจ/มหานคร): คนเดินตามถนน เจ้าของบ้าน คนขายในห้อง พยาบาล พี่ใบตอง ป้าสมหมาย — เหมือนที่ 2D วาด (cityDraw) */
- try{const FP2=(x,z,dir,look,mv,nm,seed)=>{const dv=DV[dir]||DV.d;f3person(x,z,Math.atan2(dv[0],dv[1]),look,{t:tm+seed*.37,mv:!!mv,sit:false,sc:.8});if(nm)labs.push([x,1.35*.8+.15,z,nm])};
+ try{const FP2=(x,z,dir,look,mv,nm,seed,pid)=>{const dv=DV[dir]||DV.d;let zz=null;if(pid){try{zz=f3pzOp(npcPose(pid),pid,x,z)}catch(e){}}f3person(x,z,Math.atan2(dv[0],dv[1]),look,Object.assign({t:tm+seed*.37,mv:!!mv,sit:false,sc:pid?1:.8},zz||{}));if(nm)labs.push([x,1.35*(pid?1:.8)+.15,z,nm])};
   if(o.id==='hometown')HTR.forEach(n=>{if(htIn(n))return;const q=htPos(n);FP2(q[0]/TS,q[1]/TS,q[2]||'d',n.look,!!n.walk,n.name,(n.x*3)|0)});
-  if(o.id&&o.id.startsWith('hth_')){const n=HTR_BY[o.id.slice(4)];if(n&&htIn(n)&&!htSleep())FP2(3.5,5.6,'d',n.look,0,n.name,n.name.length)}
-  {const n=CTS_RM[o.id];if(n&&o.id!=='hospital'){const cl=o.clerk||[5.5,3.6];FP2(cl[0],cl[1],'d',n.look,0,n.name,n.name.length)}}
+  if(o.id&&o.id.startsWith('hth_')){const n=HTR_BY[o.id.slice(4)];if(n&&htIn(n)&&!htSleep())FP2(3.5,5.6,'d',n.look,0,n.name,n.name.length,n.id)}
+  {const n=CTS_RM[o.id];if(n&&o.id!=='hospital'){const cl=o.clerk||[5.5,3.6];FP2(cl[0],cl[1],'d',n.look,0,n.name,n.name.length,n.id)}}
   if(o.id==='city')CEXT.forEach(e=>{const len=(o.w-5)*TS,q=(tm*e.sp+e.off)%(2*len),x=2*TS+(q<len?q:2*len-q);FP2(x/TS,e.y,q<len?'r':'l',e.look,1,e.n&&e.n.name,e.off|0)});
   if(o.id==='hospital')FP2((o.clerk||[5.5,3.6])[0],3.6,'d',NURSE,0,'พยาบาลปลาย',4);
   if(o.id==='citygate')FP2(TKT_X/TS,TKT_Y/TS,'d',TKT,0,'พี่ใบตอง',5);
