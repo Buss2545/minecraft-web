@@ -7,6 +7,11 @@ const {boot,done,ok}=require('./lib');
   const src=f3actProp.toString();o.props=['pray','bowl','give','fish'].map(k=>src.indexOf("case'"+k+"'")>0);return JSON.stringify(o)})()`));
  ok(r.pray[0]===false,'ท่าไหว้ไม่ใช้ท่านั่งลอย');ok(r.kn>0&&r.sit===0,'ไหว้สลับคุกเข่าเป็นช่วงๆ ('+r.kn+' ครั้ง) และไม่เคยนั่งเอง');
  ok(r.give==='give'&&r.bowl[0]==='bowl'&&r.bowl[1]===true,'ใส่บาตรมีถาด/พระถือบาตรและเดินได้');ok(r.props.every(Boolean),'มีโมเดลของในมือ: ไหว้ บาตร ถาดใส่บาตร เบ็ดตกปลา');
+ /* กิจวัตรทุก NPC: ที่ไหนมีคำอธิบายกิจกรรมใน 2D ต้องมีท่าใน 3D (ไม่ยืนเฉย) และกิจกรรมสำคัญตรงตามที่ 2D บอก */
+ const cv=JSON.parse(await E(`(()=>{const o={miss:[],n:0};NPCS.forEach(n=>{const nx=NX[n.id]||{};const L=new Set();['sched','sat','sun'].forEach(k=>(nx[k]||[]).forEach(s=>L.add(s[1])));L.forEach(l=>{if(l==='home')return;o.n++;const t=(NACT[n.id]||{})[l];if(t&&!A3(n.id,l))o.miss.push(n.id+'@'+l)})});
+  o.k=[A3('khaohom','street').k,A3('gafiew','gfFarm').k,A3('yuri','yuFlag').k,A3('namfon','in:flower').k,A3('mali','in:flower').k,A3('daeng','in:grocery').k,A3('phum','lake').k];return JSON.stringify(o)})()`));
+ ok(cv.n>40&&cv.miss.length===0,'ทุกที่ที่ NPC มีกิจกรรมใน 2D ('+cv.n+' จุด) มีท่า 3D '+JSON.stringify(cv.miss));
+ ok(cv.k.join()==='dine,mwater,salute,shop,bouquet,ledger,fish','ท่าตรงคำอธิบาย: ข้าวหอมกินข้าวริมถนน/กาฟิวรดน้ำ/ยูริเคารพธง/ลูกค้าถือตะกร้า/เจ้าของร้านยังทำงานเดิม ('+cv.k.join()+')');
  const src=require('fs').readFileSync(require('path').join(__dirname,'..','public/game-core/baan-suan-sukjai-core.html'),'utf8');
  ok(/monkInDo\(k\)/.test(src)&&/k:'msit',sit:1/.test(src),'พระในวัด/กุฏิ นั่งตามกิจกรรมจริง ไม่ใช่นั่งตลอด');
  ok(/indexOf\('alms_'\)===0\)A=\{k:'give'/.test(src)&&/rr\.loc==='alms'\?\{k:'bowl',mv:1\}/.test(src),'ผูกบิณฑบาต/ใส่บาตรกับโมเดล 3D');

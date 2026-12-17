@@ -4937,6 +4937,10 @@ function f3cols(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit
  return{fit,fem,top:(SW&&SW.top)||top0,bot:(SW&&SW.bot)||bot0,skirt:!!skirt,long:!!(fit&&(LNG.has(fit)||kim||(fit==='thai'&&fem)||fit==='fantasy')),hs:o.hs||(o.long?'long':'short')}}
 
 /* ===== 🎭 ท่าทางกิจวัตรของ NPC แบบ 3D (ตรงกับ NAR ใน 2D): แขน + ของที่ถือ ===== */
+/* ท่ากิจวัตรเสริมเฉพาะ 3D บุคคลที่ 1 (ไม่กระทบ 2D): ให้ตรงกับคำอธิบายกิจกรรมใน 2D (NACT) */
+const NAD3={khaohom:{street:{k:'dine',f:'d'}},gafiew:{gfFarm:{k:'mwater',f:'d'}},yuri:{yuFlag:{k:'salute',f:'u'}}};
+const NAD3_SHOP=/^in:(grocery|flower|clothes|market)$/;
+function A3(id,loc){const o=NAD3[id];if(o&&o[loc])return o[loc];const A=(NAD[id]||{})[loc];if(A)return A;if(NAD3_SHOP.test(loc))return{k:'shop',f:'d'};return NAG[loc]||null}
 function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;let al=.1,ar=.1,sit=!!A.sit,act=k,kn=false;
  switch(k){
   case'gaze':break;case'chat':al=.15;ar=.5+s(t*2.5)*.4;break;case'shop':al=.1;ar=.9;break;case'scan':ar=2.25;break;
@@ -4944,7 +4948,7 @@ function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;le
   case'pray':{const cyc=20,ph=((time||0)+(r&&r.id?r.id.length:0)*1.7)%cyc;kn=ph>5&&ph<14;al=ar=1.45;break}
   case'give':al=ar=.95+s(t*1.3)*.04;break;case'bowl':al=ar=.95;break;
   case'paint':al=.95;ar=1.25+s(t*2.2)*.3;break;case'fish':al=ar=1.1;break;case'fiddle':al=1.3;ar=1.0+s(t*3)*.4;break;
-  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':al=.5;ar=.9+s(t*1.6)*.3;break;
+  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':al=.5;ar=1.05+s(t*5)*.3;break;case'dine':al=.1;ar=1.95+s(t*11)*.12;break;case'salute':al=.1;ar=2.45+s(t*.6)*.03;break;
   case'book':al=ar=1.0;break;case'books':al=1.1;ar=.9+s(t*2)*.4;break;case'phone':al=ar=1.25;break;
   case'chart':al=1.0;ar=1.1+s(t*5)*.1;break;case'bouquet':al=ar=.8;break;case'ledger':al=1.0;ar=1.1+s(t*4)*.15;break;
   case'lift':al=ar=1.6+s(t*2)*.5;break;case'sew':al=.9;ar=.9+s(t*6)*.2;break;case'pot':al=ar=1.0+s(t*1.2)*.1;break;
@@ -4965,7 +4969,10 @@ function f3actProp(k,x,z,yaw,t,sc,o,C){const T=[x,0,z,yaw,0],q=sc||1,B=(w,h,d,ox
    B(.16,.16,.16,-.38,.08,.28,'#9aa3ab');E(.1,.05,.07,-.38,.2,.28,'#e8a04a');break}
   case'fiddle':B(.09,.09,.09,-.1,.6,.36,'#6b3f1d');B(.03,.5,.03,-.1,.85,.36,'#3a2410');B(.03,.03,.5,.12,.62,.4,'#d9c9a0');E(.08,.1,.08,-.1,.52,.36,'#8a5a30');break;
   case'hammer':B(.04,.4,.04,.32,.7,.18,'#8a5a2b');B(.18,.1,.1,.32,.92,.18,'#6b6f78');break;
-  case'tian':B(.03,.9,.03,.3,.45,.3,'#8a5a2b');B(.2,.12,.12,.3,.08,.3,'#c9a46b');break;
+  case'tian':{/* ไม้กวาดแกว่งปัด + ธูปที่กำลังจุดมีควัน */
+   const sw=s(t*5)*.16;B(.03,.9,.03,.28,.45,.28,'#8a5a2b');B(.22,.05,.12,.28+sw,.04,.58,'#d9b46a');
+   B(.1,.06,.1,-.45,.03,.3,'#7a6a55');for(let i=0;i<3;i++){B(.012,.26,.012,-.48+i*.03,.19,.3,'#8a5a2b');B(.016,.02,.016,-.48+i*.03,.33,.3,'#ff5a1f')}
+   for(let i=0;i<4;i++){const q=(t*.7+i*.25)%1;B(.03+q*.03,.03,.03+q*.03,-.45+s(t*2+i)*.04,.36+q*.5,.3,'#cfcfcf')}break}
   case'book':case'books':B(.26,.04,.2,0,.62,.28,'#f6ecd2');B(.26,.02,.2,0,.65,.28,'#7a4a2a');B(.02,.04,.2,0,.62,.28,'#4a2a18');break;
   case'phone':B(.11,.2,.015,0,.62,.3,'#2a2d33',.3);B(.09,.16,.01,0,.62,.31,'#9fd6f0',.3);break;
   case'chart':case'ledger':B(.24,.3,.02,-.05,.62,.32,'#8a5a2b',-.3);B(.2,.26,.012,-.05,.62,.34,'#fffaf0',-.3);B(.12,.02,.012,-.05,.68,.35,'#4a78b5',-.3);break;
@@ -5218,11 +5225,11 @@ function fpRender3D(){
  for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3tuft(wx+.5,wz+.5,'w',(wx*5+wz*3)&255)}
  if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2))continue;f3tuft(gx+.5,gz+.5,'g',(gx*3+gz*7)&255)}
  /* ผู้คน */
- const labs=[],pers=(id,look,r,u,nm,nn,ov)=>{const n0=F3.n;try{pers1(id,look,r,u,nm,nn,ov)}catch(e){F3.n=n0;FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}},pers1=(id,look,r,u,nm,nn,ov)=>{if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2))return;const FDS=r.fade==null?1:Math.max(.08,r.fade),A=ov||(nn&&r.at&&!r.moving?((NAD[nn.id]||{})[r.loc]||NAG[r.loc]):null);if(nn&&A&&r.loc&&r.loc.indexOf('alms_')===0)A={k:'give',f:A.f||'d'};let dv=DV[r.dir||'d']||DV.d;
+ const labs=[],pers=(id,look,r,u,nm,nn,ov)=>{const n0=F3.n;try{pers1(id,look,r,u,nm,nn,ov)}catch(e){F3.n=n0;FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}},pers1=(id,look,r,u,nm,nn,ov)=>{if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2))return;const FDS=r.fade==null?1:Math.max(.08,r.fade),A=ov||(nn&&r.at&&!r.moving?A3(nn.id,r.loc):null);if(nn&&A&&r.loc&&r.loc.indexOf('alms_')===0)A={k:'give',f:A.f||'d'};let dv=DV[r.dir||'d']||DV.d;
   /* หันหน้าตามงานเหมือน 2D: nFace (หันหาน้ำ/ศาลเจ้า/แนวซ้ายขวา) • คุยกับเพื่อน=หันหาคู่สนทนา • ยืนมอง=เหลียวซ้ายขวาเป็นช่วงๆ */
   if(A){try{if(A.k==='chat'){const pr=nPartner(nn,r);if(pr){const ex=pr[1].x-r.x,ey=pr[1].y-r.y,ln=Math.hypot(ex,ey)||1;dv=[ex/ln,ey/ln]}else dv=DV[nFace(nn,r,A)]||dv}
    else{dv=DV[nFace(nn,r,A)]||dv;if(A.k==='gaze'&&((tm+id*.37)/9)%1>.78){const hh=((nHash(nn.id)%1000)/1000);dv=[dv[1]*(hh<.5?1:-1),-dv[0]*(hh<.5?1:-1)]}}}catch(e){}}
-  {const ac=A?f3npcAct(A,tm+id*.37,{id:nn?nn.id:'mk'+id}):null;f3person(x,z,Math.atan2(dv[0],dv[1]),look,ac?{t:tm+id*.37,mv:ac.mv?!!r.moving:false,hold:ac.hold,sit:ac.sit,kneel:ac.kneel,al:ac.al,ar:ac.ar,act:ac.act,sc:(u<2?.8:1.0)*FDS}:{t:tm+id*.37,mv:!!r.moving,sit:false,arms:0,sc:(u<2?.8:1.0)*FDS})};if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
+  {const ac=A?f3npcAct(A,tm+id*.37,{id:nn?nn.id:'mk'+id}):null;f3person(x,z,Math.atan2(dv[0],dv[1]),look,ac?{eat:ac.act==='dine'?(chewBeat(nn.id,{a:'eat',t:(tm+id*.37)%1.8},x,z),{a:'eat',t:(tm+id*.37)%1.8,fc:'#f6f1e0'}):null,t:tm+id*.37,mv:ac.mv?!!r.moving:false,hold:ac.hold,sit:ac.sit,kneel:ac.kneel,al:ac.al,ar:ac.ar,act:ac.act,sc:(u<2?.8:1.0)*FDS}:{t:tm+id*.37,mv:!!r.moving,sit:false,arms:0,sc:(u<2?.8:1.0)*FDS})};if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
  NPCS.forEach(nn=>pers(nn.id.length,nn.look,S.npcR[nn.id],2,nn.name,nn));SK.forEach(k=>{const rr=k.r,MA=k.t==='monk'&&rr&&!rr.inside&&rr.loc==='alms'?{k:'bowl',mv:1}:k.t==='monk'&&rr&&rr.sw&&!rr.inside&&!rr.moving?({sit:{k:'msit',sit:1},sweep:{k:'msweep'},drum:{k:'mdrum'},water:{k:'mwater'}})[rr.loc]:null;pers(k.id.length,skLook(k),rr,k.u||2,k.name,null,MA||null)});
  try{TOURS.forEach(k=>{if(!k.r||k.pi==null)return;const t=TOURIST_POOL[k.pi];if(!t)return;pers(9+k.pi,t.look,k.r,2,t.th);if(vis(k.r.x/TS,k.r.y/TS,2)){const x=k.r.x/TS+.38,z=k.r.y/TS-.12;f3ab(x-.1,.02,z-.06,x+.1,.34,z+.06,hc('#c8553d'));f3ab(x-.1,.14,z-.065,x+.1,.17,z+.065,hc('#7a2e1f'));f3ab(x-.04,.34,z-.01,x+.04,.4,z+.01,hc('#444'))}})}catch(e){}
  CARS.forEach(c=>{if(c.x===undefined||!vis(c.x,c.y,2))return;try{f3car(c)}catch(e){}});
@@ -5587,7 +5594,7 @@ function fpRenderInt3D(){
   if(F3FLAT[f.t]||(f.s===0&&!F3HT[f.t])){f3ab(x0,0,z0,x1,.03,z1,hc(c));return}
   const h=F3HT[f.t]||.9;f3ab(x0+.03,0,z0+.03,x1-.03,h,z1-.03,hc(c,.92));f3ab(x0+.03,h,z0+.03,x1-.03,h+.04,z1-.03,hc(c,1.14))});
  /* คนที่อยู่ข้างใน */
- try{NPCS.forEach(n=>{const r=S.npcR[n.id];if(!r||r.inside!==o.id)return;const sp=citySp(n,o);f3person2(sp[0],sp[1],n.look,0,2,n.id.length,n.name,labs,false,(NAD[n.id]||{})['in:'+o.id],npcPose(n.id,n.t==='monk'))});
+ try{NPCS.forEach(n=>{const r=S.npcR[n.id];if(!r||r.inside!==o.id)return;const sp=citySp(n,o);f3person2(sp[0],sp[1],n.look,0,2,n.id.length,n.name,labs,false,A3(n.id,'in:'+o.id),npcPose(n.id,n.t==='monk'))});
   if(o.id==='yaisee'&&ysHome()&&o.owner)f3person2(o.owner[0],o.owner[1],YS.look,0,2,3,YS.name,labs,false);
   if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id);let MA=null,msit=false;if(k.t==='monk'){let md='';try{md=monkInDo(k)}catch(e){}if(/สมาธิ|สวดมนต์|ประชุม|ฟัง|เทศน์|จำวัด/.test(md)){MA={k:'msit',sit:1}}else if(/ฉัน/.test(md)){MA={k:'bowl',sit:1}}else if(/ศึกษา/.test(md)){MA={k:'book',sit:1}}}
    f3person2(sq[0],sq[1],skLook(k),0,k.u||2,k.id.length,k.name,labs,false,MA)})}catch(e){}
