@@ -1507,7 +1507,7 @@ const RADIOS=[
  {n:'AnimeRadio.de (J-Pop / อนิเมะ OP-ED)',u:'https://stream.animeradio.de/animeradio.mp3'},
  {n:'LISTEN.moe (สำรอง)',u:'https://listen.moe/stream'}];
 /* 🇹🇭 สถานีวิทยุไทยทั้งหมดที่ยังออนไลน์: โหลดจาก radio-browser.info (ฐานข้อมูลสาธารณะ) เฉพาะสตรีม https ที่ไม่ใช่ HLS (เบราว์เซอร์เล่น http/HLS ใน <audio> ไม่ได้) • แคช 12 ชม.
-   ใช้ทั้งวิทยุออนไลน์ส่วนตัว (ไอเทมวิทยุ) และวิทยุหัวห้อง */
+   ใช้กับวิทยุออนไลน์ส่วนตัว (ไอเทมวิทยุ) เท่านั้น — วิทยุหัวห้องเป็นคนละระบบ */
 const TH_API=['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://at1.api.radio-browser.info'];
 let _thL=null;
 async function thaiRadios(force){
@@ -1543,24 +1543,48 @@ function radioNext(auto){
  else _radioTry=0;
  _radioI=(_radioI+1)%RADIOS.length;
  if(auto||radioOn())radioPlay();else toast('📻 เลือกสถานี: '+radioName())}
-/* เลือกสถานีเอง: กลุ่มอนิเมะ (ในตัว) + 🇹🇭 วิทยุไทยออนไลน์ทั้งหมด (ค้นหา/เปลี่ยนหน้าได้) — สถานีที่เลือกจะถูกต่อท้าย RADIOS (ดัชนีเดิมไม่เปลี่ยน) */
-function radioSelect(st){let i=RADIOS.findIndex(x=>x.u===st.u);if(i<0){RADIOS.push({n:st.n+' 🇹🇭',u:st.u});i=RADIOS.length-1}_radioI=i;_radioTry=0;radioPlay()}
+/* เลือกสถานีเอง: ⭐ โปรด • 🕘 ฟังล่าสุด • 🎌 อนิเมะ/เพลงญี่ปุ่น • 🇹🇭 วิทยุไทยออนไลน์ (เรียงได้ + ค้นหา) */
+const radFav=()=>Array.isArray(OPT.radFav)?OPT.radFav:(OPT.radFav=[]),radRec=()=>Array.isArray(OPT.radRec)?OPT.radRec:(OPT.radRec=[]);
+const radIsFav=u=>radFav().some(x=>x.u===u),radCur=()=>RADIOS[_radioI%RADIOS.length];
+function radRemember(st){const r=radRec().filter(x=>x.u!==st.u);r.unshift({n:String(st.n).replace(/ 🇹🇭$/,''),u:st.u});OPT.radRec=r.slice(0,6);persistOpt()}
+function radioSelect(st){let i=RADIOS.findIndex(x=>x.u===st.u);if(i<0){RADIOS.push({n:st.n.replace(/ 🇹🇭$/,'')+' 🇹🇭',u:st.u});i=RADIOS.length-1}_radioI=i;_radioTry=0;radRemember(RADIOS[i]);radioPlay()}
+function radFavToggle(){const c=radCur(),nm=c.n.replace(/ 🇹🇭$/,'');if(radIsFav(c.u)){OPT.radFav=radFav().filter(x=>x.u!==c.u);toast('⭐ เอา "'+nm+'" ออกจากรายการโปรดแล้ว',1800)}else{OPT.radFav=radFav().concat([{n:nm,u:c.u}]).slice(0,40);toast('⭐ เพิ่ม "'+nm+'" ในรายการโปรดแล้ว',1800)}persistOpt()}
+/* สถานีไทย: ตัดชื่อซ้ำ (เก็บตัวที่เสียงคมสุด) • ชื่อสั้น/ไม่มีตัวอักษรออก • เรียงตามที่เลือก (ยอดนิยม = ลำดับจากฐานข้อมูล, ก–ฮ, เสียงคมสุด) */
+let _radioSort='pop',_thC=null,_thCsrc=null;
+function thaiClean(l){if(_thC&&_thCsrc===l)return _thC;const key=n=>n.toLowerCase().replace(/[^0-9a-z\u0e00-\u0e7f]+/g,''),m=new Map();
+ l.forEach((x,i)=>{const k=key(x.n);if(k.length<2||!/[a-z\u0e00-\u0e7f]/.test(k))return;const o=m.get(k);if(!o||(x.b||0)>(o.b||0))m.set(k,Object.assign({},x,{i:o?o.i:i}))});
+ _thCsrc=l;return _thC=[...m.values()].sort((a,b)=>a.i-b.i)}
+const thaiSorted=l=>{const L=thaiClean(l).slice();if(_radioSort==='name')L.sort((a,b)=>a.n.localeCompare(b.n,'th'));else if(_radioSort==='br')L.sort((a,b)=>(b.b||0)-(a.b||0)||a.i-b.i);return L};
+const radTxt=(x,extra)=>{const on=radioOn()&&radCur().u===x.u;return(on?'▶ ':radIsFav(x.u)?'⭐ ':'📻 ')+x.n.replace(/ 🇹🇭$/,'')+(extra||'')};
 function radioPick(back){
- const it=RADIOS.filter(x=>!/🇹🇭$/.test(x.n)).map(x=>({t:(RADIOS[_radioI%RADIOS.length]===x&&radioOn()?'▶ ':'📻 ')+x.n,fn:()=>{radioSelect(x);(back||closeM)()}}));
- it.push({t:'🇹🇭 วิทยุออนไลน์ไทย (ทั้งหมดที่ออนไลน์)',fn:()=>radioThai(back)},{t:'ปิด',alt:1,fn:back||closeM});
- card('📻 เลือกสถานีวิทยุ','ตอนนี้: '+radioName()+(radioOn()?' (กำลังเล่น)':' (ปิดอยู่)'),it)}
+ const c=radCur(),on=radioOn(),it=[],bk=back||closeM,go=x=>({t:radTxt(x),fn:()=>{radioSelect(x);bk()}});
+ if(on)it.push({t:radIsFav(c.u)?'⭐ เอาสถานีที่ฟังอยู่ออกจากรายการโปรด':'⭐ เพิ่มสถานีที่ฟังอยู่ในรายการโปรด',alt:1,fn:()=>{radFavToggle();radioPick(back)}});
+ if(radFav().length)it.push({t:'⭐ รายการโปรด ('+radFav().length+')',fn:()=>radioList('fav',back)});
+ if(radRec().length)it.push({t:'🕘 ฟังล่าสุด ('+radRec().length+')',fn:()=>radioList('rec',back)});
+ it.push({t:'🎌 อนิเมะ / เพลงญี่ปุ่น ('+RADIOS.filter(x=>!/🇹🇭$/.test(x.n)).length+' สถานี)',fn:()=>radioList('anime',back)});
+ it.push({t:'🇹🇭 วิทยุไทยออนไลน์'+(_thL?' ('+thaiClean(_thL).length+' สถานี)':' (โหลดรายชื่อ)'),fn:()=>radioThai(back)});
+ it.push({t:'ปิด',alt:1,fn:bk});
+ card('📻 เลือกสถานีวิทยุ','ตอนนี้: '+c.n.replace(/ 🇹🇭$/,'')+(on?' (กำลังเล่น)':' (ปิดอยู่)'),it)}
+function radioList(kind,back){
+ const bk=back||closeM,T={fav:['⭐ รายการโปรด',radFav()],rec:['🕘 ฟังล่าสุด',radRec()],anime:['🎌 อนิเมะ / เพลงญี่ปุ่น',RADIOS.filter(x=>!/🇹🇭$/.test(x.n))]},[ti,L]=T[kind],
+  it=L.map(x=>({t:radTxt(x),fn:()=>{radioSelect(x);bk()}}));
+ if(kind==='fav'&&L.length)it.push({t:'🗑️ ล้างรายการโปรดทั้งหมด',alt:1,fn:()=>{if(!confirm('ล้างรายการโปรดทั้งหมด?'))return;OPT.radFav=[];persistOpt();radioPick(back)}});
+ if(!it.length)it.push({t:'ยังไม่มีสถานี',dis:true,fn:()=>{}});
+ it.push({t:'← กลับ',alt:1,fn:()=>radioPick(back)});card(ti+' ('+L.length+')','แตะสถานีเพื่อเปิดฟัง',it)}
 async function radioThai(back){
  let l=_thL;
- if(!l){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'ปิด',alt:1,fn:()=>radioPick(back)}]);l=await thaiRadios();
+ if(!l){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'← กลับ',alt:1,fn:()=>radioPick(back)}]);l=await thaiRadios();
   if(!l)return card('🇹🇭 วิทยุออนไลน์ไทย','⚠️ โหลดรายชื่อสถานีไม่ได้ (ต้องมีอินเทอร์เน็ต) ลองใหม่อีกครั้ง',[{t:'🔄 ลองใหม่',fn:()=>radioThai(back)},{t:'← กลับ',alt:1,fn:()=>radioPick(back)}])}
- const q=_radioQ.toLowerCase(),L=l.filter(x=>!q||x.n.toLowerCase().includes(q)),N=20,np=Math.max(1,Math.ceil(L.length/N));_radioPg=Math.max(0,Math.min(_radioPg,np-1));
- const cur=RADIOS[_radioI%RADIOS.length],it=L.slice(_radioPg*N,(_radioPg+1)*N).map(x=>({t:(radioOn()&&cur&&cur.u===x.u?'▶ ':'📻 ')+x.n+(x.c||x.b?' • '+[x.c,x.b?x.b+'k':''].filter(Boolean).join(' '):''),fn:()=>{radioSelect(x);(back||closeM)()}}));
+ const q=_radioQ.toLowerCase(),A=thaiSorted(l),L=A.filter(x=>!q||x.n.toLowerCase().includes(q)),N=15,np=Math.max(1,Math.ceil(L.length/N));_radioPg=Math.max(0,Math.min(_radioPg,np-1));
+ const SN={pop:'ยอดนิยม',name:'ชื่อ ก–ฮ',br:'เสียงคมสุด'},nx={pop:'name',name:'br',br:'pop'},
+  it=L.slice(_radioPg*N,(_radioPg+1)*N).map(x=>({t:radTxt(x,x.c||x.b?' • '+[x.c,x.b?x.b+'k':''].filter(Boolean).join(' '):''),fn:()=>{radioSelect(x);(back||closeM)()}}));
  if(!it.length)it.push({t:'ไม่พบสถานีที่ค้นหา',dis:true,fn:()=>{}});
+ it.push({t:'↕️ เรียง: '+SN[_radioSort]+' → '+SN[nx[_radioSort]],alt:1,fn:()=>{_radioSort=nx[_radioSort];_radioPg=0;radioThai(back)}});
  it.push({t:'🔍 ค้นหาชื่อสถานี'+(q?' (ตอนนี้: "'+_radioQ+'")':''),alt:1,fn:()=>{const v=prompt('พิมพ์ชื่อสถานี (เว้นว่าง = ทั้งหมด)',_radioQ);if(v==null)return;_radioQ=v.trim();_radioPg=0;radioThai(back)}});
  if(_radioPg>0)it.push({t:'‹ หน้าก่อน',alt:1,fn:()=>{_radioPg--;radioThai(back)}});
  if(_radioPg<np-1)it.push({t:'หน้าถัดไป ›',alt:1,fn:()=>{_radioPg++;radioThai(back)}});
- it.push({t:'🔄 โหลดรายชื่อใหม่',alt:1,fn:async()=>{_thL=null;try{localStorage.removeItem('bssj_thr')}catch(e){}radioThai(back)}},{t:'← กลับ',alt:1,fn:()=>radioPick(back)});
- card('🇹🇭 วิทยุออนไลน์ไทย ('+L.length+' สถานี)','หน้า '+(_radioPg+1)+'/'+np+' • แตะสถานีเพื่อเปิดฟัง\n(สถานีที่เป็นลิงก์ http หรือ HLS เล่นในเกมไม่ได้ จึงไม่อยู่ในรายการ)',it)}
+ it.push({t:'🔄 โหลดรายชื่อใหม่',alt:1,fn:async()=>{_thL=null;_thC=null;try{localStorage.removeItem('bssj_thr')}catch(e){}radioThai(back)}},{t:'← กลับ',alt:1,fn:()=>radioPick(back)});
+ card('🇹🇭 วิทยุออนไลน์ไทย ('+L.length+' สถานี • '+SN[_radioSort]+')','หน้า '+(_radioPg+1)+'/'+np+' • แตะสถานีเพื่อเปิดฟัง • ⭐ = โปรด • ▶ = กำลังเล่น\n(สถานีที่เป็นลิงก์ http หรือ HLS เล่นในเกมไม่ได้ จึงไม่อยู่ในรายการ)',it)}
 function radioToggle(){
  if(radioOn()){radioStop();return toast('📻 ปิดวิทยุแล้ว')}
  _radioTry=0;radioPlay()}
@@ -6273,28 +6297,10 @@ const MP=(()=>{
   function onJbErr(m){toast(m.err==='locked'?'🔒 ใส่รหัสผิดหลายครั้ง ลองใหม่ใน '+Math.ceil((m.wait||300)/60)+' นาที':m.err==='pw'?'🔑 รหัสแอดมินไม่ถูกต้อง':m.err==='url'?'🎵 ลิงก์ต้องเป็น https:// เท่านั้น':'🎵 เฉพาะหัวห้องหรือแอดมินที่ตั้งเพลงห้องได้',3000);if(m.err==='pw'||m.err==='locked')JB.pw=''}
  function jbSend(type,o){if(!M.on||!M.ws||M.ws.readyState!==1){toast('🎵 ต้องออนไลน์ในห้องก่อน');return false}try{M.ws.send(JSON.stringify(Object.assign({type,pw:M.pvpHost?'':JB.pw},o||{})));return true}catch(e){return false}}
  const jbShow=()=>!!(M.on&&(M.pvpHost||JB.pw||JB.url));
- /* 🇹🇭 วิทยุออนไลน์ของไทย: โหลดรายชื่อสถานีไทยทั้งหมดที่ยังออนไลน์จาก radio-browser.info (ฐานข้อมูลสาธารณะ ตรวจสถานะสตรีมเป็นระยะ)
-    เฉพาะสตรีม https (เบราว์เซอร์บล็อกสตรีม http บนเว็บ https) และไม่ใช่ HLS (.m3u8 เล่นใน <audio> ไม่ได้บน Chrome/Android) • แคช 12 ชม. ในเครื่อง
-    หัวห้อง/แอดมินเลือกสถานี → ส่ง jb:set (url = ลิงก์สตรีม) → ทุกคนในห้องฟังสถานีเดียวกัน (สตรีมสด ไม่มีการเลื่อนเวลาให้ตรงกัน) */
- const THR={list:null,q:'',pg:0,tok:0},THR_PG=20;
- async function thrLoad(force){const l=await thaiRadios(force);if(l)THR.list=l;return l}
- async function thrMenu(force){
-  const tok=++THR.tok;
-  if(!THR.list||force){card('🇹🇭 วิทยุออนไลน์ไทย','⏳ กำลังโหลดรายชื่อสถานีวิทยุไทย…',[{t:'ปิด',alt:1,fn:()=>{THR.tok++;closeM()}}]);
-   const l=await thrLoad(force);if(tok!==THR.tok)return;
-   if(!l)return card('🇹🇭 วิทยุออนไลน์ไทย','⚠️ โหลดรายชื่อสถานีไม่ได้ (ต้องมีอินเทอร์เน็ต) ลองใหม่อีกครั้ง',[{t:'🔄 ลองใหม่',fn:()=>thrMenu(true)},{t:'← กลับ',alt:1,fn:jbMenu}])}
-  const q=THR.q.toLowerCase(),L=THR.list.filter(x=>!q||x.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(L.length/THR_PG));THR.pg=Math.max(0,Math.min(THR.pg,np-1));
-  const it=L.slice(THR.pg*THR_PG,(THR.pg+1)*THR_PG).map(x=>({t:'📻 '+x.n+(x.c||x.b?' • '+[x.c,x.b?x.b+'k':''].filter(Boolean).join(' '):''),fn:()=>{if(jbSend('jb:set',{url:x.u,title:x.n}))closeM()}}));
-  if(!it.length)it.push({t:'ไม่พบสถานีที่ค้นหา',dis:true,fn:()=>{}});
-  it.push({t:'🔍 ค้นหาชื่อสถานี'+(q?' (ตอนนี้: "'+THR.q+'")':''),alt:1,fn:()=>{const v=prompt('พิมพ์ชื่อสถานี (เว้นว่าง = ทั้งหมด)',THR.q);if(v==null)return;THR.q=v.trim();THR.pg=0;thrMenu()}});
-  if(THR.pg>0)it.push({t:'‹ หน้าก่อน',alt:1,fn:()=>{THR.pg--;thrMenu()}});
-  if(THR.pg<np-1)it.push({t:'หน้าถัดไป ›',alt:1,fn:()=>{THR.pg++;thrMenu()}});
-  it.push({t:'🔄 โหลดรายชื่อใหม่',alt:1,fn:()=>thrMenu(true)},{t:'← กลับ',alt:1,fn:jbMenu});
-  card('🇹🇭 วิทยุออนไลน์ไทย ('+L.length+' สถานี)','หน้า '+(THR.pg+1)+'/'+np+' • แตะสถานีเพื่อเปิดให้ทั้งห้องฟัง\n(สตรีมสด • สถานีที่เป็นลิงก์ http หรือ HLS เล่นในเกมไม่ได้ จึงไม่อยู่ในรายการ)',it)}
+ /* วิทยุห้อง = เพลง MP3 ที่หัวห้อง/แอดมินเปิดให้ทุกคนในห้องฟังพร้อมกัน (แยกจากวิทยุออนไลน์ส่วนตัวในไอเทมวิทยุ — ไม่มีรายชื่อสถานีออนไลน์ปนอยู่) */
  function jbMenu(){
   const can=!!(M.on&&(M.pvpHost||JB.pw)),it=[];
   if(can){
-   it.push({t:'🇹🇭 วิทยุออนไลน์ไทย (เลือกสถานีเปิดให้ทั้งห้อง)',fn:()=>thrMenu()});
    it.push({t:'🔗 วางลิงก์ MP3 แล้วเปิดเพลงให้ทั้งห้อง',fn:()=>{const u=(prompt('วางลิงก์ไฟล์ MP3 (ต้องขึ้นต้น https://)',JB.url)||'').trim();if(!u)return;
     if(!/^https:\/\/\S{4,600}$/i.test(u))return toast('🎵 ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง');
     const t=(prompt('ชื่อเพลง (ไม่ใส่ก็ได้)','')||'').trim();if(jbSend('jb:set',{url:u,title:t}))closeM()}});
@@ -7391,7 +7397,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
    else if(m.act==='ack'){const d=(m.req|0)-(m.n|0);if(d>0&&m.k)addInv(m.k,d);if(m.n>0){sfx('coin');toast('🏪 ส่ง'+iname(m.k)+' ×'+m.n+' เข้าสหกรณ์แล้ว')}else toast('🏪 สหกรณ์ไม่รับของชิ้นนี้แล้ว (ครบโควตา)')}
    else if(m.act==='rw'){if(m.ok){const r=COOP.rw[(m.g|0)%COOP.rw.length],mn=rwd(r.m);S.money+=mn;addInv(r.g[0],r.g[1]);const st=S.stat=S.stat||{};st.coop=(st.coop||0)+1;addXP('farm',60);sfx('level');toast('🏪 รับรางวัลสหกรณ์! +฿'+mn+' + '+r.gn,3400);save();try{badgeCheck()}catch(e){}}else toast('🏪 คุณรับรางวัลข้อนี้ไปแล้ว')}
    if(COOP.h)try{COOP.h()}catch(e){}}};
- return{tvWatch:()=>{if(TVON&&scene==='i')return tvCh;let c=-1;const key=sk();M.rp.forEach(r=>{if(c<0&&r.sc===key&&r.tv)c=r.tv-1});return c},pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,thrLoad,thrMenu,homeReq,_t:{rmViewers,rmWhy,onMarry,homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>{const a=FSG.map&&FSG.map[k];if(a)return a;if(FSG.gm)for(const v of FSG.gm.values()){const q=v.map&&v.map[k];if(q)return q}return null},rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{tvWatch:()=>{if(TVON&&scene==='i')return tvCh;let c=-1;const key=sk();M.rp.forEach(r=>{if(c<0&&r.sc===key&&r.tv)c=r.tv-1});return c},pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,homeReq,_t:{rmViewers,rmWhy,onMarry,homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>{const a=FSG.map&&FSG.map[k];if(a)return a;if(FSG.gm)for(const v of FSG.gm.values()){const q=v.map&&v.map[k];if(q)return q}return null},rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
