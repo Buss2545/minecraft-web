@@ -5018,9 +5018,12 @@ function f3actProp(k,x,z,yaw,t,sc,o,C){const T=[x,0,z,yaw,0],q=sc||1,B=(w,h,d,ox
   case'give':B(.34,.03,.24,0,.33,.3,'#8a5a2b');E(.09,.06,.09,-.09,.4,.3,'#f6f1e0');E(.065,.035,.065,-.09,.45,.3,'#fffdf0');E(.075,.045,.075,.09,.39,.28,'#d9822b');E(.055,.06,.055,.1,.38,.38,'#4a9a45');E(.045,.05,.045,0,.4,.39,'#f4b6d2');break;
   case'paint':B(.04,1.0,.04,-.3,.5,.55,'#8a5a2b');B(.04,1.0,.04,.3,.5,.55,'#8a5a2b');B(.04,.9,.04,0,.45,.95,'#8a5a2b');B(.7,.5,.03,0,.72,.58,'#fffaf0');
    [['#3f8fd0',-.2,.8],['#58b368',.05,.68],['#f2c14e',.2,.82],['#e8749b',-.05,.76]].forEach(c=>B(.16,.12,.01,c[1],c[2],.6,c[0]));B(.12,.08,.03,-.32,.4,.3,'#c9a46b');break;
-  case'fish':{/* ก้านเบ็ดยาวเฉียงขึ้นไปข้างหน้า + สายเบ็ดห้อยลงน้ำ + ทุ่นแดงลอยกระดก + ถังปลาข้างตัว */
-   const p0=[.14,.62,.3],p1=[.34,1.55,1.15],N=24;for(let i=0;i<=N;i++){const u=i/N,th=.06-u*.032;B(th,th,th,p0[0]+(p1[0]-p0[0])*u,p0[1]+(p1[1]-p0[1])*u,p0[2]+(p1[2]-p0[2])*u,u<.25?'#5a3a1e':'#8a5a2b')}
-   const bob=s(t*2.2)*.025;B(.012,1.38+bob,.012,.34,.86+bob*.5,1.15,'#e8e8e8');B(.07,.07,.07,.34,.15+bob,1.15,'#e0312b');B(.07,.035,.07,.34,.2+bob,1.15,'#ffffff');
+  case'fish':{/* เหมือน 2D: ก้านเบ็ดเฉียงขึ้นไปข้างหน้า สายเบ็ดพาดโค้งลงผิวน้ำที่ 57px ≈ 1.78 ช่อง (ทุ่นต้องลอยบนน้ำ ไม่ใช่บนดิน) + ถังปลาข้างตัว */
+   const p0=[.14,.55,.1],p1=[.3,1.42,1.03],N=22,WZ=1.78,WY=-.08;for(let i=0;i<=N;i++){const u=i/N,th=.06-u*.034;B(th,th,th,p0[0]+(p1[0]-p0[0])*u,p0[1]+(p1[1]-p0[1])*u,p0[2]+(p1[2]-p0[2])*u,u<.25?'#5a3a1e':'#8a5a2b')}
+   const bite=((t%17)>10&&(t%17)<11.6)?(s(((t%17)-10)*14)*.5+.5):0,bob=s(t*2.2)*.012-bite*.03,tip=[.3,1.42,1.03],bb=[.3,WY+.03+bob,WZ];
+   const M=14;for(let i=0;i<M;i++){const u=(i+.5)/M,sag=Math.sin(u*Math.PI)*.18*(1-u*.4);B(.008,.008,.008,tip[0]+(bb[0]-tip[0])*u,tip[1]+(bb[1]-tip[1])*u-sag,tip[2]+(bb[2]-tip[2])*u,'#f0f0e6',null)}
+   E(.045,.05,.045,bb[0],bb[1]+.03,bb[2],'#e0312b');E(.046,.025,.046,bb[0],bb[1]+.07,bb[2],'#ffffff');
+   for(let i=0;i<2;i++){const ph=((t*.55)+i*.5)%1,rr=.07+ph*.24;for(let j=0;j<12;j++){const an=j/12*6.2832;B(.018,.006,.018,bb[0]+Math.cos(an)*rr,WY+.012,bb[2]+Math.sin(an)*rr,i?'#cfe8f5':'#ffffff')}}
    B(.16,.16,.16,-.38,.08,.28,'#9aa3ab');E(.1,.05,.07,-.38,.2,.28,'#e8a04a');break}
   case'fiddle':B(.09,.09,.09,-.1,.6,.36,'#6b3f1d');B(.03,.5,.03,-.1,.85,.36,'#3a2410');B(.03,.03,.5,.12,.62,.4,'#d9c9a0');E(.08,.1,.08,-.1,.52,.36,'#8a5a30');break;
   case'hammer':B(.04,.4,.04,.32,.7,.18,'#8a5a2b');B(.18,.1,.1,.32,.92,.18,'#6b6f78');break;
@@ -5303,11 +5306,17 @@ function fpRender3D(){
  for(const k in S.forage){const m=k.split(','),fx=+m[0],fz=+m[1];if(!vis(fx+.5,fz+.5,1.2))continue;f3forage(String(S.forage[k]).replace(/^for:/,''),fx+.5,fz+.5,(fx*7+fz*13)&255)}
  for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3tuft(wx+.5,wz+.5,'w',(wx*5+wz*3)&255)}
  if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2))continue;f3grass(gx,gz,S.gr[k])}
+ /* 🪑 ที่นั่งจริง: NPC ที่กิจวัตรเป็น "นั่ง" ต้องนั่งบนม้านั่งตัวที่ใกล้ที่สุด (ช่องละ 2 คน เรียงตามระยะ) • คนที่เกินที่นั่งยืนอยู่ข้างๆ แทนการนั่งลอย */
+ const BSEAT=new Map();try{const bn=PROPS.filter(q=>q.t==='bench').concat(SEATS).map(q=>[q.x+(q.w||1)/2,q.y+(q.h||1)/2]),grp=new Map();
+  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside||!r.at||r.moving)return;const A=A3(nn.id,r.loc);if(!(A&&A.sit))return;const x=r.x/TS,z=r.y/TS;let bi=-1,bd=3.4;bn.forEach((b,i)=>{const d=Math.hypot(b[0]-x,b[1]-z);if(d<bd){bd=d;bi=i}});
+   if(bi<0)return;(grp.get(bi)||grp.set(bi,[]).get(bi)).push([nn.id,bd])});
+  grp.forEach((l,bi)=>{l.sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));l.forEach((q,i)=>BSEAT.set(q[0],i<2?{x:bn[bi][0]+(i?.25:-.25),z:bn[bi][1]-.03}:'stand'))})}catch(e){}
  /* ผู้คน */
- const labs=[],pers=(id,look,r,u,nm,nn,ov)=>{const n0=F3.n;try{pers1(id,look,r,u,nm,nn,ov)}catch(e){F3.n=n0;FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}},pers1=(id,look,r,u,nm,nn,ov)=>{if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2))return;const FDS=r.fade==null?1:Math.max(.08,r.fade),A=ov||(nn&&r.at&&!r.moving?A3(nn.id,r.loc):null);if(nn&&A&&r.loc&&r.loc.indexOf('alms_')===0)A={k:'give',f:A.f||'d'};let dv=DV[r.dir||'d']||DV.d;
+ const labs=[],pers=(id,look,r,u,nm,nn,ov)=>{const n0=F3.n;try{pers1(id,look,r,u,nm,nn,ov)}catch(e){F3.n=n0;FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}},pers1=(id,look,r,u,nm,nn,ov)=>{if(!r||r.inside)return;const bs=nn?BSEAT.get(nn.id):null,x=bs&&bs.x!=null?bs.x:r.x/TS,z=bs&&bs.x!=null?bs.z:r.y/TS;if(!vis(x,z,2))return;const FDS=r.fade==null?1:Math.max(.08,r.fade);let A=ov||(nn&&r.at&&!r.moving?A3(nn.id,r.loc):null);if(A&&bs==='stand'&&A.sit)A=Object.assign({},A,{sit:false});if(nn&&A&&r.loc&&r.loc.indexOf('alms_')===0)A={k:'give',f:A.f||'d'};let dv=DV[r.dir||'d']||DV.d;
   /* หันหน้าตามงานเหมือน 2D: nFace (หันหาน้ำ/ศาลเจ้า/แนวซ้ายขวา) • คุยกับเพื่อน=หันหาคู่สนทนา • ยืนมอง=เหลียวซ้ายขวาเป็นช่วงๆ */
   if(A){try{if(A.k==='chat'){const pr=nPartner(nn,r);if(pr){const ex=pr[1].x-r.x,ey=pr[1].y-r.y,ln=Math.hypot(ex,ey)||1;dv=[ex/ln,ey/ln]}else dv=DV[nFace(nn,r,A)]||dv}
    else{dv=DV[nFace(nn,r,A)]||dv;if(A.k==='gaze'&&((tm+id*.37)/9)%1>.78){const hh=((nHash(nn.id)%1000)/1000);dv=[dv[1]*(hh<.5?1:-1),-dv[0]*(hh<.5?1:-1)]}}}catch(e){}}
+  if(bs&&bs.x!=null&&A&&A.sit)dv=[0,1];/* นั่งม้านั่ง=หันหน้าตามด้านหน้าม้านั่ง (+z) */
   {const ac=A?f3npcAct(A,tm+id*.37,{id:nn?nn.id:'mk'+id}):null;f3person(x,z,Math.atan2(dv[0],dv[1]),look,ac?{eat:ac.act==='dine'?(chewBeat(nn.id,{a:'eat',t:(tm+id*.37)%1.8},x,z),{a:'eat',t:(tm+id*.37)%1.8,fc:'#f6f1e0'}):null,t:tm+id*.37,mv:ac.mv?!!r.moving:false,hold:ac.hold,hy:ac.hy,sit:ac.sit,kneel:ac.kneel,al:ac.al,ar:ac.ar,act:ac.act,sc:(u<2?.8:1.0)*FDS}:{t:tm+id*.37,mv:!!r.moving,sit:false,arms:0,sc:(u<2?.8:1.0)*FDS})};if(nm)labs.push([x,1.35*(u<2?.78:1)+.15,z,nm])};
  NPCS.forEach(nn=>pers(nn.id.length,nn.look,S.npcR[nn.id],2,nn.name,nn));SK.forEach(k=>{const rr=k.r,MA=k.t==='monk'&&rr&&!rr.inside&&rr.loc==='alms'?{k:'bowl',mv:1}:k.t==='monk'&&rr&&rr.sw&&!rr.inside&&!rr.moving?({sit:{k:'msit',sit:1},sweep:{k:'msweep'},drum:{k:'mdrum'},water:{k:'mwater'}})[rr.loc]:k.t!=='monk'&&rr&&!rr.inside&&!rr.moving?({play:{k:'play'},play2:{k:'play'},market:{k:'shop'},temple:{k:'pray'}})[rr.loc]:null;pers(k.id.length,skLook(k),rr,k.u||2,k.name,null,MA||null)});
  try{TOURS.forEach(k=>{if(!k.r||k.pi==null)return;const t=TOURIST_POOL[k.pi];if(!t)return;pers(9+k.pi,t.look,k.r,2,t.th);if(vis(k.r.x/TS,k.r.y/TS,2)){const x=k.r.x/TS+.38,z=k.r.y/TS-.12;f3ab(x-.1,.02,z-.06,x+.1,.34,z+.06,hc('#c8553d'));f3ab(x-.1,.14,z-.065,x+.1,.17,z+.065,hc('#7a2e1f'));f3ab(x-.04,.34,z-.01,x+.04,.4,z+.01,hc('#444'))}})}catch(e){}
