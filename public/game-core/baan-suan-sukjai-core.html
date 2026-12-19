@@ -3137,7 +3137,7 @@ function drawRockC(X,Y,x,y,ore,dmg,mine){
   g.fillStyle='rgba(0,0,0,'+(mine?.32:.22)+')';g.beginPath();g.ellipse(cx,by,rx+1.5,3.4,0,0,7);g.fill();
   const N=9,P=[];for(let i=0;i<N;i++){const ang=i/N*Math.PI*2+rnd()*.25,rr=.86+rnd()*.24;let px=cx+Math.cos(ang)*rx*rr,py=cy+Math.sin(ang)*ry*rr;if(py>by)py=by;P.push([px,py])}
   const path=()=>{g.beginPath();const m0=[(P[N-1][0]+P[0][0])/2,(P[N-1][1]+P[0][1])/2];g.moveTo(m0[0],m0[1]);for(let i=0;i<N;i++){const p=P[i],q=P[(i+1)%N];g.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}g.closePath()};
-  const gr=g.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);gr.addColorStop(0,'#c9c9d2');gr.addColorStop(.5,'#8d8d98');gr.addColorStop(1,'#5a5a66');
+  const gr=g.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);{const T_=mine&&typeof MTH!=='undefined'&&MTH;gr.addColorStop(0,T_?T_.rock[0]:'#c9c9d2');gr.addColorStop(.5,T_?T_.rock[1]:'#8d8d98');gr.addColorStop(1,T_?T_.rock[2]:'#5a5a66')}
   path();g.fillStyle=gr;g.fill();g.strokeStyle='rgba(30,30,40,.55)';g.lineWidth=1;g.stroke();
   g.save();path();g.clip();
   g.fillStyle='rgba(255,255,255,.26)';g.beginPath();g.moveTo(cx-rx*.9,cy-ry*.1);g.lineTo(cx-rx*.25,cy-ry*1.05);g.lineTo(cx+rx*.35,cy-ry*.85);g.lineTo(cx-rx*.05,cy-ry*.1);g.closePath();g.fill();
@@ -4422,11 +4422,21 @@ function renderInt(){
 function renderMine(){
  const m=MINE,vw=W/DPR,vh=H/DPR;
  cam.x=clamp(P.x-vw/2/Z,0,Math.max(0,m.w*TS-vw/Z));cam.y=clamp(P.y-vh/2/Z,0,Math.max(0,m.h*TS-vh/Z));
- g.setTransform(DPR*Z,0,0,DPR*Z,-cam.x*DPR*Z,-cam.y*DPR*Z);g.fillStyle='#14121a';g.fillRect(cam.x,cam.y,vw/Z,vh/Z);
+ const th=m.th||mineTheme(m.fl);g.setTransform(DPR*Z,0,0,DPR*Z,-cam.x*DPR*Z,-cam.y*DPR*Z);g.fillStyle=th.bg;g.fillRect(cam.x,cam.y,vw/Z,vh/Z);
  const x0=Math.max(0,Math.floor(cam.x/TS)),x1=Math.min(m.w-1,Math.ceil((cam.x+vw/Z)/TS)),y0=Math.max(0,Math.floor(cam.y/TS)),y1=Math.min(m.h-1,Math.ceil((cam.y+vh/Z)/TS));
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=m.g[y][x],X=x*TS,Y=y*TS;
-  if(c==='#'){g.fillStyle='#3a3844';g.fillRect(X,Y,TS,TS);g.fillStyle='#2a2832';g.fillRect(X,Y+TS-8,TS,8);continue}
-  g.fillStyle=(x+y)%2?'#5a5662':'#544f5c';g.fillRect(X,Y,TS,TS);
+  if(c==='#'){g.fillStyle=th.wall[(x+y)&1];g.fillRect(X,Y,TS,TS);g.fillStyle=th.wallSide;g.fillRect(X,Y+TS-8,TS,8);const wh=mnh(x,y,m.fl,5);
+   if(y>0&&m.g[y-1][x]!=='#'){g.fillStyle=th.wallTop;g.fillRect(X,Y,TS,5);if(th.id==='frost'){g.fillStyle='#eaf8ff';for(let i=0;i<3;i++){const ix=X+4+i*10+wh*3;g.beginPath();g.moveTo(ix,Y+5);g.lineTo(ix+3,Y+5);g.lineTo(ix+1.5,Y+10+((x+i)%3)*2);g.fill()}}}
+   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(X+4+wh*14,Y+8+wh*6,5,3);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(X+16-wh*8,Y+14+wh*4,6,2);
+   if(th.id==='crystal'&&wh<.22){g.fillStyle=wh<.11?'#c9a7ff':'#ff9ad8';g.beginPath();g.moveTo(X+10,Y+22);g.lineTo(X+14,Y+8);g.lineTo(X+18,Y+22);g.fill();g.fillStyle='#ffffff77';g.fillRect(X+13,Y+11,1.5,8)}
+   if(th.id==='lava'&&wh<.2){g.strokeStyle='rgba(255,122,26,'+(.55+.3*Math.sin(time*3+x))+')';g.lineWidth=1.5;g.beginPath();g.moveTo(X+6,Y+10);g.lineTo(X+14,Y+17);g.lineTo(X+22,Y+13);g.stroke()}
+   continue}
+  g.fillStyle=(x+y)%2?th.floor[0]:th.floor[1];g.fillRect(X,Y,TS,TS);
+  {const dh=mnh(x,y,m.fl,1),dk=mnh(x,y,m.fl,2);g.fillStyle='rgba(0,0,0,.07)';if(dk<.5)g.fillRect(X+3+dk*20,Y+4+dh*60,4,2);
+   if(th.id==='earth'){if(dh<.06){g.fillStyle='#6f5f48';g.fillRect(X+8+dk*10,Y+18,6,4);g.fillStyle='#8d7c60';g.fillRect(X+8+dk*10,Y+18,6,1.5)}else if(dh<.09){g.fillStyle='#efe4c8';g.fillRect(X+14,Y+19,3,6);g.fillStyle='#c84a3a';g.beginPath();g.ellipse(X+15.5,Y+19,6,4,0,Math.PI,0);g.fill();g.fillStyle='#fff';g.fillRect(X+13,Y+17,1.5,1.5)}}
+   else if(th.id==='frost'){if(dh<.1){g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(X+14+dk*6,Y+20,8,3.5,0,0,7);g.fill()}else if(dh<.13){g.fillStyle='#dff4ff';g.beginPath();g.moveTo(X+12,Y+26);g.lineTo(X+16,Y+10);g.lineTo(X+20,Y+26);g.fill();g.fillStyle='#ffffffaa';g.fillRect(X+15,Y+13,1.5,9)}}
+   else if(th.id==='lava'){if(dh<.15){g.strokeStyle='rgba(255,'+(110+Math.round(dk*60))+',20,'+(.45+.3*Math.sin(time*3+x*2+y))+')';g.lineWidth=1.6;g.beginPath();g.moveTo(X+4+dk*6,Y+8);g.lineTo(X+13,Y+16);g.lineTo(X+19,Y+13);g.lineTo(X+27,Y+24);g.stroke()}if(dh>.9){g.fillStyle='rgba(255,170,60,'+(.5+.4*Math.sin(time*6+x*3))+')';g.fillRect(X+8+dk*14,Y+10+dh*8-((time*14+x*9)%9),2,2)}}
+   else{if(dh<.1){g.fillStyle=dk<.5?'#c9a7ff':'#ff9ad8';g.beginPath();g.moveTo(X+11,Y+26);g.lineTo(X+15,Y+10);g.lineTo(X+19,Y+26);g.fill();g.fillStyle='#8f7aff';g.beginPath();g.moveTo(X+17,Y+26);g.lineTo(X+21,Y+16);g.lineTo(X+25,Y+26);g.fill();g.fillStyle='#ffffff88';g.fillRect(X+14,Y+13,1.5,8)}}}
   if(c==='F'){const fl=Math.sin(time*9+x)*2;g.fillStyle='#ffb34744';g.beginPath();g.arc(X+16,Y+16,22+fl,0,7);g.fill();g.fillStyle='#6b4423';g.fillRect(X+6,Y+22,20,4);g.fillRect(X+9,Y+19,14,3);g.fillStyle='#ff7a1a';g.beginPath();g.moveTo(X+8,Y+22);g.quadraticCurveTo(X+16,Y+2+fl,X+24,Y+22);g.fill();g.fillStyle='#ffd45a';g.beginPath();g.moveTo(X+12,Y+22);g.quadraticCurveTo(X+16,Y+10+fl,X+20,Y+22);g.fill()}
   if(c==='<'){g.fillStyle='#2a2832';g.fillRect(X+4,Y+4,24,24);g.fillStyle='#8a5a30';g.fillRect(X+8,Y,3,32);g.fillRect(X+21,Y,3,32);for(let i=0;i<4;i++)g.fillRect(X+8,Y+4+i*8,16,2);g.fillStyle='#fff';g.font='9px sans-serif';g.fillText('ออก',X+6,Y+30)}
   if(c==='>'){g.fillStyle='#000';g.fillRect(X+4,Y+4,24,24);g.fillStyle='#8a5a30';g.fillRect(X+8,Y+6,3,26);g.fillRect(X+21,Y+6,3,26);for(let i=0;i<4;i++)g.fillRect(X+8,Y+10+i*7,16,2);g.fillStyle='#ffe58a';g.font='9px sans-serif';g.fillText('ลง',X+8,Y+10)}
@@ -5864,7 +5874,7 @@ function f3mrock(r){/* หินในถ้ำ ทรงก้อนกลม�
  const x=r.x,y=r.y;let a=(Math.imul(x+31,73856093)^Math.imul(y+17,19349663))>>>0;const rnd=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296};
  const cx=x+.5+(rnd()-.5)*.06,cz=y+.5+(rnd()-.5)*.06,s=Math.max(.55,Math.min(1,.55+(r.hp||0)*.17)),rx=(.4+rnd()*.05)*s,rz=(.38+rnd()*.05)*s,ry=(.3+rnd()*.05)*s,dmg=Math.max(0,Math.min(2,Math.round(2-r.hp))),T=[cx,0,cz,rnd()*6.28,0];
  f3ell(rx+.04,.025,rz+.04,0,.015,0,hc('#0d0c12'),T,10,2);
- f3ell(rx,ry,rz,0,ry*.7,0,hc('#8d8d98'),T,10,6);f3ell(rx*.7,ry*.55,rz*.7,-rx*.2,ry*1.15,-rz*.1,hc('#a9a9b4'),T,8,5);f3ell(rx*.5,ry*.4,rz*.55,rx*.35,ry*.55,rz*.3,hc('#6e6e7a'),T,8,4);f3ell(rx*.55,ry*.5,rz*.5,-rx*.5,ry*.35,rz*.45,hc('#7c7c88'),T,8,4);
+ const RK=MTH?MTH.rock:['#c9c9d2','#8d8d98','#5a5a66'];f3ell(rx,ry,rz,0,ry*.7,0,hc(RK[1]),T,10,6);f3ell(rx*.7,ry*.55,rz*.7,-rx*.2,ry*1.15,-rz*.1,hc(RK[0],.95),T,8,5);f3ell(rx*.5,ry*.4,rz*.55,rx*.35,ry*.55,rz*.3,hc(RK[2],1.1),T,8,4);f3ell(rx*.55,ry*.5,rz*.5,-rx*.5,ry*.35,rz*.45,hc(RK[1],.88),T,8,4);
  const X=f3xf(T);for(let i=0;i<dmg;i++){const sx=-rx*.4+rnd()*rx*.8;f3strip(X,[[sx,ry*1.55,rz*.2],[sx+(rnd()-.5)*.1,ry*1.0,rz*.8],[sx+(rnd()-.5)*.14,ry*.3,rz*.98]],.012,hc('#14121c'))}
  f3ell(.07,.05,.06,rx+.05,.04,.05,hc('#7a7a86'),T,6,3);f3ell(.05,.035,.05,-rx-.05,.03,-.1,hc('#7a7a86'),T,6,3);
  if(r.ore){const ORC={'ore:copper':['#ffc58a','#d9792a'],'ore:iron':['#ffffff','#aeb6c2'],'ore:coal':['#5b6070','#1a1c24'],'ore:silver':['#f4fbff','#9fb8d6'],'ore:ruby':['#ff9fb0','#c4122e'],'ore:diamond':['#f0ffff','#3fd0ff'],'ore:gold':['#fff6a8','#e8b412']},o=ORC[r.ore]||ORC['ore:gold'];
@@ -5881,19 +5891,24 @@ function f3mfire(x,y,tm){/* กองไฟในถ้ำ: วงหินล�
 function fpRenderMine3D(){
  if(!fpGLInit())return false;const m=MINE;if(!m)return false;const {cw,ch,NW,NH}=f3size();
  if(P.fa==null)P.fa=-Math.PI/2;const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),px=P.x/TS,py=(P.y-4)/TS,tm=time,labs=[];
- g.setTransform(1,0,0,1,0,0);g.fillStyle='#14121a';g.fillRect(0,0,cw,ch);F3.n=0;
+ const th=m.th||mineTheme(m.fl);g.setTransform(1,0,0,1,0,0);g.fillStyle=th.bg;g.fillRect(0,0,cw,ch);F3.n=0;
  const R=13,x0=Math.max(0,Math.floor(px-R)),x1=Math.min(m.w-1,Math.ceil(px+R)),y0=Math.max(0,Math.floor(py-R)),y1=Math.min(m.h-1,Math.ceil(py+R));
  m.fires=m.fires||(()=>{const o=[];for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.g[y][x]==='F')o.push([x+.5,y+.5]);return o.length?o:[[-99,-99]]})();
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=m.g[y][x];
-  if(c==='#'){f3ab(x,0,y,x+1,2.6,y+1,hc((x+y)&1?'#3a3844':'#34323f'));f3ab(x,2.6,y,x+1,2.62,y+1,hc('#4a4856'));continue}
-  {const fd=Math.min(...m.fires.map(q=>Math.hypot(q[0]-x,q[1]-y)),9),wm=Math.max(0,1-fd/3.2)*(.82+.18*Math.sin(tm*9+x*.7+y)),bc=(x+y)&1?[90,86,98]:[84,79,92],wc=hexOf([Math.min(255,bc[0]+wm*120),Math.min(255,bc[1]+wm*58),Math.max(0,bc[2]-wm*24)]);f3q([x,0,y],[x+1,0,y],[x+1,0,y+1],[x,0,y+1],hc(wc))}f3q([x,2.6,y],[x+1,2.6,y],[x+1,2.6,y+1],[x,2.6,y+1],hc('#26242e'));
+  if(c==='#'){f3ab(x,0,y,x+1,2.6,y+1,hc(th.wall[(x+y)&1]));f3ab(x,2.6,y,x+1,2.62,y+1,hc(th.wallTop));continue}
+  {const fd=Math.min(...m.fires.map(q=>Math.hypot(q[0]-x,q[1]-y)),9),wm=Math.max(0,1-fd/3.2)*(.82+.18*Math.sin(tm*9+x*.7+y)),bc=mhx(th.floor[(x+y)&1]),wc=hexOf([Math.min(255,bc[0]+wm*120),Math.min(255,bc[1]+wm*58),Math.max(0,bc[2]-wm*24)]);f3q([x,0,y],[x+1,0,y],[x+1,0,y+1],[x,0,y+1],hc(wc))}f3q([x,2.6,y],[x+1,2.6,y],[x+1,2.6,y+1],[x,2.6,y+1],hc(th.ceil));
+  if(c==='.'){const dh=mnh(x,y,m.fl,1),dk=mnh(x,y,m.fl,2),T=[x+.5,0,y+.5,dk*6.28,0],E=[0,0,0,0,0];
+   if(th.id==='earth'){if(dh<.06)f3ell(.16,.07,.12,x+.35+dk*.3,0,y+.5,hc('#6f5f48'),E,8,3);else if(dh<.09){f3cyl(.03,.03,.025,.025,.16,0,0,0,hc('#efe4c8'),T,6);f3ell(.13,.07,.13,0,.18,0,hc('#c84a3a'),T,8,4)}}
+   else if(th.id==='frost'){if(dh<.1)f3ell(.3,.012,.2,x+.5,.012,y+.5,hc('#f4fbff'),E,8,2);else if(dh<.13){f3cyl(.1,.1,.01,.01,.46,0,0,0,hc('#bfeaff',1.1),T,5);f3cyl(.06,.06,.01,.01,.3,.12,0,.05,hc('#dff4ff',1.1),T,5)}}
+   else if(th.id==='lava'){if(dh<.15){const fk=1.4+.3*Math.sin(tm*3+x*2+y);f3ab(x+.1,.012,y+.42,x+.55,.02,y+.48,hc('#ff7a1a',fk));f3ab(x+.5,.012,y+.42,x+.56,.02,y+.85,hc('#ff9a2a',fk))}else if(dh>.9){const yy=.2+((tm*.6+dk*9)%1)*.6;f3ab(x+.3+dk*.3,yy,y+.4,x+.35+dk*.3,yy+.05,y+.45,hc('#ffb040',1.7))}}
+   else{if(dh<.1){[['#c9a7ff',0,0,.5,.09],['#ff9ad8',.16,.05,.34,.07],['#8f7aff',-.14,.08,.28,.06]].forEach(q=>f3cyl(q[4],q[4],.012,.012,q[3],q[1],0,q[2],hc(q[0],1.2),T,5))}}}
   if(c==='F'){f3mfire(x,y,tm)}
   if(c==='<'||c==='>'){const wd=hc('#8a5a30');f3ab(x+.1,0,y+.1,x+.9,.02,y+.9,hc(c==='<'?'#2a2832':'#000000'));f3ab(x+.2,0,y+.2,x+.3,2.4,y+.3,wd);f3ab(x+.7,0,y+.2,x+.8,2.4,y+.3,wd);for(let i=0;i<5;i++)f3ab(x+.2,.3+i*.45,y+.2,x+.8,.38+i*.45,y+.3,wd)}}
  m.rocks.forEach(r=>{if(r.hp<=0)return;if(Math.abs(r.x-px)>R||Math.abs(r.y-py)>R)return;f3mrock(r)});
  m.mons.forEach(o=>{if(o.hp<=0)return;const x=o.x/TS,z=o.y/TS;if(Math.abs(x-px)>R||Math.abs(z-py)>R)return;f3mon(o,px,py,tm,labs)});
  {const mx=Math.floor(m.w/2),ex=m.w/2+.5,ez=m.h-1.5,tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  const lamp=S.buff&&S.buff.k==='mine'?1.3:1;
- FPG.swm=false;return f3present({NW,NH,px,py,fx,fy,EYE:.8,tint:[1,.96,.92],amb:.78,sun:.28,fog:[.078,.07,.1],fd:[3*lamp,10*lamp],rain:0,tm,labs})}
+ FPG.swm=false;return f3present({NW,NH,px,py,fx,fy,EYE:.8,tint:th.tint,amb:.78,sun:.28,fog:th.fog,fd:[3*lamp,10*lamp],rain:0,tm,labs})}
 
 /* error ใน 3D: ข้ามแค่เฟรมนั้น (ใช้ภาพสำรองชั่วคราว) แล้วลองใหม่เฟรมถัดไป — ปิด 3D ชั่วคราว 4 วินาทีเมื่อพังติดต่อกัน 40 เฟรม แล้วลองเปิดใหม่เอง (เดิมปิดถาวรทั้งเกมจากครั้งเดียว) */
 function fp3Err(e){console.error(e);FPG.err=(FPG.err||0)+1;if(FPG.err>=40&&FPG.ok){FPG.ok=false;FPG.err=0;FPG.retry=performance.now()+4000}g.setTransform(DPR,0,0,DPR,0,0)}
@@ -10933,6 +10948,16 @@ const strH32=t=>{let a=2166136261;for(let i=0;i<t.length;i++)a=Math.imul(a^t.cha
 const MLK=[['vh','😵 หายากมาก',.25],['h','😕 หายาก',.6],['n','😐 ปกติ',1],['e','😊 หาง่าย',1.7],['ve','🤩 หาง่ายมาก',3]];
 function mineLuckDay(){if(!S)return MLK[2].concat([1]);const r=rng(strH32(String(S.name||'')+'|'+String(S.farm||'')+'|'+S.day+'|mlk'))();const B=bal(),vh=Math.max(0,Math.min(40,+B.mlkVh||0))/100,ve=Math.max(0,Math.min(40,+B.mlkVe||0))/100,md=B.mlkMode|0,i=md>=1&&md<=5?md-1:r<vh?0:r<vh+.15?1:r>=1-ve?4:r>=1-ve-.15?3:2,lk=Math.max(.6,Math.min(1.8,1+(luck()-5)*.06));return MLK[i].concat([MLK[i][2]*lk])}
 const mlkM=()=>{try{return mineLuckDay()[3]}catch(e){return 1}};
+/* 🏔️ ธีมถ้ำตามความลึก (แบบเหมืองใน Stardew): 1–29 ถ้ำดิน • 30–59 ถ้ำน้ำแข็ง • 60–89 ถ้ำลาวา • 90–100 ถ้ำคริสตัล — ใช้ทั้ง 2D และ 3D */
+const MTHS=[
+ {id:'earth',max:29,n:'ถ้ำดิน',ic:'🟤',wall:['#6a5640','#5f4d39'],wallTop:'#8a7459',wallSide:'#463728',ceil:'#3a2e22',floor:['#8c7656','#84704f'],bg:'#17110b',fog:[.09,.065,.04],tint:[1,.94,.86],rock:['#d2c3a8','#9b8668','#66553f']},
+ {id:'frost',max:59,n:'ถ้ำน้ำแข็ง',ic:'🧊',wall:['#7fb4da','#74a8d0'],wallTop:'#d8f0ff',wallSide:'#4f7fa6',ceil:'#3b5f80',floor:['#b9d6ea','#aecee4'],bg:'#0c1622',fog:[.05,.09,.15],tint:[.92,.98,1.06],rock:['#eaf6ff','#a9c9e2','#6f93b2']},
+ {id:'lava',max:89,n:'ถ้ำลาวา',ic:'🌋',wall:['#5c2b22','#52251d'],wallTop:'#8a3c2a',wallSide:'#34150f',ceil:'#2a0f0b',floor:['#6e3c30','#66352b'],bg:'#1a0907',fog:[.12,.045,.03],tint:[1.06,.9,.82],rock:['#b88a7a','#7d4e42','#4a2a22']},
+ {id:'crystal',max:9999,n:'ถ้ำคริสตัล',ic:'🔮',wall:['#4b3b82','#43357a'],wallTop:'#7a66c8',wallSide:'#2c2252',ceil:'#241a48',floor:['#6d5aa6','#64529c'],bg:'#110b24',fog:[.07,.05,.13],tint:[1,.92,1.08],rock:['#e3d9ff','#a592e0','#6b5aa8']}];
+const mineTheme=fl=>MTHS.find(t=>fl<=t.max)||MTHS[0];
+let MTH=null;
+const mnh=(x,y,fl,k)=>(Math.imul((x*73856093)^(y*19349663)^((fl|0)*83492791)^(k*2654435761),2246822519)>>>0)/4294967296;
+const mhx=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));
 function enterMine(fl){
  const w=30,hh=22,r=rng(fl*131+S.day*7);const gg=[];
  for(let y=0;y<hh;y++){gg.push([]);for(let x=0;x<w;x++)gg[y].push(x===0||y===0||x===w-1||y===hh-1?'#':'.')}
@@ -10949,9 +10974,9 @@ function enterMine(fl){
  const tier=Math.min(10,Math.floor(fl/10)),tm=1+Math.min(fl,100)*.025,NEWMON=MON_NEW.filter(q=>fl>=q.fl).map(q=>q.t);
  const nm=Math.min(MON_CAP,Math.round((2+Math.min(5,Math.floor(fl/3))+Math.min(3,tier))*MON_RATE*Math.max(0,+bal().monRate||0)/100));
  for(let tr=0;mons.length<nm&&tr<nm*4;tr++){const x=2+Math.floor(r()*(w-4)),y=2+Math.floor(r()*(hh-9));if(gg[y][x]!=='.')continue;let t=fl<4?(r()<.7?'slime':'bat'):(r()<.4?'slime':r()<.6?'bat':'khamod');if(NEWMON.length&&r()<Math.max(0,Math.min(100,+bal().monNew||0))/100)t=NEWMON[Math.floor(r()*NEWMON.length)];mons.push({t,x:(x+.5)*TS,y:(y+.9)*TS,hp:Math.ceil(monBaseHp(t,fl)*tm),mhp:0,hit:0,cd:0,tier});mons[mons.length-1].mhp=mons[mons.length-1].hp}
- MINE={fl,w,h:hh,g:gg,rocks,mons,swing:0,cool:0,inv:0};
+ MTH=mineTheme(fl);MINE={fl,w,h:hh,g:gg,rocks,mons,swing:0,cool:0,inv:0,th:MTH};
  const bn0=mineBn();toScene('m');P.x=(w/2+.5)*TS;P.y=(hh-2)*TS+8;S.mineMax=Math.max(S.mineMax,fl);if(mineBn()>bn0){const k=mineBn();S.hp=maxHp();S.energy=maxEn();sfx('level');setTimeout(()=>toast('🏅 ลงถึงชั้น '+(k*10)+' แล้ว! แกร่งขึ้นถาวร\n❤️ เลือดสูงสุด +10 • ⚡ กำลังกายสูงสุด +10 • ⚔️ โจมตี +1 • 🛡️ ป้องกัน +1\n(รวมตอนนี้ ❤️ '+maxHp()+' ⚡ '+maxEn()+')',6200),900)}qEvent('floor',1,fl);
- toast('เหมืองชั้น '+fl+(fl>=MINE_MAX?' 🏁 ก้นถ้ำ':fl%5===0?' ⭐ จุดบันทึก':'')+(S.mlkSeen!==S.day?'\n🍀 โชคถ้ำวันนี้: '+mineLuckDay()[1]:''),S.mlkSeen!==S.day?3600:undefined);S.mlkSeen=S.day;if(fl>1)save();
+ toast('เหมืองชั้น '+fl+' • '+MTH.ic+MTH.n+(fl>=MINE_MAX?' 🏁 ก้นถ้ำ':fl%5===0?' ⭐ จุดบันทึก':'')+(S.mlkSeen!==S.day?'\n🍀 โชคถ้ำวันนี้: '+mineLuckDay()[1]:''),S.mlkSeen!==S.day?3600:undefined);S.mlkSeen=S.day;if(fl>1)save();
 }
 /* อัตราเกิดมอนสเตอร์ในเหมือง: คูณจำนวนเดิมต่อชั้น (1 = เหมือนเดิม) • MON_CAP = เพดานต่อชั้น */
 const MON_RATE=1.3,MON_CAP=18;/* เพิ่มมอนสเตอร์ ~30% (เดิม 1.0 / เพดาน 16) */
