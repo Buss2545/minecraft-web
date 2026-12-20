@@ -10807,11 +10807,12 @@ function holdVec(){if(!HOLD||!HOLD.on||!S||paused||!started)return null;const r=
  const dx=HOLD.x-px,dy=HOLD.y-py,d=Math.hypot(dx,dy);return d<14?[0,0]:[dx/d,dy/d]}
 (()=>{let dn=null;
  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;dn={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
-  if(CTL==='tap'){HOLD={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),on:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+  /* แตะ/กดค้างเพื่อเดินใช้เฉพาะนิ้วบนจอ 2D — คลิกเมาส์และมุมมองบุคคลที่ 1 (ลากหันมอง) ห้ามเดินอัตโนมัติ */
+  if(CTL==='tap'&&e.pointerType!=='mouse'&&!fpOn()){HOLD={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),on:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
  cv.addEventListener('pointermove',e=>{if(!HOLD||HOLD.id!==e.pointerId)return;HOLD.x=e.clientX;HOLD.y=e.clientY;if(!HOLD.on&&dn&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>=14)HOLD.on=true});
  setInterval(()=>{if(HOLD&&!HOLD.on&&performance.now()-HOLD.t>260)HOLD.on=true},60);
  cv.addEventListener('pointerup',e=>{const wasHold=HOLD&&HOLD.id===e.pointerId&&HOLD.on;if(HOLD&&HOLD.id===e.pointerId)HOLD=null;
-  if(!dn||dn.id!==e.pointerId)return;const d=dn;dn=null;if(wasHold)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<14&&performance.now()-d.t<600){try{ac()}catch(_){}if(!MP.tap(e.clientX,e.clientY))tapScreen(e.clientX,e.clientY,e.pointerType==='mouse')}});
+  if(!dn||dn.id!==e.pointerId)return;const d=dn;dn=null;if(wasHold)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<14&&performance.now()-d.t<600){try{ac()}catch(_){}if(!MP.tap(e.clientX,e.clientY)){if(e.pointerType!=='mouse'&&!fpOn())tapScreen(e.clientX,e.clientY,false);else if(e.pointerType==='mouse'&&!fpOn()&&scene==='w'&&S&&S.fishing&&S.fishing.bite&&!paused)reelStart()}}});
  cv.addEventListener('pointercancel',()=>{dn=null;HOLD=null})})();
 let RMBUSE=0,HITONLY=0;
 function act(){
