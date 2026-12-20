@@ -5343,12 +5343,14 @@ function fpRender3D(){
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
  const TC={};
  /* 🏠 แสงจากหน้าต่างบ้านที่เปิดไฟ ตกลงบนพื้นหน้าบ้านตอนกลางคืน */
+  const cov0=f3cover(),CL=f3cloudList(px,py,tm),CSH=[];FPG.cll=CL;if(!rain&&n<.7){try{const SDc=f3sunDir(),kk=SDc.moon?0:Math.max(.35,SDc.d[1]);for(const c of CL){const ox=-(SDc.d[0]/kk)*c.cy,oz=-(SDc.d[2]/kk)*c.cy;CSH.push([c.cx+ox,c.cz+oz,4.6*c.s,3.0*c.s])}}catch(e){}}
  const SPL=[];if(n>.25){BLD.forEach(b=>{try{if(bOff(b)||b.type==='barn'||b.id==='player'&&false)return;WL_B=b;if(winLit())SPL.push(b)}catch(e){}})}
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
   const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,wo=!rxv&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
   const sl=S.soil[tx+','+ty];if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
+  if(CSH.length&&t!==2&&t!==5){let sh=0;const cx=tx+.5,cz=ty+.5;for(const q of CSH){const u=Math.hypot((cx-q[0])/q[2],(cz-q[1])/q[3]);if(u<1.12){const v=u<.78?1:(1.12-u)/.34;if(v>sh)sh=v}}if(sh>0){const k=1-sh*.3*(1-n*1.1)*(1-cov0*.5);col[0]*=k;col[1]*=k;col[2]*=Math.min(1,k*1.04)}}
   if(SPL.length&&t!==2&&t!==5){let sf=0;for(const b of SPL){const cx=tx+.5,cy=ty+.5;if(cx<b.x1-.6||cx>b.x2+1.6)continue;const dy=cy-(b.y2+1);if(dy<0||dy>3.4)continue;const ex=Math.min(1,Math.min(cx-(b.x1-.6),(b.x2+1.6)-cx)/1.2);sf=Math.max(sf,(1-dy/3.4)*ex)}if(sf>0){const k=sf*.62*Math.min(1,n*1.3);col[0]+=(1.25-col[0])*k;col[1]+=(1.0-col[1])*k;col[2]+=(.5-col[2])*k}}
   f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
   const gk=ground[ty]?ground[ty][tx]:9;
@@ -5420,13 +5422,13 @@ function fpRender3D(){
    ys.forEach(wy=>{const cs=cells.filter(c=>c[2]===wy),s0=F3.n;build();if(F3.n===s0)return;
     const lift=wy+.006,clip=vs=>{const out=[];cs.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out};
     f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
-  const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
+  const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&(FPG.sunD&&FPG.sunD.moon||f3cover()<.85)&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
   if(!(DN.on||FNT)){const lk=lookOf(),yw=Math.atan2(fx,fy),hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
    else if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}}  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2)||Math.hypot(x-px,z-py)>11)return;const dv=DV[r.dir||'d']||DV.d;refl(x,z,()=>f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1}));if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1});f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  /* ช่องเป้าหมาย */
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.1,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
- f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38,sun:.46-n*.34,fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:VD.fd,rain,tm,labs,Ld:f3Ld()})}
+ f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);else c=mixc(c,[205,212,224],f3cover()*.28*(1-n));return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38+(rain?0:f3cover()*.05),sun:(.46-n*.34)*(rain?1:1-f3cover()*.35),fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:(()=>{const ms=rain?0:clamp(1-Math.abs(S.min-360)/150,0,1)*(.55+.45*f3cover());return ms>0?[VD.fd[0]*(1-.55*ms),VD.fd[1]*(1-.4*ms)]:VD.fd})(),rain,tm,labs,Ld:f3Ld()})}
 
 /* ===== ✋ เครื่องมือในมือบุคคลที่ 1 แบบ 3 มิติ + แอนิเมชันฟาด/ขุด/ฟัน ===== */
 const F3HS={hist:[],cs:0};
@@ -5732,17 +5734,22 @@ const F3FLAT={rug:1,runner:1,mat:1,doormat:1};
 /* ☁️ ก้อนเมฆบนท้องฟ้า: ลอยช้าๆ ตามลม หมุนตามที่มอง กลางคืนซีดลง ฝนตกเทาและหนา */
 const F3CL=(()=>{let a=12345;const r=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296},o=[];for(let i=0;i<11;i++)o.push({az:r()*6.283,el:.18+r()*.7,sz:.7+r()*.8,pf:[...Array(5)].map((_,k)=>[(k-2)*.26+(r()-.5)*.1,(r()-.5)*.1,.28+r()*.16])});return o})();
 /* ☁️ ก้อนเมฆ 3 มิติแบบก้อนเหลี่ยมโลว์โพลี ลอยเหนือหัว (แทนวงรีแบน 2D): กริดเซลล์คงที่ในโลก เลื่อนตามเวลา/ลม ตัวก้อนซ้อนหลายกล่อง ท้องเมฆเทากว่ายอด */
-function f3cloudLayer(px,py,tm){const SK=f3sky(),n=SK.n,rain=SK.rain,C=22,dx=tm*.55+(typeof WIND!=='undefined'?WIND.cx*.004:0),dz=tm*.12,R=34,cl0=F3.n,
- top=rain?[.84,.86,.9]:mixc([1.08,1.08,1.1],[.6,.66,1],n),bot=rain?[.6,.62,.68]:mixc([.86,.92,1.08],[.38,.43,.74],n),mid=rain?[.72,.74,.8]:mixc([1.0,1.03,1.08],[.5,.55,.86],n);
- const H=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
- const i0=Math.floor((px-dx-R)/C),i1=Math.ceil((px-dx+R)/C),j0=Math.floor((py-dz-R)/C),j1=Math.ceil((py-dz+R)/C),dens=rain?.85:.55;
+/* ☁️ ความครึ้มของฟ้า 0..1 ประจำวัน (แปรช้าๆ ตามเวลา) — ฝนตก = ครึ้มเต็มที่ */
+function f3cover(){if(S.rain)return 1;const d=(S.day|0),b=[.12,.3,.5,.82,.22,.62,.92][(d*5+3)%7];return clamp(b+.16*Math.sin(S.min/60*.5+d*1.3),0,1)}
+const F3CH=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+function f3cloudList(px,py,tm){const rain=S.rain?1:0,cov=f3cover(),C=22,dx=tm*.55+(typeof WIND!=='undefined'?WIND.cx*.004:0),dz=tm*.12,R=34,dens=rain?.85:.2+.7*cov,H=F3CH,out=[];
+ const i0=Math.floor((px-dx-R)/C),i1=Math.ceil((px-dx+R)/C),j0=Math.floor((py-dz-R)/C),j1=Math.ceil((py-dz+R)/C);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(H(i,j*7+3)>dens)continue;
-  const cx=(i+.15+H(i,j+11)*.7)*C+dx,cz=(j+.15+H(i+5,j)*.7)*C+dz,hh=Math.hypot(cx-px,cz-py);if(hh>R)continue;
-  const cy=15+H(i+9,j+2)*5,s=.8+H(i+1,j+1)*.8,nb=4+Math.floor(H(i+3,j+8)*4);
+  const cx=(i+.15+H(i,j+11)*.7)*C+dx,cz=(j+.15+H(i+5,j)*.7)*C+dz;if(Math.hypot(cx-px,cz-py)>R)continue;
+  out.push({i,j,cx,cz,cy:15+H(i+9,j+2)*5,s:.8+H(i+1,j+1)*.8,nb:4+Math.floor(H(i+3,j+8)*4)})}
+ return out}
+function f3cloudLayer(px,py,tm){const SK=f3sky(),n=SK.n,rain=SK.rain,cov=f3cover(),gy=rain?0:cov*.55,H=F3CH,
+ top=rain?[.84,.86,.9]:mixc(mixc([1.08,1.08,1.1],[.82,.84,.88],gy),mixc([.6,.66,1],[.4,.42,.6],gy),n),bot=rain?[.6,.62,.68]:mixc(mixc([.86,.92,1.08],[.6,.62,.68],gy),mixc([.38,.43,.74],[.26,.28,.42],gy),n),mid=rain?[.72,.74,.8]:mixc(mixc([1.0,1.03,1.08],[.72,.74,.8],gy),mixc([.5,.55,.86],[.34,.36,.56],gy),n),cl0=F3.n;
+ for(const c of(FPG.cll||f3cloudList(px,py,tm))){const{i,j,cx,cz,cy,s,nb}=c;
   f3ab(cx-4.2*s,cy-.5,cz-2.6*s,cx+4.2*s,cy+.5,cz+2.6*s,bot);
   for(let k=0;k<nb;k++){const a=H(i*13+k,j*5+1),b=H(i*3+k,j*17+2),w=(1.6+H(i+k,j+k)*2.2)*s,d=(1.4+H(i-k,j+k*2)*1.8)*s,ox=(a-.5)*7*s,oz=(b-.5)*4*s,top0=cy+.5+(1.1+H(i+k,j*2+k)*1.5)*s*(1-Math.abs(a-.5)*.9);
    f3ab(cx+ox-w,cy-.4,cz+oz-d,cx+ox+w,cy+.5,cz+oz+d,mid);f3ab(cx+ox-w*.85,cy+.5,cz+oz-d*.85,cx+ox+w*.85,top0,cz+oz+d*.85,top)}}
- FPG.cl=[cl0,F3.n]}
+ FPG.cl=[cl0,F3.n];FPG.cll=null}
 function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),F=[fxx*cP,sP,fyy*cP],R=[-fyy,0,fxx],U=[-fxx*sP,cP,-fyy*sP],f=1.4302,asp=cw/ch,al=(1-n*.62)*(rain?.55:.9),col=rain?[168,174,186]:mixc([255,255,255],[120,132,182],n);
  g.save();for(const c of F3CL){const az=c.az+time*.004*(1+c.sz*.3),ce=Math.cos(c.el),d=[Math.cos(az)*ce,Math.sin(c.el),Math.sin(az)*ce],zv=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];if(zv<.15)continue;
   const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,sc=c.sz*ch*.28/zv*.6;if(sx<-sc*2||sx>cw+sc*2||sy<-sc||sy>ch+sc)continue;
@@ -5754,7 +5761,7 @@ function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),s
 function f3sunDir(){const hr=(S.min/60)%24;let t=(hr-6)/12,moon=false;if(t<0||t>1){moon=true;t=((hr<6?hr+24:hr)-18)/12}t=Math.min(1,Math.max(0,t));const el=Math.max(-.12,Math.sin(Math.PI*t)*1.12),hx=Math.cos(Math.PI*t),hz=.42,hl=Math.hypot(hx,hz),ce=Math.cos(el);return{d:[hx/hl*ce,Math.sin(el),hz/hl*ce],moon,el}}
 function f3Ld(){const s=FPG.sunD;if(!s)return undefined;const d=s.d,v=[d[0]*.85,Math.max(d[1],.6),d[2]*.85],l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l]}
 function f3sunDraw(cw,ch,n,rain){const SD=f3sunDir();FPG.sunD=SD;const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),F=[fxx*cP,sP,fyy*cP],R=[-fyy,0,fxx],U=[-fxx*sP,cP,-fyy*sP],f=1.4302,asp=cw/ch,d=SD.d,zv=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];if(zv<.04)return;
- const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,r=ch*(SD.moon?.03:.045),al=rain?.18:1;if(sx<-r*6||sx>cw+r*6||sy<-r*6||sy>ch+r*6)return;
+ const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,r=ch*(SD.moon?.03:.045),al=rain?.18:Math.max(.12,1-f3cover()*.85);if(sx<-r*6||sx>cw+r*6||sy<-r*6||sy>ch+r*6)return;
  const low=clamp(1-SD.el/.55,0,1),col=SD.moon?[226,232,250]:mixc([255,246,205],[255,170,90],low);g.save();
  const gl=g.createRadialGradient(sx,sy,r*.5,sx,sy,r*(SD.moon?4:6.5));gl.addColorStop(0,'rgba('+col[0]+','+col[1]+','+col[2]+','+((SD.moon?.28:.5)*al)+')');gl.addColorStop(1,'rgba('+col[0]+','+col[1]+','+col[2]+',0)');g.fillStyle=gl;g.fillRect(sx-r*7,sy-r*7,r*14,r*14);
  g.fillStyle='rgba('+col[0]+','+col[1]+','+col[2]+','+al+')';g.beginPath();g.arc(sx,sy,r,0,7);g.fill();if(!SD.moon){g.fillStyle='rgba(255,255,255,'+.7*al+')';g.beginPath();g.arc(sx,sy,r*.62,0,7);g.fill()}else{g.fillStyle='rgba(150,160,190,.35)';[[.3,-.2,.22],[-.25,.25,.16]].forEach(q=>{g.beginPath();g.arc(sx+q[0]*r,sy+q[1]*r,q[2]*r,0,7);g.fill()})}g.restore()}
@@ -5778,7 +5785,7 @@ function f3skyLife(hy,cw,ch,n,rain){const SD=FPG.sunD||f3sunDir(),now=performanc
  g.restore()}
 function f3skyBg(top,hz,cw,ch,n,rain){const PT=FPT.pit||0,hy=ch*(.5+.5*1.4302*Math.tan(PT)),span=ch*(.5+.4*Math.max(0,PT/1.1)),gr=g.createLinearGradient(0,hy-span,0,hy+ch*.12);gr.addColorStop(0,'rgb('+(top[0]|0)+','+(top[1]|0)+','+(top[2]|0)+')');gr.addColorStop(1,'rgb('+(hz[0]|0)+','+(hz[1]|0)+','+(hz[2]|0)+')');
  g.fillStyle=gr;g.fillRect(0,0,cw,Math.min(ch,Math.max(0,hy)));if(hy<ch){g.fillStyle='rgb('+(hz[0]*.8|0)+','+(hz[1]*.8|0)+','+(hz[2]*.8|0)+')';g.fillRect(0,Math.max(0,hy),cw,ch-Math.max(0,hy))}try{f3skyLife(hy,cw,ch,n,rain)}catch(e){}try{f3sunDraw(cw,ch,n,rain)}catch(e){}}
-function f3sky(){const st=skyState(),n=st.n,rain=S.rain?1:0;let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}return{top,hz,n,st,rain}}
+function f3sky(){const st=skyState(),n=st.n,rain=S.rain?1:0;let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));const cv_=rain?0:f3cover()*.55*(1-n*.6);if(cv_>0){top=mixc(top,[128,138,152],cv_);hz=mixc(hz,[178,184,192],cv_)}if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}return{top,hz,n,st,rain}}
 function f3size(){const cw=cv.width,ch=cv.height,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1,NW=Math.max(320,Math.round(cw/q)),NH=Math.max(180,Math.round(ch/q));if(FPG.c.width!==NW||FPG.c.height!==NH){FPG.c.width=NW;FPG.c.height=NH}return{cw,ch,NW,NH}}
 
 /* ===== 🐄 สัตว์ ของที่วางเอง และแผงตลาด แบบ 3D ===== */
