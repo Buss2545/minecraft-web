@@ -5827,7 +5827,7 @@ const F3CL=(()=>{let a=12345;const r=()=>{a=(Math.imul(a,1664525)+1013904223)>>>
 /* ☁️ ความครึ้มของฟ้า 0..1 ประจำวัน (แปรช้าๆ ตามเวลา) — ฝนตก = ครึ้มเต็มที่ */
 function f3cover(){if(S.rain)return 1;const d=(S.day|0),b=[.12,.3,.5,.82,.22,.62,.92][(d*5+3)%7];return clamp(b+.16*Math.sin(S.min/60*.5+d*1.3),0,1)}
 const F3CH=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
-function f3cloudList(px,py,tm){const rain=S.rain?1:0,cov=f3cover(),C=22,dx=tm*.55+(typeof WIND!=='undefined'?WIND.cx*.004:0),dz=tm*.12,R=34,dens=rain?.85:.2+.7*cov,H=F3CH,out=[];
+function f3cloudList(px,py,tm){const rain=S.rain?1:0,cov=f3cover(),C=22,dx=tm*.55+(typeof WIND!=='undefined'?WIND.cx*.004:0),dz=tm*.12,R=46,dens=rain?.85:.2+.7*cov,H=F3CH,out=[];
  const i0=Math.floor((px-dx-R)/C),i1=Math.ceil((px-dx+R)/C),j0=Math.floor((py-dz-R)/C),j1=Math.ceil((py-dz+R)/C);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(H(i,j*7+3)>dens)continue;
   const cx=(i+.15+H(i,j+11)*.7)*C+dx,cz=(j+.15+H(i+5,j)*.7)*C+dz;if(Math.hypot(cx-px,cz-py)>R)continue;
@@ -5862,7 +5862,17 @@ function f3shadow(s0,tile){const V=F3.V,n=F3.n,SD=FPG.sunD;if(n<=s0||(n-s0)%3||!
 /* ✨ ท้องฟ้ามีชีวิต: แถบแสงเรืองตอนตะวันขึ้น/ตกดิน, ดาวกะพริบ (หมุนช้าๆตามเวลา) และดาวตกนานๆครั้ง — ใช้กล้องเดียวกับดวงอาทิตย์ */
 function f3proj(d,cw,ch){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),zv=d[0]*fxx*cP+d[1]*sP+d[2]*fyy*cP;if(zv<.04)return null;
  const xv=-d[0]*fyy+d[2]*fxx,yv=-d[0]*fxx*sP+d[1]*cP-d[2]*fyy*sP;return[(.5+.5*xv*1.4302/(cw/ch)/zv)*cw,(.5-.5*yv*1.4302/zv)*ch]}
-function f3skyLife(hy,cw,ch,n,rain){const SD=FPG.sunD||f3sunDir(),now=performance.now()/1000,al=rain?0:1;
+/* ☁️ เมฆไกลขอบฟ้า: วาดบนท้องฟ้า (ไกลกว่าเมฆ 3D) เล็กลง/จางลงเมื่อใกล้ขอบฟ้า สีตามเวลา-ฟ้าครึ้ม-ฝน-ตะวันตกดิน */
+function f3farClouds(hy,cw,ch,n,rain){const cov=f3cover(),dens=rain?.95:.3+.7*cov,tm=time,SD=FPG.sunD||f3sunDir();
+ if(!FPG.fc){let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;FPG.fc=[];for(let i=0;i<34;i++)FPG.fc.push([R()*6.283,.04+R()*.34,.7+R()*1.2,R(),R()])}
+ const drift=tm*.004+(S.min/60)*.02,warm=(!SD.moon&&SD.el<.5)?clamp(1-SD.el/.5,0,1):0,gy=rain?.7:cov*.45,mx=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+ let lit=mx([252,253,255],[205,210,220],gy),sh=mx([186,198,216],[150,158,172],gy);lit=mx(lit,[70,78,112],n*.85);sh=mx(sh,[38,46,76],n*.85);if(warm>0){lit=mx(lit,[255,190,140],warm*.55);sh=mx(sh,[200,130,120],warm*.45)}
+ const rg=c=>'rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';g.save();
+ for(const q of FPG.fc){if(q[3]>dens)continue;const a=q[0]+drift,e=q[1],pp=f3proj([Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)],cw,ch);if(!pp||pp[1]>hy+2||pp[0]<-ch*.3||pp[0]>cw+ch*.3)continue;
+  const w=ch*.13*q[2]*(.55+.45*Math.min(1,e/.3)),hh=w*.26,al=Math.min(1,(hy-pp[1])/(ch*.025))*(.5+.45*q[4]);if(al<=.02)continue;g.globalAlpha=al;
+  for(let j=0;j<6;j++){const ox=(j-2.5)*w*.38,oy=-Math.sin(j*1.9+q[4]*6)*hh*.35,rx=w*(.3+.1*Math.cos(j*1.3+q[1]*9)),ry=hh*(1+.35*Math.sin(j*2.3));g.fillStyle=rg(sh);g.beginPath();g.ellipse(pp[0]+ox,pp[1]+oy+ry*.28,rx,ry*.85,0,0,7);g.fill();g.fillStyle=rg(lit);g.beginPath();g.ellipse(pp[0]+ox,pp[1]+oy-ry*.1,rx*.95,ry*.8,0,0,7);g.fill()}}
+ g.restore()}
+function f3skyLife(hy,cw,ch,n,rain){f3farClouds(hy,cw,ch,n,rain);const SD=FPG.sunD||f3sunDir(),now=performance.now()/1000,al=rain?0:1;
  if(!SD.moon&&SD.el<.6&&!rain){const low=clamp(1-SD.el/.6,0,1),sp=f3proj([SD.d[0],0,SD.d[2]],cw,ch),cx=sp?sp[0]:cw/2,gh=ch*.3,gy=Math.min(ch,Math.max(0,hy)),gr=g.createRadialGradient(cx,gy,0,cx,gy,cw*.75);gr.addColorStop(0,'rgba(255,150,70,'+.5*low+')');gr.addColorStop(.5,'rgba(255,110,90,'+.2*low+')');gr.addColorStop(1,'rgba(255,110,90,0)');g.save();g.beginPath();g.rect(0,Math.max(0,gy-gh*1.6),cw,gh*1.6);g.clip();g.fillStyle=gr;g.fillRect(0,0,cw,ch);g.restore()}
  const na=clamp((n-.3)/.5,0,1)*al;if(na<=.02)return;
  if(!FPG.stars){let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;FPG.stars=[];for(let i=0;i<190;i++){const a=R()*6.2832,e=Math.asin(.04+R()*.96),c=Math.cos(e);FPG.stars.push([Math.cos(a)*c,Math.sin(e),Math.sin(a)*c,.9+R()*R()*2.2,R()*6.3])}}
