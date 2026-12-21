@@ -5655,11 +5655,22 @@ function f3clipRect(poly,a0,a1,b0,b1){const ed=[[0,1,a0],[0,-1,-a1],[1,1,b0],[1,
 /* 🔭 ระยะมองกลางแจ้งใน 3D: ใกล้ 17 ช่อง • กลาง 24 • ไกล 32 (โหมดประหยัดแบต/กราฟิกต่ำใช้ใกล้เสมอ) — ยิ่งไกลยิ่งวาดมาก เฟรมเรทลดลง */
 const F3VD=[{R:17,fd:[7,21]},{R:24,fd:[10,30]},{R:32,fd:[14,41]}];
 function f3viewD(){const v=(OPT.gfx===0||OPT.saver)?0:Math.max(0,Math.min(2,OPT.viewD==null?1:OPT.viewD|0));return F3VD[v]}
-function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,labs}=c,cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=56,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR),PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),F3v=[fx*cP,sP,fy*cP],U3v=[-fx*sP,cP,-fy*sP];
+/* 😴 ท่านอน/สลบ/งีบ มุมมอง 3D (เหมือน 2D): ง่วงหัวโงก → ล้มตัวลงนอนกล้องต่ำเงยมองเพดาน → หนังตาปิดทีละน้อย + Zzz ก่อนจอดับ */
+function f3sleepCam(){try{const now=performance.now(),sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+ if(SLPA&&now-SLPA<8000){const el=(now-SLPA)/1000,k=sm(el/.9);return{dy:-.36*k,dp:.95*k+Math.sin(el*2.3)*.012*k,lid:.97*sm((el-.45)/1.7),el,z:el>.9}}
+ if(FNT&&now-FNT<8000){const el=(now-FNT)/1000;if(FNK==='nap'){const k=sm(el/1.7);return{dy:-.68*k,dp:.55*k,lid:.97*sm((el-.8)/1.8),el,z:el>1.2}}
+  const k=sm(el/.5);return{dy:-.74*k,dp:-.3*k+.1*Math.sin(el*9)*(1-k)*.5,lid:.98*sm((el-.15)/.6),el,z:false}}
+ if(IDL.k==='drowsy'&&(scene==='i'||scene==='w')){const te=Math.max(0,time-IDL.t0),q=Math.min(1,te/1.5);return{dy:-.09*q,dp:-.38*q*(.55+.45*Math.sin(te*5.5)),lid:.35*q*(.5+.5*Math.sin(te*4.2)),el:0,z:false}}
+ }catch(e){}return null}
+function fpSleepOverlay(cw,ch,S0){const g2=g;g2.save();const L=S0.lid;if(L>.01){const hh=ch*.5*L,gr=(y0,y1,c0,c1)=>{const q=g2.createLinearGradient(0,y0,0,y1);q.addColorStop(0,c0);q.addColorStop(1,c1);return q};
+  g2.fillStyle=gr(0,hh+ch*.05,'rgba(8,6,10,1)','rgba(8,6,10,.0)');g2.fillRect(0,0,cw,hh+ch*.05);g2.fillStyle=gr(ch-hh-ch*.05,ch,'rgba(8,6,10,0)','rgba(8,6,10,1)');g2.fillRect(0,ch-hh-ch*.05,cw,hh+ch*.05);g2.fillStyle='rgba(8,6,10,'+Math.min(.96,L*.3)+')';g2.fillRect(0,0,cw,ch)}
+ if(S0.z){g2.fillStyle='rgba(255,255,255,.85)';g2.strokeStyle='rgba(40,50,110,.8)';g2.lineWidth=3;g2.textAlign='center';for(let i=0;i<3;i++){const u=((S0.el*.45+i/3)%1),x=cw*.62+i*cw*.05+Math.sin(u*6)*cw*.012,y=ch*.55-u*ch*.3,s=(.8+i*.35)*Math.max(16,ch*.045);g2.globalAlpha=Math.sin(u*Math.PI)*.9;g2.font='bold '+s+'px Mali,sans-serif';g2.strokeText('Z',x,y);g2.fillText('Z',x,y)}}
+ g2.restore();g2.globalAlpha=1}
+function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain,tm,labs}=c,SLc=f3sleepCam(),EYE=EYE0+(SLc?SLc.dy:0),cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=56,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR),PT=Math.max(-1.45,Math.min(1.45,(FPT.pit||0)+(SLc?SLc.dp:0))),cP=Math.cos(PT),sP=Math.sin(PT),F3v=[fx*cP,sP,fy*cP],U3v=[-fx*sP,cP,-fy*sP];
  gl.viewport(0,0,NW,NH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  gl.uniform3f(L.uCam,px,EYE,py);gl.uniform3f(L.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L.uR,-fy,0,fx);gl.uniform3f(L.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L.uPr,f/asp,f,a,b);
  {const Ld=c.Ld||[-.42,.82,.34];gl.uniform3f(L.uL,Ld[0],Ld[1],Ld[2])}gl.uniform3f(L.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L.uAmb,amb,amb,amb*1.02);gl.uniform3f(L.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L.uFd,fd[0],fd[1]);gl.uniform3f(L.uTint,tint[0],tint[1],tint[2]);
- const hs0=F3.n;FPG.hand3=false;try{FPG.hand3=FPG.swm?false:f3handBuild(px,py,fx,fy,EYE)}catch(e){FPG.hand3=false;F3.n=hs0}
+ const hs0=F3.n;FPG.hand3=false;try{FPG.hand3=FPG.swm||SLc?false:f3handBuild(px,py,fx,fy,EYE)}catch(e){FPG.hand3=false;F3.n=hs0}
  gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);gl.bufferData(gl.ARRAY_BUFFER,F3.V.subarray(0,F3.n*9),gl.DYNAMIC_DRAW);
  [['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});
  {const CL=FPG.cl;FPG.cl=null;if(CL&&CL[1]===hs0&&CL[1]>CL[0]){gl.uniform2f(L.uFd,33,52);gl.drawArrays(gl.TRIANGLES,CL[0],CL[1]-CL[0]);gl.uniform2f(L.uFd,fd[0],fd[1]);gl.drawArrays(gl.TRIANGLES,0,CL[0])}else gl.drawArrays(gl.TRIANGLES,0,hs0)}
@@ -5676,7 +5687,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE,tint,amb,sun,fog,fd,rain,tm,l
  g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  F3SL.length=0;
  labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>7)return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
- if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2);
+ if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(!FPG.hand3)fpHand(cw,ch);if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
 /* 🌦️ สภาพอากาศบุคคลที่ 1 (ข้างนอก): ฝนหนาขึ้นสามชั้น+ละอองบนเลนส์+วงกระเพื่อมพื้น • หิมะตกพลิ้วตามลม • ลม/ความร้อน/หมอก/เย็น ใช้ชุดเอฟเฟกต์เดียวกับภาพ 2D */
