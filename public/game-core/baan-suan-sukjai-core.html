@@ -7785,9 +7785,9 @@ const DIS_WHY={fever:'ตากฝน/อากาศเย็นจนร่า
 const illMul=k=>{const d=S&&S.ill&&DIS[S.ill.k];return d&&d[k]!=null?d[k]:1};
 const illSlow=()=>{const d=S&&S.ill&&DIS[S.ill.k];return d?d.sp:0};
 function illX(){return S.ilx||(S.ilx={wet:0,heat:0,mosq:0,use:0,warn:0,hun:0,dust:0,mud:0})}
-function getIll(k,msg){if(!S||S.ill||S.day<=3||S.illImm>=S.day)return false;const d=DIS[k];S.ill={k,d:d.days,fx:20};S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());if(k==='heat')S.energy=Math.min(S.energy,Math.max(5,maxEn()*.3));sfx('pain_sick');buzz(150);floatTxt(d.ic);healthNote(d.ic+' '+d.n+'!',msg+' • '+d.tip);hud();save();return true}
+function getIll(k,msg,why){if(!S||S.ill||S.day<=3||S.illImm>=S.day)return false;const d=DIS[k];S.ill={k,d:d.days,fx:20,why:String(why||msg||'').slice(0,40)};S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());if(k==='heat')S.energy=Math.min(S.energy,Math.max(5,maxEn()*.3));sfx('pain_sick');buzz(150);floatTxt(d.ic);healthNote(d.ic+' '+d.n+'!',msg+' • '+d.tip);hud();save();return true}
 function cureIll(txt){if(!S.ill)return;const d=DIS[S.ill.k];S.ill=null;S.illImm=S.day+2;sfx('level');hud();healthNote('✨ '+(txt||'หายจาก'+d.n+'แล้ว'),'');save()}
-function rawRisk(k){const p=k.startsWith('fish:')?.12:k.startsWith('for:')?.08:.04;if(Math.random()<p)setTimeout(()=>getIll('diarrhea','กินของดิบๆ สดๆ เข้าไป ท้องไส้ปั่นป่วน'),600)}
+function rawRisk(k,pr){const p=pr!=null?pr:k.startsWith('fish:')?.12:k.startsWith('for:')?.08:.04;if(Math.random()<p){let nm='';try{nm=String((info(k)||{}).n||'')}catch(e){}setTimeout(()=>getIll('diarrhea','กิน'+(nm||'ของ')+'สดๆ ไม่ได้ทำให้สุก ท้องไส้ปั่นป่วน','กิน'+(nm||'ของดิบ')+'สดๆ'),600)}}
 /* ===== ระบบความอิ่ม: กินแล้วอิ่ม (>= 60) จะกินอะไรเพิ่มไม่ได้ จนกว่าจะย่อย (ลดลง 10 ต่อชั่วโมงในเกม) ===== */
 const FULL_MAX=60;
 const fullOn=()=>!!S&&(S.full||0)>=FULL_MAX;
@@ -7875,6 +7875,7 @@ function illRows(c,ref,hosp){try{eyeRows(c,ref,hosp)}catch(e){}
  if(!S.ill){c.append(h('div',{class:'sub'},'🩺 ตรวจแล้ว ร่างกายปกติดี ไม่พบโรค'));return}
  const k=S.ill.k,d=DIS[k];
  c.append(h('div',{class:'sub'},d.ic+' ตรวจพบ: '+d.n+' (เหลือ '+S.ill.d+' วัน) • '+d.tip));
+ if(S.ill.why)c.append(h('div',{class:'sub'},'🔎 สาเหตุที่น่าจะเป็นไปได้: '+S.ill.why));
  if(hosp||k!=='dengue')rowBuy(c,(hosp?'🏥 รักษา':'💉 รักษา')+d.n+(hosp?' จนหายขาด':' ให้หายทันที'),hosp?d.hc:d.cc,()=>{cureIll('รักษา'+d.n+'เรียบร้อย หายดีแล้ว!');ref()});
  else rowBuy(c,'💧 ให้น้ำเกลือ/ลดไข้ (ไข้เลือดออกเหลือ 2 วัน)',d.cc,()=>{S.ill.d=Math.min(S.ill.d,2);S.energy=Math.min(maxEn(),S.energy+30);toast('ใบเตย: ให้น้ำเกลือแล้วนะคะ แต่ถ้าจะหายขาด ต้องไปโรงพยาบาลในเมือง',4200);hud();ref()},S.ill.d<=2);
 }
@@ -8471,7 +8472,7 @@ function normState(d0){
   d.pid=(typeof d.pid==='string'&&/^[A-Za-z0-9_\-]{6,40}$/.test(d.pid))?d.pid:'';d.rs=typeof d.rs==='string'?d.rs.slice(0,80):'';
   {const pm=obj(d.pm),pu=String(pm.uid||'');d.pm=(/^[A-Za-z0-9_\-]{6,40}$/.test(pu)&&(pm.st==='dating'||pm.st==='married'))?{uid:pu,name:txt(pm.name,16,'ผู้เล่น'),st:pm.st,wd:int(pm.wd,0,99999,0),sep:pm.sep?1:0}:null}
   {const pt=obj(d.pt),pu2=String(pt.uid||'');d.pt=/^[A-Za-z0-9_\-]{6,40}$/.test(pu2)?{uid:pu2,name:txt(pt.name,16,'ผู้เล่น'),host:!!pt.host}:null}
-  {const ik=d.ill&&d.ill.k;d.ill=(typeof ik==='string'&&DIS[ik])?{k:ik,d:int(d.ill.d,1,9,DIS[ik].days),fx:20}:null;d.illImm=int(d.illImm,0,99999,0);d.repel=int(d.repel,0,99999,0);const x0=obj(d.ilx);d.ilx={wet:num(x0.wet,0,9999,0),heat:num(x0.heat,0,9999,0),mosq:num(x0.mosq,0,9999,0),use:num(x0.use,0,99999,0),warn:0,hun:num(x0.hun,0,9999,0),dust:num(x0.dust,0,9999,0),mud:num(x0.mud,0,9999,0)}}
+  {const ik=d.ill&&d.ill.k;d.ill=(typeof ik==='string'&&DIS[ik])?{k:ik,d:int(d.ill.d,1,9,DIS[ik].days),fx:20,why:String(d.ill.why||'').slice(0,40)}:null;d.illImm=int(d.illImm,0,99999,0);d.repel=int(d.repel,0,99999,0);const x0=obj(d.ilx);d.ilx={wet:num(x0.wet,0,9999,0),heat:num(x0.heat,0,9999,0),mosq:num(x0.mosq,0,9999,0),use:num(x0.use,0,99999,0),warn:0,hun:num(x0.hun,0,9999,0),dust:num(x0.dust,0,9999,0),mud:num(x0.mud,0,9999,0)}}
  if(d.npcR&&typeof d.npcR==='object')for(const k of Object.keys(d.npcR)){const r=d.npcR[k];if(r&&typeof r==='object'){r.x=num(r.x,WX0*TS,(WX1+1)*TS,0);r.y=num(r.y,WY0*TS,(WY1+1)*TS,0)/* FIX2 */;r.path=null}}
  d.px=num(d.px,WX0*TS,(WX1+1)*TS,16.5*TS);d.py=num(d.py,WY0*TS,(WY1+1)*TS,20.6*TS);/* FIX2: ขอบโลกที่ขยายแล้ว */
  delete d.npcImg;
@@ -17739,7 +17740,7 @@ function cityBike(){cityCard('🛵 ร้านรถมหานคร',(c,ref)
  rowBuy(c,S.moto?'🏍️ มอเตอร์ไซค์ (มีแล้ว)':'🏍️ มอเตอร์ไซค์ (วิ่งเร็ว ×2.8)',60000,()=>{S.moto=1;S.bikePick='moto';toast('🏍️ ได้มอเตอร์ไซค์แล้ว! ขี่ได้ข้างนอก (ปุ่ม 🚲 หรือกด B)',3200);ref()},!!S.moto);
  if(S.bike&&S.moto)c.append(h('div',{class:'row'},h('span',{},'คันที่ใช้ขี่ตอนนี้: '+(bikeKind()==='moto'?'🏍️ มอเตอร์ไซค์':'🚲 จักรยาน')),h('button',{onclick:()=>{S.bikePick=bikeKind()==='moto'?'bike':'moto';sfx('tap');ref()}},'สลับคัน')))})}
 function cityGoods(){cityCard('🧺 แผงของใช้และของแต่งบ้าน',(c,ref)=>{[['🪴 กระถางต้นไม้',120,'furn:plant'],['🟥 พรมทอมือ',200,'furn:rug'],['🏮 โคมไฟกระดาษ',150,'furn:lamp'],['🪑 โต๊ะไม้สัก',300,'furn:table'],['🍮 ขนมไทย (ของขวัญ)',50,'sweet']].forEach(([l,pr,k])=>rowBuy(c,l,pr,()=>{addInv(k,1);ref()}))})}
-function cityFood(){cityCard('🍜 ร้านอาหารริมทาง',(c,ref)=>{[['🍜 ก๋วยเตี๋ยวเรือ (พลังงาน +35)',40,35,'boatnoodle'],['🍗 ข้าวมันไก่ (พลังงาน +50)',60,50,'chickenrice'],['🧋 ชาเย็น (พลังงาน +20)',25,20,'thaitea']].forEach(([l,pr,e,fid])=>rowBuy(c,[(fullOn()?'🍚 อิ่มแล้ว • ':''),foodArt(fid,34),l.replace(/^\S+ /,'')],pr,()=>{addFull(Math.round(e*.8));{const tea=l.includes('ชาเย็น');startEat(tea?'🧋':l.includes('ก๋วย')?'🍜':'🍗',tea?'#c98f4a':'')}S.energy=Math.min(maxEn(),S.energy+e);sfx('harvest');ref()},fullOn()));c.append(h('button',{class:'b',style:'margin-top:8px',onclick:()=>{sfx('tap');cityRecipes()}},'📖 ซื้อสูตรอาหาร'))})}
+function cityFood(){cityCard('🍜 ร้านอาหารริมทาง',(c,ref)=>{[['🍜 ก๋วยเตี๋ยวเรือ (พลังงาน +35)',40,35,'boatnoodle'],['🍗 ข้าวมันไก่ (พลังงาน +50)',60,50,'chickenrice'],['🧋 ชาเย็น (พลังงาน +20)',25,20,'thaitea']].forEach(([l,pr,e,fid])=>rowBuy(c,[(fullOn()?'🍚 อิ่มแล้ว • ':''),foodArt(fid,34),l.replace(/^\S+ /,'')],pr,()=>{addFull(Math.round(e*.8));{const tea=l.includes('ชาเย็น');startEat(tea?'🧋':l.includes('ก๋วย')?'🍜':'🍗',tea?'#c98f4a':'')}S.energy=Math.min(maxEn(),S.energy+e);sfx('harvest');if(Math.random()<.03)setTimeout(()=>getIll('diarrhea','กิน'+l.replace(/^\S+ /,'').replace(/ \(.*$/,'')+'ริมทางมา ท้องไส้ปั่นป่วน','กิน'+l.replace(/^\S+ /,'').replace(/ \(.*$/,'')+'ริมทาง'),700);ref()},fullOn()));c.append(h('button',{class:'b',style:'margin-top:8px',onclick:()=>{sfx('tap');cityRecipes()}},'📖 ซื้อสูตรอาหาร'))})}
 function hospMenu(){cityCard('🏥 โรงพยาบาลเมืองใหญ่',(c,ref)=>{const vx=S.vax===absS();illRows(c,ref,true);
  rowBuy(c,'🩺 ตรวจสุขภาพเต็มรูปแบบ (HP เต็ม + พลังงาน +60)',150,()=>{S.hp=maxHp();S.energy=Math.min(maxEn(),S.energy+60);toast('ผลตรวจปกติ แข็งแรงดี!');ref()});
  rowBuy(c,'💉 ฉีดวัคซีน (HP สูงสุด +15 ทั้งฤดู)'+(vx?' (ฉีดแล้ว)':''),200,()=>{S.vax=absS();healthLog('💉 ฉีดวัคซีนที่โรงพยาบาล HP สูงสุด +15 ตลอดฤดูนี้');S.hp=maxHp();toast('ฉีดวัคซีนเรียบร้อย');ref()},vx);
@@ -19206,7 +19207,7 @@ function natsuMenu(fe){
   S.money-=20;const win=Math.random()<.65,pr=fm(Math.round((win?200:60)*mk));S.money+=pr;festSubSet(fe,'k',ALL);hud();closeM();
   festAct('goldfish',{win},()=>{sfx(win?'level':'coin');toast(win?'🐟 ตักได้ปลาทองตัวอ้วน! ชาวบ้านปรบมือ • ได้ ฿'+pr:'🐟 กระดาษขาดซะก่อน… ได้ของปลอบใจ ฿'+pr,4200)})}});
  it.push(festSub(fe,'f')?{t:'🍜 ยากิโซบะร้อนๆ (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍜 ซื้อยากิโซบะกับทาโกะยากิ (฿60)',dis:S.money<60,fn:()=>{
-  S.money-=60;S.energy=Math.min(maxEn(),S.energy+40);S.hp=Math.min(maxHp(),S.hp+20);S.festDone[fe.k+yearN()+'f']=1;save();hud();closeM();startEat('🍜','#c98f4a');sfx('heart');toast('🍜 อร่อยจนยิ้มแก้มตุ่ย พลังงาน +40 พลังชีวิต +20',3600)}});
+  S.money-=60;S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);S.festDone[fe.k+yearN()+'f']=1;save();hud();closeM();startEat('🍜','#c98f4a');sfx('heart');toast('🍜 อร่อยจนยิ้มแก้มตุ่ย พลังงาน +40 พลังชีวิต +20',3600)}});
  it.push(festSub(fe,'h')?{t:'🎆 ชมดอกไม้ไฟ (ชมแล้ว ✓)',dis:1,fn:()=>{}}:{t:hr<19?'🎆 ชมดอกไม้ไฟ (เริ่ม 19:00)':'🎆 ชมดอกไม้ไฟ',dis:hr<19,fn:()=>{
   const pr=fm(Math.round(250*mk)),t=S.spouse||S.dating;S.money+=pr;S.blessed=true;
   if(t)addPts(t,Math.round(60*(jp?1.2:1)));else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,Math.round(30*(jp?1.2:1))));
@@ -19277,7 +19278,7 @@ function snowMenu(fe){
   NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,3).forEach(x=>addPts(x.id,Math.round(25*mk)));S.money+=fm(100);
   festSubSet(fe,'f',ALL);closeM();festAct('snowfight',{},()=>{sfx('splash');toast('❄️ ก้อนหิมะลอยว่อน ทุกคนหัวเราะลั่น! ความสนิท +'+Math.round(25*mk)+' ให้ 3 คน • ได้ ฿'+fm(100)+(cozy?' (โบนัสชุดหน้าหนาว)':''),4800)})}});
  it.push(festSub(fe,'t')?{t:'🍵 น้ำขิงร้อนของปู่เทียน (ดื่มแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍵 ดื่มน้ำขิงร้อนกับปู่เทียน (฿30)',dis:S.money<30,fn:()=>{
-  S.money-=30;S.energy=Math.min(maxEn(),S.energy+40);S.hp=Math.min(maxHp(),S.hp+30);S.festDone[fe.k+yearN()+'t']=1;save();hud();closeM();startEat('🍵','#c98f4a');sfx('heart');toast('🍵 อุ่นไปทั้งตัว พลังงาน +40 พลังชีวิต +30',3600)}});
+  S.money-=30;S.energy=Math.min(maxEn(),S.energy+40);addFull(14);S.hp=Math.min(maxHp(),S.hp+30);S.festDone[fe.k+yearN()+'t']=1;save();hud();closeM();startEat('🍵','#c98f4a');sfx('heart');toast('🍵 อุ่นไปทั้งตัว พลังงาน +40 พลังชีวิต +30',3600)}});
  it.push({t:'ปิด',alt:1,fn:closeM});
  return card('❄️ วันหิมะตก','หิมะตกแค่วันเดียวต่อปี! ปั้นตุ๊กตาหิมะกับเล่นก้อนหิมะให้ครบสองอย่างจึงนับว่าร่วมงานครบ • ใส่ชุดหน้าหนาวรับรางวัล ×1.5'+(cozy?' (ใส่อยู่ ✓)':''),it)}
 
@@ -19451,7 +19452,7 @@ function campGrillMenu(){
 function campGrill(k){
  if(!(S.inv[k]>0)||!campLit())return;
  const f=FISH[k.slice(5)]||{sell:40,n:'ปลา'},e=Math.min(30,Math.round(8+f.sell/8)),fu=Math.min(40,Math.round(12+f.sell/6));
- addInv(k,-1);S.energy=Math.min(maxEn(),S.energy+e);S.full=Math.min(100,(S.full||0)+fu);addXP('fish',6);
+ addInv(k,-1);S.energy=Math.min(maxEn(),S.energy+e);addFull(fu);addXP('fish',6);
  closeM();sfx('harvest');floatTxt('🍢 หอม!');toast('🍢 ปิ้ง'+f.n+'อร่อยมาก! พลังงาน +'+e+' • อิ่ม +'+fu,3000);
  try{qEvent('camp',1,'grill');MP.camp.send({act:'grill',f:k.slice(5)})}catch(x){}hud();
 }
@@ -19478,7 +19479,7 @@ function campNet(m){
  if(act==='fire'){const rem=Math.max(0,Math.min(600000,+m.rem||0)),was=campLit();CAMP.r=rem>0?Date.now()+rem:0;CAMP.rd=S.day;
   if(rem>0&&!was&&Date.now()-CAMP.shown>90000){CAMP.shown=Date.now();toast('🔥 '+nm+' ก่อไฟที่ลานแคมป์แล้ว\nไปนั่งผิงไฟด้วยกันไหม? (ลานแคมป์ข้างบ่อตกปลา ทางตะวันออกของฟาร์ม)',3800)}}
  else if(act==='story'){if(!campLit()||!campMeNear()){if(Date.now()-CAMP.shown>30000){CAMP.shown=Date.now();toast('👻 '+nm+' กำลังเล่าเรื่องผีที่ลานแคมป์… ไปฟังสิ!',3000)}return}campPlay(m.i,nm,false)}
- else if(act==='grill'){if(campMeNear()&&campLit()&&Date.now()-CAMP.share>25000){CAMP.share=Date.now();const f=FISH[String(m.f||'')];S.energy=Math.min(maxEn(),S.energy+6);S.full=Math.min(100,(S.full||0)+8);toast('🍢 '+nm+' ปิ้ง'+(f?f.n:'ปลา')+'แบ่งให้ทุกคน — ได้ชิมด้วย! (พลังงาน +6)',3000);hud()}}
+ else if(act==='grill'){if(campMeNear()&&campLit()&&Date.now()-CAMP.share>25000){CAMP.share=Date.now();const f=FISH[String(m.f||'')];S.energy=Math.min(maxEn(),S.energy+6);addFull(8);toast('🍢 '+nm+' ปิ้ง'+(f?f.n:'ปลา')+'แบ่งให้ทุกคน — ได้ชิมด้วย! (พลังงาน +6)',3000);hud()}}
 }
 
 function boardPage(title,text){card(title,String(text).replace(/^\s+/,'').replace(/^[^\n]*ข่าวในเมืองใหญ่\n/,''),[{t:'← กลับกระดานข่าว',alt:1,fn:boardMenu}]).querySelector('.sub').style.whiteSpace='pre-line'}
@@ -21757,7 +21758,7 @@ FESTX.newyear.cut=()=>{const q=S.gender==='f'?'ค่ะ':'ครับ',pc={id:
 function nyMenu(fe){
  const ALL=['f','h'],hr=S.min/60,it=[];
  it.push(festSub(fe,'f')?{t:'🍲 ซุปเผือกมงคล (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍲 ซุปเผือกมงคลปีใหม่ (฿40)',dis:S.money<40,fn:()=>{
-  S.money-=40;S.energy=Math.min(maxEn(),S.energy+40);S.hp=Math.min(maxHp(),S.hp+20);festSubSet(fe,'f',ALL);hud();closeM();startEat('🍲','#e8b04a');sfx('heart');toast('🍲 อุ่นไปถึงใจ พลังงาน +40 พลังชีวิต +20',3400)}});
+  S.money-=40;S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);festSubSet(fe,'f',ALL);hud();closeM();startEat('🍲','#e8b04a');sfx('heart');toast('🍲 อุ่นไปถึงใจ พลังงาน +40 พลังชีวิต +20',3400)}});
  it.push(festSub(fe,'h')?{t:'🎆 นับถอยหลังชมพลุ (ชมแล้ว ✓)',dis:1,fn:()=>{}}:{t:hr<21?'🎆 นับถอยหลังชมพลุ (เริ่ม 21:00)':'🎆 นับถอยหลังปีใหม่ ชมพลุ',dis:hr<21,fn:()=>{
   const pr=fm(300),t=S.spouse||S.dating;S.money+=pr;S.blessed=true;
   if(t)addPts(t,70);else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,35));
