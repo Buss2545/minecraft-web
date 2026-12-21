@@ -5343,16 +5343,17 @@ function fpRender3D(){
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
  const TC={};
  /* 🏠 แสงจากหน้าต่างบ้านที่เปิดไฟ ตกลงบนพื้นหน้าบ้านตอนกลางคืน */
-  const cov0=f3cover(),CL=f3cloudList(px,py,tm),CSH=[];FPG.cll=CL;if(!rain&&n<.7){try{const SDc=f3sunDir(),kk=SDc.moon?0:Math.max(.35,SDc.d[1]);for(const c of CL){const ox=-(SDc.d[0]/kk)*c.cy,oz=-(SDc.d[2]/kk)*c.cy;CSH.push([c.cx+ox,c.cz+oz,4.6*c.s,3.0*c.s])}}catch(e){}}
+  const cov0=f3cover(),CL=f3cloudList(px,py,tm),CSH=[];FPG.cll=CL;if(!rain&&n<.7){try{const SDc=f3sunDir(),kk=SDc.moon?.35:Math.max(.35,SDc.d[1]),ax=SDc.d[0]/kk,az=SDc.d[2]/kk;for(const c of f3cloudList(px+ax*17,py+az*17,tm)){CSH.push([c.cx-ax*c.cy,c.cz-az*c.cy,4.2*c.s,2.8*c.s])}}catch(e){}}
  const SPL=[];if(n>.25){BLD.forEach(b=>{try{if(bOff(b)||b.type==='barn'||b.id==='player'&&false)return;WL_B=b;if(winLit())SPL.push(b)}catch(e){}})}
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
   const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,wo=!rxv&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
   const sl=S.soil[tx+','+ty];if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
+  if(rain&&t!==2&&t!==5){col[0]*=.84;col[1]*=.86;col[2]=Math.min(1,col[2]*.9)}
   let csub=0;if(CSH.length){const cx0=tx+.5,cz0=ty+.5;for(const q of CSH){if(Math.hypot((cx0-q[0])/q[2],(cz0-q[1])/q[3])<1.4){csub=1;break}}}
   if(SPL.length&&t!==2&&t!==5){let sf=0;for(const b of SPL){const cx=tx+.5,cy=ty+.5;if(cx<b.x1-.6||cx>b.x2+1.6)continue;const dy=cy-(b.y2+1);if(dy<0||dy>3.4)continue;const ex=Math.min(1,Math.min(cx-(b.x1-.6),(b.x2+1.6)-cx)/1.2);sf=Math.max(sf,(1-dy/3.4)*ex)}if(sf>0){const k=sf*.62*Math.min(1,n*1.3);col[0]+=(1.25-col[0])*k;col[1]+=(1.0-col[1])*k;col[2]+=(.5-col[2])*k}}
-  if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.5)*.22;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.7?1:(1.1-u)/.4;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
+  if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.4)*.3;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.45?1:(1.1-u)/.65;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
   else f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
   const gk=ground[ty]?ground[ty][tx]:9;
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
@@ -5423,6 +5424,7 @@ function fpRender3D(){
     const lift=wy+.006,clip=vs=>{const out=[];cs.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out};
     f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
   const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&(FPG.sunD&&FPG.sunD.moon||f3cover()<.85)&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
+  if(rain&&!OPT.saver){const rc=hc('#d8ecf8');for(let i=0;i<20;i++){const ph=(tm*1.5+i*.31)%1,slot=Math.floor(tm*1.5+i*.31),hx=F3CH(slot,i*7+1),hz=F3CH(slot+5,i*7+2),rx=px+(hx-.5)*13,rz=py+(hz-.5)*13,ti=tileInfo(Math.floor(rx),Math.floor(rz));if(ph>.85)continue;const r=.04+ph*.26,y=ti[0]+.006,w=.012;f3ab(rx-r,y,rz-r,rx+r,y+.003,rz-r+w,rc);f3ab(rx-r,y,rz+r-w,rx+r,y+.003,rz+r,rc);f3ab(rx-r,y,rz-r,rx-r+w,y+.003,rz+r,rc);f3ab(rx+r-w,y,rz-r,rx+r,y+.003,rz+r,rc)}}
   if(!(DN.on||FNT)){const lk=lookOf(),yw=Math.atan2(fx,fy),hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
    else if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}}  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2)||Math.hypot(x-px,z-py)>11)return;const dv=DV[r.dir||'d']||DV.d;refl(x,z,()=>f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1}));if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1});f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
@@ -5831,7 +5833,7 @@ function f3cloudList(px,py,tm){const rain=S.rain?1:0,cov=f3cover(),C=22,dx=tm*.5
  const i0=Math.floor((px-dx-R)/C),i1=Math.ceil((px-dx+R)/C),j0=Math.floor((py-dz-R)/C),j1=Math.ceil((py-dz+R)/C);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(H(i,j*7+3)>dens)continue;
   const cx=(i+.15+H(i,j+11)*.7)*C+dx,cz=(j+.15+H(i+5,j)*.7)*C+dz;if(Math.hypot(cx-px,cz-py)>R)continue;
-  out.push({i,j,cx,cz,cy:15+H(i+9,j+2)*5,s:.8+H(i+1,j+1)*.8,nb:4+Math.floor(H(i+3,j+8)*4)})}
+  out.push({i,j,cx,cz,cy:15+H(i+9,j+2)*5,s:(.8+H(i+1,j+1)*.8)*1.3,nb:4+Math.floor(H(i+3,j+8)*4)})}
  return out}
 function f3cloudLayer(px,py,tm){const SK=f3sky(),n=SK.n,rain=SK.rain,cov=f3cover(),gy=rain?0:cov*.55,H=F3CH,
  top=rain?[.84,.86,.9]:mixc(mixc([1.08,1.08,1.1],[.82,.84,.88],gy),mixc([.6,.66,1],[.4,.42,.6],gy),n),bot=rain?[.6,.62,.68]:mixc(mixc([.86,.92,1.08],[.6,.62,.68],gy),mixc([.38,.43,.74],[.26,.28,.42],gy),n),mid=rain?[.72,.74,.8]:mixc(mixc([1.0,1.03,1.08],[.72,.74,.8],gy),mixc([.5,.55,.86],[.34,.36,.56],gy),n),cl0=F3.n;
