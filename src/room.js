@@ -120,6 +120,8 @@ function publicPlayer(a) {
     bm: a.bm === 1 ? 1 : 0, // 1 = ขี่มอเตอร์ไซค์ (แทนจักรยาน)
     dl: a.dl >= 1 && a.dl <= 3 ? a.dl | 0 : 0, // ไรเดอร์ส่งสุขกำลังมาส่งของ (เพื่อนในซีนเดียวกันเห็นไรเดอร์วาร์ปมา)
     hsk: typeof a.hsk === "string" ? a.hsk : "",
+    va: a.va >= 1 && a.va <= 24 ? a.va | 0 : 0, // ทิศมอง 3D (1-24 = 15° ต่อช่อง) ให้เพื่อนเห็นหัวหันตาม
+    vp: Math.max(-8, Math.min(8, a.vp | 0)), // ก้ม/เงย 3D
     pst: a.pst === 1 ? 1 : 0,
     pgx: a.pst === 1 ? a.pgx | 0 : 0,
     pgy: a.pst === 1 ? a.pgy | 0 : 0,
@@ -795,6 +797,8 @@ export class GameRoom extends DurableObject {
         bm: data.bm === 1 ? 1 : 0,
         dl: data.dl >= 1 && data.dl <= 3 ? data.dl | 0 : 0, // ไรเดอร์ส่งสุขกำลังมาส่งของ
         hsk: typeof data.hsk === "string" && HSK_RE.test(data.hsk) ? data.hsk : "",
+        va: data.va >= 1 && data.va <= 24 ? data.va | 0 : 0,
+        vp: Math.max(-8, Math.min(8, Number(data.vp) | 0)),
       };
 
       if (typeof data.sp === "string") next.sp = UID_RE.test(data.sp) ? data.sp : "";
