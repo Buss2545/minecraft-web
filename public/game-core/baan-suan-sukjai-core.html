@@ -5082,7 +5082,7 @@ function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;le
   case'pray':{const cyc=20,ph=((time||0)+(r&&r.id?r.id.length:0)*1.7)%cyc;kn=ph>5&&ph<14;al=ar=1.45;break}
   case'give':al=ar=.95+s(t*1.3)*.04;break;case'bowl':al=ar=.78;break;
   case'paint':al=.95;ar=1.25+s(t*2.2)*.3;break;case'fish':al=ar=1.1;break;case'fiddle':al=1.3;ar=1.0+s(t*3)*.4;break;
-  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':al=.5;ar=1.05+s(t*5)*.3;break;case'dine':al=.1;ar=1.95+s(t*11)*.12;break;case'play':al=.9+s(t*6)*.7;ar=.9-s(t*6)*.7;hy=ab(s(t*5))*.1;break;case'salute':al=.1;ar=2.45+s(t*.6)*.03;break;
+  case'hammer':al=.3;ar=.3+ab(s(t*4.5))*1.9;break;case'tian':if(Math.floor(t/9)%2){al=1.7;ar=1.8+s(t*1.1)*.04}else{al=.5;ar=1.1+s(t*3)*.25}break;case'dine':al=.1;ar=1.95+s(t*11)*.12;break;case'play':al=.9+s(t*6)*.7;ar=.9-s(t*6)*.7;hy=ab(s(t*5))*.1;break;case'salute':al=.1;ar=2.45+s(t*.6)*.03;break;
   case'book':al=ar=1.0;break;case'books':al=1.1;ar=.9+s(t*2)*.4;break;case'phone':al=ar=1.25;break;
   case'chart':al=1.0;ar=1.1+s(t*5)*.1;break;case'bouquet':al=ar=.8;break;case'ledger':al=1.0;ar=1.1+s(t*4)*.15;break;
   case'lift':al=ar=1.6+s(t*2)*.5;break;case'sew':al=.9;ar=.9+s(t*6)*.2;break;case'pot':al=ar=1.0+s(t*1.2)*.1;break;
@@ -5091,7 +5091,7 @@ function f3npcAct(A,t,r){if(!A)return null;const k=A.k,s=Math.sin,ab=Math.abs;le
   default:al=ar=.8}
  return{al,ar,sit,act,kneel:kn,mv:!!A.mv,hold:k==='bowl'||k==='give',hy}}
 /* ของที่ถือด้วยมือขวา: หมุนตามแขนรอบหัวไหล่ (ar0 = มุมแขนที่ออกแบบตำแหน่งของไว้) เพื่อให้มือจับด้ามจริงตลอดท่า ไม่ปล่อยของค้างอยู่กับที่ให้แขนทะลุ */
-const F3HELD={tian:1.05,msweep:1.05,dig:1.0,sow:.7,pluck:1.2,hammer:1.2};
+const F3HELD={msweep:1.05,dig:1.0,sow:.7,pluck:1.2,hammer:1.2};
 function f3actProp(k,x,z,yaw,t,sc,o,C,arm){const T=[x,0,z,yaw,0],q=sc||1;let TT=T,DX=0,DY=0;const a0=F3HELD[k];
  if(a0!=null&&arm&&arm.ar!=null&&Math.abs(arm.ar-a0)>.002){const sx=.275*q,c=Math.cos(yaw),sn=Math.sin(yaw);TT=[x+sx*c,.495*q+(arm.by||0),z-sx*sn,yaw,-(arm.ar-a0)];DX=-.275;DY=-.495}
  const B=(w,h,d,ox,oy,oz,col,pt)=>pt?f3box(w*q,h*q,d*q,ox*q,oy*q,oz*q,hc(col),[x,0,z,yaw,pt]):f3box(w*q,h*q,d*q,(ox+DX)*q,(oy+DY)*q,oz*q,hc(col),TT),s=Math.sin,E=(rx,ry,rz,ox,oy,oz,col)=>f3ell(rx*q,ry*q,rz*q,(ox+DX)*q,(oy+DY)*q,oz*q,hc(col),TT,8,5);
@@ -5111,10 +5111,16 @@ function f3actProp(k,x,z,yaw,t,sc,o,C,arm){const T=[x,0,z,yaw,0],q=sc||1;let TT=
    B(.16,.16,.16,-.38,.08,.28,'#9aa3ab');E(.1,.05,.07,-.38,.2,.28,'#e8a04a');break}
   case'fiddle':B(.09,.09,.09,-.1,.6,.36,'#6b3f1d');B(.03,.5,.03,-.1,.85,.36,'#3a2410');B(.03,.03,.5,.12,.62,.4,'#d9c9a0');E(.08,.1,.08,-.1,.52,.36,'#8a5a30');break;
   case'hammer':B(.04,.4,.04,.32,.7,.18,'#8a5a2b');B(.18,.1,.1,.32,.92,.18,'#6b6f78');break;
-  case'tian':{/* ไม้กวาดแกว่งปัด + ธูปที่กำลังจุดมีควัน */
-   const sw=s(t*5)*.16;B(.03,.9,.03,.28,.45,.28,'#8a5a2b');B(.22,.05,.12,.28+sw,.04,.58,'#d9b46a');
-   B(.1,.06,.1,-.45,.03,.3,'#7a6a55');for(let i=0;i<3;i++){B(.012,.26,.012,-.48+i*.03,.19,.3,'#8a5a2b');B(.016,.02,.016,-.48+i*.03,.33,.3,'#ff5a1f')}
-   for(let i=0;i<4;i++){const q=(t*.7+i*.25)%1;B(.03+q*.03,.03,.03+q*.03,-.45+s(t*2+i)*.04,.36+q*.5,.3,'#cfcfcf')}break}
+  case'tian':{/* ปู่เทียนผลัดกันทำ 2 อย่าง (สลับทุก 9 วินาที): กวาดลานศาล (ไม้กวาดแตะพื้นปัดไปมา มีฝุ่น) / ถือธูปไหว้ (ยกมือถือธูปควันขึ้น) */
+   const ph=Math.floor(t/9)%2,ar=arm&&arm.ar!=null?arm.ar:1.1,hx=.275,hy=.495-.3025*Math.cos(ar),hz=.3025*Math.sin(ar);
+   if(!ph){const sw=s(t*3)*.22,gz=hz+.46+sw*.5,gx=hx+sw*.35;
+    for(let i=0;i<=8;i++){const u=i/8;B(.032,.1,.032,hx+(gx-hx)*u,hy+.1+(.05-hy-.1)*u,hz+(gz-hz)*u,'#8a5a2b')}
+    B(.26,.06,.12,gx,.035,gz,'#d9b46a');B(.24,.025,.1,gx,.01,gz+.02,'#b8914a');
+    for(let i=0;i<4;i++){const q=(t*1.4+i*.25)%1;B(.035+q*.04,.03+q*.03,.035+q*.04,gx-.1+i*.07+s(t*3+i)*.05,.04+q*.14,gz+.1+q*.14,'#cfc7b4')}}
+   else{const hy2=.495-.3025*Math.cos(1.8),hz2=.3025*Math.sin(1.8);
+    for(let i=0;i<3;i++){B(.012,.3,.012,hx-.025+i*.025,hy2+.12,hz2,'#8a5a2b');B(.016,.02,.016,hx-.025+i*.025,hy2+.28,hz2,'#ff5a1f')}
+    for(let i=0;i<5;i++){const q=(t*.6+i*.2)%1;B(.03+q*.03,.03,.03+q*.03,hx-.03+s(t*2+i)*.05*q,hy2+.3+q*.6,hz2,'#cfcfcf')}}
+   break}
   case'book':case'books':B(.26,.04,.2,0,.62,.28,'#f6ecd2');B(.26,.02,.2,0,.65,.28,'#7a4a2a');B(.02,.04,.2,0,.62,.28,'#4a2a18');break;
   case'phone':B(.11,.2,.015,0,.62,.3,'#2a2d33',.3);B(.09,.16,.01,0,.62,.31,'#9fd6f0',.3);break;
   case'chart':case'ledger':B(.24,.3,.02,-.05,.62,.32,'#8a5a2b',-.3);B(.2,.26,.012,-.05,.62,.34,'#fffaf0',-.3);B(.12,.02,.012,-.05,.68,.35,'#4a78b5',-.3);break;
