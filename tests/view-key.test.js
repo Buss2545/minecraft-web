@@ -1,0 +1,15 @@
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p,errs}=g;
+ await p.setViewportSize({width:1280,height:720});
+ await E("closeM();paused=false;OPT.fp=0;toScene('w');1");await p.waitForTimeout(500);
+ await p.keyboard.press('KeyV');await p.waitForTimeout(200);
+ ok(await E('!!OPT.fp'),'กด V เข้ามุมมองบุคคลที่ 1');
+ await p.keyboard.press('KeyV');await p.waitForTimeout(200);
+ ok(await E('!OPT.fp'),'กด V อีกครั้งกลับมุมบน');
+ ok(await E("getComputedStyle(document.getElementById('bView')).display!=='none'"),'คอมเห็นปุ่มบนจอ');
+ await E("document.getElementById('bView').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));1");
+ ok(await E('!!OPT.fp'),'กดปุ่มบนจอสลับได้');
+ await E("OPT.fp=0;menu('bag');1");await p.keyboard.press('KeyV');await p.waitForTimeout(200);
+ ok(await E('!OPT.fp'),'เปิดเมนูอยู่ กด V ไม่สลับ');
+ ok(!errs.length,'ไม่มี error: '+errs.slice(0,2));
+ await done(g,'view-key')})();
