@@ -8,4 +8,8 @@ await E("closeM&&closeM()");await E("OPT.fp=0;toScene('w');started=true;paused=f
 await g.p.waitForTimeout(900);
 const seen=await E("JSON.stringify(window.__seen)");
 ok('2D วาดหอย/มะพร้าวบนหาดทราย',seen.includes('20,43')&&seen.includes('22,43'),seen);
+await E("S.weeds={'19,43':1};S.gr={'20,43':2};window.__w={};const oW=drawWeed,oG=drawGrass;drawWeed=function(X,Y,x,y){window.__w['w'+x+','+y]=1};drawGrass=function(X,Y,x,y){window.__w['g'+x+','+y]=1}");
+await g.p.waitForTimeout(700);
+const wg=await E("JSON.stringify(window.__w)");
+ok('2D วาดวัชพืช/หญ้าบนหาดทรายด้วย',wg.includes('w19,43')&&wg.includes('g20,43'),wg);
 await done(g,'forage-visible')})().catch(e=>{console.error(e);process.exit(1)});

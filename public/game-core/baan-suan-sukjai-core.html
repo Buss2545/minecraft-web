@@ -2819,8 +2819,6 @@ function drawTile(x,y){
  else{const q=MP.ghost(k);if(q&&!S.placed[k]){g.save();g.globalAlpha=.62;g.fillStyle=q.w?'#5a3a22':'#8a5e38';g.fillRect(X+1,Y+1,TS-2,TS-2);g.fillStyle='#00000022';for(let i=0;i<3;i++)g.fillRect(X+3,Y+6+i*10,TS-6,2);if(q.f){g.fillStyle='#3a2a18';g.fillRect(X+4,Y+4,3,3);g.fillRect(X+22,Y+22,3,3)}g.restore();if(q.c)drawCrop(X,Y,q.c);g.save();g.strokeStyle='#ff8fb8';g.lineWidth=1.5;g.setLineDash([3,3]);g.strokeRect(X+2,Y+2,TS-4,TS-4);g.restore()}}
  {const IL0=x>=IX0?islLotAt(x,y):null;if(IL0&&x===IL0.r.x1&&y===IL0.r.y1)islPlank(IL0,X,Y)}
  const pi=S.placed[k];if(pi==='sprinkler'){g.fillStyle='#7a8a9a';g.fillRect(X+12,Y+14,8,10);g.fillStyle='#4aa3df';g.fillRect(X+14,Y+10,4,5)}
- if(S.gr&&S.gr[k])drawGrass(X,Y,x,y,S.gr[k]);
- if(S.weeds[k])drawWeed(X,Y,x,y);
  if(SOILFX[k])soilFxDraw(SOILFX[k],X,Y,k)
 }
 /* 🌱 ดินที่ขุดทิ้งไว้ครบเวลา: ร่องดินแตกร้าว → ร่วนเป็นผงลอยขึ้น → หญ้างอกคืน (เล่นเมื่อมองเห็นแปลงนั้น) */
@@ -4612,7 +4610,7 @@ function renderWorld(){
  g.setTransform(DPR*Z,0,0,DPR*Z,-cam.x*DPR*Z,-cam.y*DPR*Z);
  g.fillStyle='#1d3a2a';g.fillRect(cam.x,cam.y,vw,vh);
  const x0=Math.max(WX0,Math.floor(cam.x/TS)-1),x1=Math.min(WX1,Math.ceil((cam.x+vw)/TS)+1),y0=Math.max(WY0,Math.floor(cam.y/TS)-1),y1=Math.min(WY1,Math.ceil((cam.y+vh)/TS)+1);
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){drawTile(x,y);/* ของป่าวาดตรงนี้ให้ครบทุกชนิดพื้น: drawTile จบกลางทางบนทราย ฯลฯ ทำให้เดิม 2D ไม่เห็น */const fg=S&&S.forage[x+','+y];if(fg)drawForage(g,fg,x*TS,y*TS)}
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){drawTile(x,y);/* ของป่าวาดตรงนี้ให้ครบทุกชนิดพื้น: drawTile จบกลางทางบนทราย ฯลฯ ทำให้เดิม 2D ไม่เห็น */const k2=x+','+y;if(S){if(S.gr&&S.gr[k2])drawGrass(x*TS,y*TS,x,y,S.gr[k2]);if(S.weeds[k2])drawWeed(x*TS,y*TS,x,y)}const fg=S&&S.forage[k2];if(fg)drawForage(g,fg,x*TS,y*TS)}
  if(!NOSHD){drawShadows(x0,x1,y0,y1);drawWaterFx(x0,x1,y0,y1);try{drawPuddles(x0,x1,y0,y1)}catch(e){}}
  const L=[],vis=(x,y,pad)=>x>=x0-(pad||1)&&x<=x1+(pad||1)&&y>=y0-(pad||1)&&y<=y1+(pad||3);
  trees.forEach(t=>{if(vis(t.x,t.y,2)){const kk=t.x+','+t.y,st=S.stump[kk]||0,fl=st&&TFALL[kk];L.push([(t.y+1)*TS,fl?()=>drawFallTree(t,fl):()=>drawTree(t.x,t.y,t.k,st)])}});
@@ -5370,6 +5368,13 @@ function f3grass(tx,tz,v,seedXY){
   f3tri([sx-.012,0,bz],[sx+.012,0,bz],[sx+sw*.8+.03,sh*.5,bz],hc(c[1],.9));f3tri([sx+sw*.8+.012,sh*.5,bz],[sx+sw*.8-.012,sh*.5,bz],[sx+sw+.05,sh,bz],hc(c[1],1));
   if(season()===1&&rnd()>.4){f3box(.07,.07,.02,0,0,0,hc('#ffffff'),[sx+sw+.05,sh+.02,bz,0,0]);f3box(.03,.03,.025,0,0,0,hc('#f6d34a'),[sx+sw+.05,sh+.02,bz,0,0])}
   else f3ell(.028,.075,.028,0,0,0,hc(c[2],.9),[sx+sw+.05,sh+.04,bz,0,.3],5,3)}}
+/* วัชพืช 3D: กอใบตั้ง 9 ใบ + ช่อดอกหญ้า ทรง/สีเดียวกับ drawWeed (2D) */
+function f3weed(wx,wz){let a=(Math.imul(wx+101,73856093)^Math.imul(wz+211,19349663))>>>0;const rnd=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296},K=1/TS;
+ const cx=wx+.5+(rnd()-.5)*3*K,cz=wz+.78,low=hc('#2f7a2c',.85),mid=hc('#4fa33b'),top=hc('#a6dd68');
+ f3ell(.24,.008,.08,0,.004,0,hc('#2d5f27'),[cx,0,cz,0,0],7,2);
+ for(let i=0;i<9;i++){const u=i/8-.5,h=(11+rnd()*11-Math.abs(u)*9)*K*.72,lean=(u*12+(rnd()-.5)*6)*K,bx=cx+u*13*K,bz=cz+(rnd()-.5)*.22,lz=(rnd()-.5)*.16,w=(1.7+rnd()*1.2)*K*.42,sw=wsw(rnd()*6.28+bx*5,1.1+h*3,1.7)*K,mx=bx+lean*.15+sw*.3,tx=bx+lean*.55+sw;
+  f3q([bx-w,0,bz],[bx+w,0,bz],[mx+w*.6,h*.55,bz+lz*.4],[mx-w*.6,h*.55,bz+lz*.4],i%2?low:mid);f3tri([mx-w*.6,h*.55,bz+lz*.4],[mx+w*.6,h*.55,bz+lz*.4],[tx,h,bz+lz],i%2?mid:top)}
+ if(rnd()>.45){const sx=cx+(rnd()-.5)*8*K,sh=(21+rnd()*4)*K*.72,sw=Math.sin(time*1.4+sx*TS)*1.5*K,tx=sx+sw+2.5*K;f3tri([sx-.012,0,cz],[sx+.012,0,cz],[tx,sh,cz],hc('#6f9a45'));f3ell(.03,.085,.03,0,0,0,hc('#d8c77a'),[tx,sh+.04,cz,0,.3],5,3)}}
 function f3tuft(x,z,kind,seed){
  const yaw=(seed%11)*.6,n=kind==='w'?7:5;
  for(let i=0;i<n;i++){const a=i*(6.283/n)+yaw,s=Math.sin(time*1.6+a+x*.9)*.1,r=kind==='w'?.1:.07;
@@ -5413,6 +5418,9 @@ function fpRender3D(){
   else if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.4)*.3;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.45?1:(1.1-u)/.65;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
   else f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
   const gk=ground[ty]?ground[ty][tx]:9;
+  if(gk===0&&!S.soil[tx+','+ty]&&!rxv&&Math.abs(tx-px)<16&&Math.abs(ty-py)<16){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
+   if(dv===1){const dc=hc('#4f8a3a');f3ab(tx+.26,0,ty+.32,tx+.29,.055,ty+.345,dc);f3ab(tx+.7,0,ty+.63,tx+.73,.055,ty+.655,dc)}
+   else if(dv===3&&!farmRectAt(tx,ty)){f3ab(tx+.41,0,ty+.53,tx+.44,.07,ty+.56,hc('#4f8a3a'));f3ab(tx+.37,.07,ty+.49,tx+.48,.095,ty+.6,hc(season()===2?'#f6d34a':'#ffffff'));f3ab(tx+.405,.095,ty+.525,tx+.445,.11,ty+.565,hc('#f6d34a'))}}
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
   if(rxv===2){const wd=hc('#8a5a2c'),n9=(dx,dy)=>!!fpRoadX(tx+dx,ty+dy)||((ground[ty+dy]||[])[tx+dx]===1);
    if(!n9(0,-1)){f3ab(tx,0,ty,tx+1,.55,ty+.09,wd);f3ab(tx+.42,0,ty-.02,tx+.58,.7,ty+.12,wd)}
@@ -5442,7 +5450,7 @@ function fpRender3D(){
  for(const k in S.placed){const m=k.split(','),x=+m[0],z=+m[1];if(!vis(x+.5,z+.5,1.5))continue;if(f3placed(S.placed[k],x+.5,z+.5))continue;if(!PLACE_SOLID[S.placed[k]])continue;f3ab(x+.2,0,z+.2,x+.8,.7,z+.8,hc('#b08a52'))}
  for(const k in S.soil){const s=S.soil[k];if(!s.c)continue;const m=k.split(','),x=+m[0],z=+m[1];if(!vis(x+.5,z+.5,1.5))continue;const d=CROPS[s.c.t];if(!d)continue;try{f3crop(s.c,d,x+.5,z+.5)}catch(e){FPG.pe=(FPG.pe||0)+1}}
  for(const k in S.forage){const m=k.split(','),fx=+m[0],fz=+m[1];if(!vis(fx+.5,fz+.5,1.2)||forageHidden(fx,fz))continue;f3forage(String(S.forage[k]).replace(/^for:/,''),fx+.5,fz+.5,(fx*7+fz*13)&255)}
- for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3tuft(wx+.5,wz+.5,'w',(wx*5+wz*3)&255)}
+ for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3weed(wx,wz)}
  if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2))continue;f3grass(gx,gz,S.gr[k])}
  /* 🪑 ที่นั่งจริง: NPC ที่กิจวัตรเป็น "นั่ง" ต้องนั่งบนม้านั่งตัวที่ใกล้ที่สุด (ช่องละ 2 คน เรียงตามระยะ) • คนที่เกินที่นั่งยืนอยู่ข้างๆ แทนการนั่งลอย */
  const BSEAT=new Map();try{const bn=PROPS.filter(q=>q.t==='bench').concat(SEATS).map(q=>[q.x+(q.w||1)/2,q.y+(q.h||1)/2]),grp=new Map();
