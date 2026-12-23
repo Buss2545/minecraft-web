@@ -4775,9 +4775,10 @@ function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save(
   if(!OPT.saver){cloudShadowSprites();for(let i=0;i<8;i++){const sp=.7+(i%4)*.1,wx=((((i*811+WIND.cx*sp)%(MW*TS+1200))+(MW*TS+1200))%(MW*TS+1200))-600,wy=(((i*431+WIND.cy*sp)%(MH*TS+400))+(MH*TS+400))%(MH*TS+400)-200,sc=1.5+(i%3)*.5,sw=384*sc,sh=224*sc,sx=(wx-cam.x)*Z,sy=(wy-cam.y)*Z;if(sx<-sw*Z*.6||sx>ww+sw*Z*.6||sy<-sh*Z*.6||sy>hh+sh*Z*.6)continue;g.globalAlpha=.3*gk*(.75+.25*Math.sin(time*.13+i));g.drawImage(CSHD[i%6],sx-sw*Z/2,sy-sh*Z/2,sw*Z,sh*Z)}g.globalAlpha=1}}}
  if(S.rain){const hz=g.createLinearGradient(0,0,0,hh*.5);hz.addColorStop(0,'rgba(188,200,216,.20)');hz.addColorStop(1,'rgba(188,200,216,0)');g.fillStyle=hz;g.fillRect(0,0,ww,hh*.5);
   const LY=[[55,330,9,.28,1],[44,500,13,.42,1.4],[28,700,19,.58,1.9]],sl=Math.max(-.7,Math.min(.7,-WIND.vx*.6));
-  LY.forEach(([n,sp,len,al,lw],L)=>{g.strokeStyle='rgba(214,234,255,'+al+')';g.lineWidth=lw;g.beginPath();
+  const r3=scene==='w'&&fpOn()&&!OPT.saver&&FPG.ok!==false;
+  LY.forEach(([n,sp,len,al,lw],L)=>{if(r3&&L)return;g.strokeStyle='rgba(214,234,255,'+al+')';g.lineWidth=lw;g.beginPath();
    for(let i=0;i<(OPT.saver?(n*.55|0):n);i++){const yy=((i*53.7+L*29)+time*sp)%(hh+60)-30,bx=(i*97.3+L*61),xx=(((bx-yy*sl)%ww)+ww)%ww;g.moveTo(xx,yy);g.lineTo(xx-len*sl,yy+len)}g.stroke()});
-  for(let i=0;i<(OPT.saver?4:14);i++){const tt=time*1.15+i*.31,n=Math.floor(tt),ph=tt-n,px=fxh(i,n,1)*ww,py=hh*(.4+.6*fxh(i,n,2)),r=2+ph*11;
+  for(let i=0;i<(r3?0:OPT.saver?4:14);i++){const tt=time*1.15+i*.31,n=Math.floor(tt),ph=tt-n,px=fxh(i,n,1)*ww,py=hh*(.4+.6*fxh(i,n,2)),r=2+ph*11;
    g.strokeStyle='rgba(225,240,255,'+((1-ph)*.42).toFixed(2)+')';g.lineWidth=1;g.beginPath();g.ellipse(px,py,r,r*.45,0,0,7);g.stroke()}}
  drawWindFx(ww,hh);try{drawTempFx(ww,hh)}catch(e){}g.restore()}
 
@@ -5386,6 +5387,16 @@ function f3tuft(x,z,kind,seed){
  for(let i=0;i<n;i++){const a=i*(6.283/n)+yaw,s=Math.sin(time*1.6+a+x*.9)*.1,r=kind==='w'?.1:.07;
   f3ell(.028,.012,kind==='w'?.28+i%3*.05:.2+i%3*.04,0,0,(kind==='w'?.28:.2)*.95,hc(kind==='w'?(i%2?'#7a9a3a':'#8fae45'):(i%2?'#5cae44':'#3f8f35')),[x+Math.cos(a)*r,.03,z+Math.sin(a)*r,a,-.5-(i%3)*.15+s],5,3)}
  if(kind==='w')f3ell(.05,.03,.05,0,.09,0,hc('#e8d84a'),[x,.1,z,0,0],5,3)}
+/* 🌧️ ฝนแบบ 3D: เม็ดฝนอยู่ในโลกจริง (เดิน/หันแล้วมีระยะใกล้-ไกล เอียงตามลม) + น้ำกระเด็นตอนตกถึงพื้น และวงน้ำเล็กๆ • กราฟิกสูงเม็ดแน่นขึ้น */
+function f3rain(px,py,fx,fy,tm,tileInfo){const hi=OPT.gfx===2,lo=OPT.gfx===0,N=lo?120:hi?460:300,BOX=14,TOP=5,rx=-fy,rz=fx,
+  wx=Math.max(-.28,Math.min(.28,(WIND.vx||0)*.22)),wz=Math.max(-.2,Math.min(.2,(WIND.vy||0)*.16)),C=[hc('#cfdff0'),hc('#eef6ff')],md=v=>((v%BOX)+BOX)%BOX;
+ for(let i=0;i<N;i++){const sp=8.5+(i%5)*.9,y=TOP-((tm*sp+i*1.937)%TOP),x=px+md(i*.754877*BOX-px)-BOX/2+wx*(TOP-y),z=py+md(i*.569840*BOX-py)-BOX/2+wz*(TOP-y);
+  if(Math.abs(x-px)<.7&&Math.abs(z-py)<.7)continue;const L=.3+(i%3)*.09,w=.007,x1=x-wx*L,z1=z-wz*L;
+  f3q([x-rx*w,y,z-rz*w],[x+rx*w,y,z+rz*w],[x1+rx*w,y+L,z1+rz*w],[x1-rx*w,y+L,z1-rz*w],C[i%4?0:1])}
+ const sc=C[1],M=lo?14:hi?56:36;
+ for(let i=0;i<M;i++){const t=tm*2.1+i*.618,ph=t%1,slot=Math.floor(t),x=px+(F3CH(slot,i*7+1)-.5)*11,z=py+(F3CH(slot+5,i*7+2)-.5)*11,y=tileInfo(Math.floor(x),Math.floor(z))[0]+.008;
+  if(ph<.42){const k=ph/.42,h=Math.sin(k*Math.PI)*.13,rr=.03+k*.13,s=.012*(1-k*.6);for(let q=0;q<3;q++){const a=i*2.4+q*2.094,ax=x+Math.cos(a)*rr,az=z+Math.sin(a)*rr;f3ab(ax-s,y+h,az-s,ax+s,y+h+s*2,az+s,sc)}}
+  else if(ph<.85){const r=.05+(ph-.42)*.34,w=.008;f3ab(x-r,y,z-r,x+r,y+.003,z-r+w,sc);f3ab(x-r,y,z+r-w,x+r,y+.003,z+r,sc);f3ab(x-r,y,z-r,x-r+w,y+.003,z+r,sc);f3ab(x+r-w,y,z-r,x+r,y+.003,z+r,sc)}}}
 function fpRender3D(){
  if(!fpGLInit())return false;
  const cw=cv.width,ch=cv.height,gl=FPG.gl,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1;
@@ -5498,7 +5509,7 @@ function fpRender3D(){
     const lift=wy+.006,clip=vs=>{const out=[];cs.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out};
     f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
   const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&(FPG.sunD&&FPG.sunD.moon||f3cover()<.85)&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
-  if(rain&&!OPT.saver){const rc=hc('#d8ecf8');for(let i=0;i<20;i++){const ph=(tm*1.5+i*.31)%1,slot=Math.floor(tm*1.5+i*.31),hx=F3CH(slot,i*7+1),hz=F3CH(slot+5,i*7+2),rx=px+(hx-.5)*13,rz=py+(hz-.5)*13,ti=tileInfo(Math.floor(rx),Math.floor(rz));if(ph>.85)continue;const r=.04+ph*.26,y=ti[0]+.006,w=.012;f3ab(rx-r,y,rz-r,rx+r,y+.003,rz-r+w,rc);f3ab(rx-r,y,rz+r-w,rx+r,y+.003,rz+r,rc);f3ab(rx-r,y,rz-r,rx-r+w,y+.003,rz+r,rc);f3ab(rx+r-w,y,rz-r,rx+r,y+.003,rz+r,rc)}}
+  if(rain&&!OPT.saver){try{f3rain(px,py,fx,fy,tm,tileInfo)}catch(e){}}
   if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
    else if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}}  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2)||Math.hypot(x-px,z-py)>11)return;const dv=DV[r.dir||'d']||DV.d;refl(x,z,()=>f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1}));if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1});f3shadow(s0,tileInfo)}});f3remotes(tm,labs,px,py,(x,z,fn)=>{fn();refl(x,z,fn);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;fn();f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
@@ -8605,6 +8616,7 @@ function loadSave(){try{const r=localStorage.getItem(SAVE);if(!r)return false;lo
  S=normState(JSON.parse(r));if(!S.pid)S.pid=newPid();delete S.npcImg
  const d={sk:{},q:{},qdone:{},daily:[],side:[],ord:[],furn:{},chest:{},bin:[],owned:{casual:1},tools:{hoe:0,can:0,axe:0,pick:0,rod:0,sword:0},stump:{},broken:{},placed:{},weeds:{},forage:{},fishDex:{},mus:{},musR:{},hive:{},badge:{},fpond:{},jar:{},festDone:{},stat:{},cut:{},talkedSet:{},chaiN:{},npcR:{},animals:[],soil:{},inv:{},over:{},bagLv:0,jobs:{},jobDay:{}};
  for(const k in d)if(S[k]==null)S[k]=d[k];
+ try{pruneWeeds()}catch(e){console.error(e)}
  if(S.gr==null){S.gr={};try{scatterGrass()}catch(e){console.error(e)}}/* เซฟเก่า: โรยหญ้าป่าให้ครั้งแรก */
  if(barnBuilt()&&!S.grP){S.grP=1;try{seedPasture()}catch(e){console.error(e)}}/* เซฟที่มีโรงนาแล้ว: โรยหญ้าตั้งต้นในทุ่งให้ครั้งเดียว (สัตว์กินหญ้าในทุ่งแทนนับเวลา) */
  if(!S.lawRst1){S.law={n:{},paid:0,k:{},kd:0};S.lawRst1=1}/* รีเซ็ตประวัติกฎหมายครั้งเดียว */
@@ -8967,9 +8979,12 @@ function grassCut(k){
  const n=1+(v%2===0&&Math.random()<.35?1:0);
  addInv('place:grass',n);if(Math.random()<.2&&!bagFullFor('fiber'))addInv('fiber',1);
  floatTxt('+กอหญ้า'+(n>1?' ×'+n:''));addXP('forage',1);sfx('rip');return true}
-function spawnWeeds(){S.weeds={};const PRr=pairR('weed:'+S.day);for(let i=0;i<18;i++){const x=FARM.x1+Math.floor(PRr()*(FARM.x2-FARM.x1+1)),y=FARM.y1+Math.floor(PRr()*(FARM.y2-FARM.y1+1)),k=x+','+y;if(!S.soil[k]&&!isSolid(x,y)&&!S.placed[k]&&!(S.gr&&S.gr[k]))S.weeds[k]=1}
+/* 🌱 วัชพืช/กอหญ้าขึ้นได้เฉพาะพื้นหญ้า (ไม่ขึ้นบนหาดทราย ถนน ท่าเรือ) • เซฟเก่าที่มีอยู่แล้วจะถูกเก็บกวาดตอนโหลด */
+const weedGround=(x,y)=>!!ground[y]&&ground[y][x]===0;
+function pruneWeeds(){for(const k in (S&&S.weeds)||{}){const [x,y]=k.split(',').map(Number);if(!weedGround(x,y))delete S.weeds[k]}}
+function spawnWeeds(){S.weeds={};const PRr=pairR('weed:'+S.day);for(let i=0;i<18;i++){const x=FARM.x1+Math.floor(PRr()*(FARM.x2-FARM.x1+1)),y=FARM.y1+Math.floor(PRr()*(FARM.y2-FARM.y1+1)),k=x+','+y;if(weedGround(x,y)&&!S.soil[k]&&!isSolid(x,y)&&!S.placed[k]&&!(S.gr&&S.gr[k]))S.weeds[k]=1}
  /* กอเส้นใยในหมู่บ้าน/ป่ารอบๆ: สุ่มในโซนหาของป่า (ไม่ทับของที่เก็บได้) */
- try{FZ.forEach(z=>{if(z.sum&&season()!==0)return;for(let i=0;i<4;i++){const x=z.r.x1+Math.floor(Math.random()*(z.r.x2-z.r.x1+1)),y=z.r.y1+Math.floor(Math.random()*(z.r.y2-z.r.y1+1)),k=x+','+y;if(!isSolid(x,y)&&!S.soil[k]&&!S.placed[k]&&ground[y]&&ground[y][x]!==2&&ground[y][x]!==5&&!(S.forage&&S.forage[k])&&!(S.gr&&S.gr[k]))S.weeds[k]=1}})}catch(e){}}
+ try{FZ.forEach(z=>{if(z.sum&&season()!==0)return;for(let i=0;i<4;i++){const x=z.r.x1+Math.floor(Math.random()*(z.r.x2-z.r.x1+1)),y=z.r.y1+Math.floor(Math.random()*(z.r.y2-z.r.y1+1)),k=x+','+y;if(!isSolid(x,y)&&!S.soil[k]&&!S.placed[k]&&weedGround(x,y)&&!(S.forage&&S.forage[k])&&!(S.gr&&S.gr[k]))S.weeds[k]=1}})}catch(e){}}
 const FZ=[{r:{x1:2,y1:36,x2:9,y2:41},l:['for:kut','for:mushroom','for:jasmine'],rain:['for:kut','for:mushroom']},{r:{x1:44,y1:30,x2:61,y2:41},l:['for:jasmine','for:mushroom','for:kut'],rain:['for:mushroom','for:kut']},{r:{x1:9,y1:42,x2:62,y2:44},l:['for:shell','for:coconut'],rain:['for:shell']},{r:{x1:7,y1:21,x2:8,y2:33},l:['for:lotus'],rain:['for:lotus','for:lotus']},{r:{x1:3,y1:15,x2:23,y2:19},l:['for:mango'],sum:1}];
 FZ.push({r:{x1:0,y1:-10,x2:63,y2:-3},l:['for:jasmine','for:mushroom','for:kut'],rain:['for:mushroom','for:kut']},{r:{x1:-18,y1:15,x2:-9,y2:40},l:['for:jasmine','for:kut'],rain:['for:kut']},{r:{x1:64,y1:0,x2:81,y2:40},l:['for:mushroom','for:kut','for:jasmine'],rain:['for:mushroom','for:kut']},{r:{x1:-18,y1:42,x2:-1,y2:44},l:['for:shell','for:coconut'],rain:['for:shell']},{r:{x1:64,y1:42,x2:81,y2:44},l:['for:shell','for:coconut'],rain:['for:shell']});
 /* 🌿 ของป่าเพิ่ม: ป่า/ที่ลุ่มได้หน่อไม้ ตะไคร้ ข่า ใบเตย (กล้วยไม้ป่าหายาก) • สวนมะม่วงได้มะขาม/กล้วย • บ่อบัวมีใบเตยริมน้ำ */

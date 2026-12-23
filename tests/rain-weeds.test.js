@@ -1,0 +1,10 @@
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;
+await E("closeM&&closeM();paused=false;toScene('w')");
+const bad=await E("(()=>{let n=0,t=0;for(let d=1;d<=30;d++){S.day=d;spawnWeeds();for(const k in S.weeds){const [x,y]=k.split(',').map(Number);t++;if(ground[y][x]!==0)n++}}return [n,t]})()");
+ok(bad[0]===0&&bad[1]>300,'วัชพืชขึ้นเฉพาะพื้นหญ้า '+bad);
+ok(await E("(()=>{let k;for(let x=20;x<60&&!k;x++)if(ground[43][x]===7)k=x+',43';S.weeds[k]=1;pruneWeeds();return !!k&&!S.weeds[k]})()"),'เก็บกวาดวัชพืชบนทรายจากเซฟเก่า');
+await E("OPT.fp=1;S.rain=1;dirty=1");await p.waitForTimeout(800);
+ok(await E("(()=>{const n=F3.n;f3rain(P.x/TS,P.y/TS,1,0,3,()=>[0]);const d=F3.n-n;F3.n=n;return d>1500})()"),'ฝน 3D สร้างเม็ดฝนในโลก');
+ok(!(await E("FPG.pe||0")),'เรนเดอร์ 3D ไม่มี error');
+await done(g,'rain-weeds')})();
