@@ -5650,9 +5650,10 @@ function f3crop(c,d,x,z){const r=Math.min(1.2,c.d/d.d),ripe=r>=1,wl=!!c.wilt,sd=
 function f3handBuild(px,py,fx,fy,EYE){
  const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw||!F3TM[sw.id])return false;
  const id=sw.id,idle=!P.sw||sw.idle,L=(a,b,t)=>a+(b-a)*t,cl=(v)=>Math.max(0,Math.min(1,v)),E=(t)=>1-Math.pow(1-t,2.2),I=(t)=>t*t*(3-2*t);
- let p=0,pos=[.3,-.3,.46],th=.45,ps=-.15,xr='r',pour=0,sp=null;
+ const rest=id==='hand'?[.36,-.2,.47]:[.3,-.3,.46];/* เคียว/มือ: ยกขึ้นและชิดขวา ไม่ให้แถบเครื่องมือบัง */
+ let p=0,pos=rest.slice(),th=.45,ps=-.15,xr='r',pour=0,sp=null;
  if(P.moving&&idle)pos[1]+=Math.sin((P.wd||0)*.18)*.012;
- const I0=()=>({pos:[.3,-.3,.46],th:.45,ps:-.15});
+ const I0=()=>({pos:rest.slice(),th:.45,ps:-.15});
  if(!idle){
   if(id==='sword'){const pp=swordPose(sw);p=pp.p||0;const cs=Math.max(1,Math.min(5,(sw.cs|0)||1));F3HS.cs=cs;
    const A=[null,[[.9,-.4],[-1.15,1.7]],[[-.95,1.7],[1.0,.2]],[[1.2,1.5],[-1.2,1.5]],[[-.8,2.2],[.9,-.2]],[[0,-1.2],[0,2.1]]][cs];
@@ -5665,11 +5666,16 @@ function f3handBuild(px,py,fx,fy,EYE){
     if(p<.42){const q=E(p/.42);pos=[L(i0.pos[0],.28,q),L(i0.pos[1],-.16,q),L(i0.pos[2],.3,q)];th=L(i0.th,hi,q);ps=L(i0.ps,.1,q)}
     else if(p<.58){const q=I((p-.42)/.16);pos=[L(.28,.2,q),L(-.16,-.3,q),L(.3,.56,q)];th=L(hi,1.5,q);ps=L(.1,0,q)}
     else{const q=E((p-.58)/.42);pos=[L(.2,i0.pos[0],q),L(-.3,i0.pos[1],q),L(.56,i0.pos[2],q)];th=L(1.5,i0.th,q);ps=L(0,i0.ps,q)}}
-   else if(id==='hand'){if(p<.25){const q=E(p/.25);pos=[L(i0.pos[0],.58,q),L(i0.pos[1],-.3,q),L(i0.pos[2],.3,q)];th=L(i0.th,1.35,q);ps=L(i0.ps,.95,q)}
-    else if(p<.62){const q=I((p-.25)/.37);pos=[L(.58,-.15,q),-.3,L(.3,.5,q)];th=1.35;ps=L(.95,-1.0,q)}else{const q=E((p-.62)/.38);pos=[L(-.15,i0.pos[0],q),L(-.3,i0.pos[1],q),L(.5,i0.pos[2],q)];th=L(1.35,i0.th,q);ps=L(-1.0,i0.ps,q)}}
+   else if(id==='hand'){if(p<.25){const q=E(p/.25);pos=[L(i0.pos[0],.6,q),L(i0.pos[1],-.14,q),L(i0.pos[2],.46,q)];th=L(i0.th,1.35,q);ps=L(i0.ps,.95,q)}
+    else if(p<.62){const q=I((p-.25)/.37);pos=[L(.6,-.12,q),-.14,L(.46,.64,q)];th=1.35;ps=L(.95,-1.0,q)}else{const q=E((p-.62)/.38);pos=[L(-.12,i0.pos[0],q),L(-.14,i0.pos[1],q),L(.64,i0.pos[2],q)];th=L(1.35,i0.th,q);ps=L(-1.0,i0.ps,q)}}
    else if(id==='can'){xr='f';pos=[.12,-.28,.56];th=0;ps=0;if(sw.fill){const q=p<.38?E(p/.38):1-I((p-.38)/.62)*.9;pos=[.1,L(-.28,-.62,q),L(.56,.7,q)];th=L(0,1.15,q)}else{const q=Math.sin(I(cl((p-.12)/.76))*Math.PI);th=q*1.15;pour=q}}
    else if(id==='rod'){if(p<.35){const q=E(p/.35);th=L(i0.th,-.5,q);pos=[i0.pos[0],L(i0.pos[1],-.1,q),L(i0.pos[2],.2,q)]}else if(p<.55){const q=I((p-.35)/.2);th=L(-.5,1.5,q);pos=[i0.pos[0],L(-.1,-.3,q),L(.2,.55,q)]}else{const q=E((p-.55)/.45);th=L(1.5,i0.th,q);pos=[i0.pos[0],L(-.3,i0.pos[1],q),L(.55,i0.pos[2],q)]}}
    else{const q=Math.sin(Math.PI*cl((p-.25)/.45));pos=[i0.pos[0]-.05,i0.pos[1]+q*.04,i0.pos[2]+q*.22];th=.2;ps=0;sp=null}}}
+ /* 🤚 มือเปล่า (เก็บเคียวแล้ว): ยื่นออกไป → กำ → ดึงกลับ เหมือน 2D */
+ const bare=id==='hand'&&!!S.hideSickle;let grip=.3;
+ if(bare){const R0=[.31,-.17,.52],R1=[.1,-.11,.8];pos=R0.slice();if(P.moving&&idle)pos[1]+=Math.sin((P.wd||0)*.18)*.012;
+  if(!idle){const k=cl(sw.t/swd(sw).dur);let e;if(k<.42){e=E(k/.42);grip=L(.3,0,e)}else if(k<.6){e=1;grip=I((k-.42)/.18)}else{e=1-I((k-.6)/.4);grip=L(.3,1,e)}
+   pos=[L(R0[0],R1[0],e),L(R0[1],R1[1],e),L(R0[2],R1[2],e)]}}
  if(id==='rod'&&S.fishing&&!P.sw){const fp=f3fishPose(time);pos=fp.pos;th=fp.th;ps=fp.ps;xr='r'}
  const tier=(S.tools&&S.tools[id])|0,H=TIER_HEAD[tier]||TIER_HEAD[2],q=id==='can'?.016:.019;
  const dx=Math.sin(ps),dy=Math.cos(th),dz=Math.sin(th),dl=Math.hypot(dx,dy,dz),d=[dx/dl,dy/dl,dz/dl];
@@ -5678,14 +5684,20 @@ function f3handBuild(px,py,fx,fy,EYE){
  const W=(c)=>[px+c[0]*(-fy)+c[2]*fx,EYE+c[1],py+c[0]*fx+c[2]*fy],T=(x,y,z)=>W([pos[0]+q*(x*xb[0]+y*d[0]+z*zb[0]),pos[1]+q*(x*xb[1]+y*d[1]+z*zb[1]),pos[2]+q*(x*xb[2]+y*d[2]+z*zb[2])]);
  const box=(b)=>{const [x0,y0,z0,x1,y1,z1]=b,col=hc(b[6].length>7?b[6].slice(0,7):b[6]),c=[T(x0,y0,z0),T(x1,y0,z0),T(x1,y1,z0),T(x0,y1,z0),T(x0,y0,z1),T(x1,y0,z1),T(x1,y1,z1),T(x0,y1,z1)];
   f3q(c[0],c[1],c[2],c[3],col);f3q(c[4],c[5],c[6],c[7],col);f3q(c[0],c[1],c[5],c[4],col);f3q(c[3],c[2],c[6],c[7],col);f3q(c[0],c[3],c[7],c[4],col);f3q(c[1],c[2],c[6],c[5],col)};
- F3TM[id](H).forEach(box);
+ if(!bare)F3TM[id](H).forEach(box);
  /* แขน+กำปั้น */
- const o=lookOf(),sl=hc(armTopColor(o)),sk=hc(o.skin),a=[.6,-.78,-.05],b=[pos[0]+.01,pos[1]-.02,pos[2]-.03];
+ const o=lookOf(),sl=hc(armTopColor(o)),sk=hc(o.skin),a=[.6,-.78,.02],b=[pos[0]+.01,pos[1]-.02,pos[2]-.03];
  const ax=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],al=Math.hypot(ax[0],ax[1],ax[2]),u=[ax[0]/al,ax[1]/al,ax[2]/al];let s1=[u[1]*0-u[2]*1,u[2]*0-u[0]*0,u[0]*1-u[1]*0];s1=[ -u[2],0,u[0]];const sl1=Math.hypot(s1[0],s1[1],s1[2])||1;s1=[s1[0]/sl1,0,s1[2]/sl1];const t1=[u[1]*s1[2]-u[2]*s1[1],u[2]*s1[0]-u[0]*s1[2],u[0]*s1[1]-u[1]*s1[0]];
  const lim=(p0,p1,w,col)=>{const cs=[];for(const e of[[-1,-1],[1,-1],[1,1],[-1,1]])cs.push(W([p0[0]+(s1[0]*e[0]+t1[0]*e[1])*w,p0[1]+(s1[1]*e[0]+t1[1]*e[1])*w,p0[2]+(s1[2]*e[0]+t1[2]*e[1])*w]));const ce=[];for(const e of[[-1,-1],[1,-1],[1,1],[-1,1]])ce.push(W([p1[0]+(s1[0]*e[0]+t1[0]*e[1])*w,p1[1]+(s1[1]*e[0]+t1[1]*e[1])*w,p1[2]+(s1[2]*e[0]+t1[2]*e[1])*w]));
-  for(let i=0;i<4;i++){const j=(i+1)%4;f3q(cs[i],cs[j],ce[j],ce[i],col)}f3q(ce[0],ce[1],ce[2],ce[3],col)};
+  for(let i=0;i<4;i++){const j=(i+1)%4;f3q(cs[i],cs[j],ce[j],ce[i],col)}f3q(cs[0],cs[1],cs[2],cs[3],col);f3q(ce[0],ce[1],ce[2],ce[3],col)};
  const m1=[a[0]+ax[0]*.72,a[1]+ax[1]*.72,a[2]+ax[2]*.72];lim(a,m1,.04,sl);lim(m1,b,.032,sk);
- const fp=W([pos[0]+.0,pos[1]-.01,pos[2]-.01]);f3box(.065,.06,.065,0,0,0,sk,[fp[0],fp[1],fp[2],0,0]);
+ if(!bare){const fp=W([pos[0]+.0,pos[1]-.01,pos[2]-.01]);f3box(.065,.06,.065,0,0,0,sk,[fp[0],fp[1],fp[2],0,0])}
+ else{/* ฝ่ามือแบน + นิ้ว 4 นิ้ว 2 ข้อ + นิ้วโป้ง (grip 0=แบ 1=กำ) */
+  const add=(p0,...v)=>v.reduce((a,[d,k])=>[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k],p0);
+  const bar=(p0,p1,ws,wt,col)=>{const ring=q=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(e=>W(add(q,[s1,e[0]*ws],[t1,e[1]*wt])));const A=ring(p0),B=ring(p1);for(let i=0;i<4;i++){const j=(i+1)%4;f3q(A[i],A[j],B[j],B[i],col)}f3q(A[0],A[1],A[2],A[3],col);f3q(B[0],B[1],B[2],B[3],col)};
+  const sk2=[sk[0]*.9,sk[1]*.88,sk[2]*.86],palm=add(b,[u,.068]);bar(b,palm,.038,.019,sk);
+  for(let i=0;i<4;i++){const off=(i-1.5)*.0195,len=[.033,.042,.044,.038][i],g1=.15+1.15*grip,g2=.3+2.3*grip,base=add(palm,[s1,off]),m=add(base,[u,Math.cos(g1)*len],[t1,Math.sin(g1)*len]),tip=add(m,[u,Math.cos(g2)*len*.75],[t1,Math.sin(g2)*len*.75]);bar(base,m,.0088,.0095,i%2?sk:sk2);bar(m,tip,.0082,.0088,i%2?sk:sk2)}
+  const t0=add(b,[u,.016],[s1,.036]),tm=add(t0,[u,.028],[s1,.024-.014*grip],[t1,.008+.018*grip]),tt=add(tm,[u,.028],[s1,.006-.036*grip],[t1,.006+.02*grip]);bar(t0,tm,.012,.012,sk);bar(tm,tt,.01,.01,sk2)}
  /* ลูกเล่น: รอยฟัน, น้ำจากบัว */
  const now=performance.now();
  if(id==='sword'&&sp!=null){const tip=T(0,18.6,0),mid=T(0,6,0);F3HS.hist.push({t:now,tip,mid})}
