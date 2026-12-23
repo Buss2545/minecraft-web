@@ -5945,10 +5945,24 @@ function f3clouds(cw,ch,n,rain){const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),s
 function f3sunDir(){const hr=(S.min/60)%24;let t=(hr-6)/12,moon=false;if(t<0||t>1){moon=true;t=((hr<6?hr+24:hr)-18)/12}t=Math.min(1,Math.max(0,t));const el=Math.max(-.12,Math.sin(Math.PI*t)*1.12),hx=Math.cos(Math.PI*t),hz=.42,hl=Math.hypot(hx,hz),ce=Math.cos(el);return{d:[hx/hl*ce,Math.sin(el),hz/hl*ce],moon,el}}
 function f3Ld(){const s=FPG.sunD;if(!s)return undefined;const d=s.d,v=[d[0]*.85,Math.max(d[1],.6),d[2]*.85],l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l]}
 function f3sunDraw(cw,ch,n,rain){const SD=f3sunDir();FPG.sunD=SD;const fa=P.fa||0,PT=FPT.pit||0,cP=Math.cos(PT),sP=Math.sin(PT),fxx=Math.cos(fa),fyy=Math.sin(fa),F=[fxx*cP,sP,fyy*cP],R=[-fyy,0,fxx],U=[-fxx*sP,cP,-fyy*sP],f=1.4302,asp=cw/ch,d=SD.d,zv=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];if(zv<.04)return;
- const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,r=ch*(SD.moon?.03:.045),al=rain?.18:Math.max(.12,1-f3cover()*.85);if(sx<-r*6||sx>cw+r*6||sy<-r*6||sy>ch+r*6)return;
- const low=clamp(1-SD.el/.55,0,1),col=SD.moon?[226,232,250]:mixc([255,246,205],[255,170,90],low);g.save();
- const gl=g.createRadialGradient(sx,sy,r*.5,sx,sy,r*(SD.moon?4:6.5));gl.addColorStop(0,'rgba('+col[0]+','+col[1]+','+col[2]+','+((SD.moon?.28:.5)*al)+')');gl.addColorStop(1,'rgba('+col[0]+','+col[1]+','+col[2]+',0)');g.fillStyle=gl;g.fillRect(sx-r*7,sy-r*7,r*14,r*14);
- g.fillStyle='rgba('+col[0]+','+col[1]+','+col[2]+','+al+')';g.beginPath();g.arc(sx,sy,r,0,7);g.fill();if(!SD.moon){g.fillStyle='rgba(255,255,255,'+.7*al+')';g.beginPath();g.arc(sx,sy,r*.62,0,7);g.fill()}else{g.fillStyle='rgba(150,160,190,.35)';[[.3,-.2,.22],[-.25,.25,.16]].forEach(q=>{g.beginPath();g.arc(sx+q[0]*r,sy+q[1]*r,q[2]*r,0,7);g.fill()})}g.restore()}
+ const xv=d[0]*R[0]+d[1]*R[1]+d[2]*R[2],yv=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch,low=clamp(1-SD.el/.6,0,1),r=ch*(SD.moon?.03:.034+.016*low),al=rain?.15:Math.max(.12,1-f3cover()*.85);if(sx<-r*13||sx>cw+r*13||sy<-r*13||sy>ch+r*13)return;
+ const hy=ch*(.5+.5*f*Math.tan(PT)),lite=OPT.gfx===0||OPT.saver,rgba=(c,a)=>'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+Math.max(0,Math.min(1,a))+')';
+ const halo=(R0,R1,c,a,mid)=>{const gr=g.createRadialGradient(sx,sy,R0,sx,sy,R1);gr.addColorStop(0,rgba(c,a));gr.addColorStop(mid||.35,rgba(c,a*.34));gr.addColorStop(1,rgba(c,0));g.fillStyle=gr;g.fillRect(sx-R1,sy-R1,R1*2,R1*2)};
+ g.save();g.beginPath();g.rect(0,0,cw,Math.max(0,Math.min(ch,hy)));g.clip();
+ if(SD.moon){const c=[214,224,250];halo(r*.9,r*4.5,c,.3*al);
+  g.globalAlpha=al;const gm=g.createRadialGradient(sx-r*.3,sy-r*.3,r*.1,sx,sy,r*1.04);gm.addColorStop(0,'#fbfcff');gm.addColorStop(.75,'#dfe5f4');gm.addColorStop(.96,'#b6bfd8');gm.addColorStop(1,'rgba(182,191,216,0)');g.fillStyle=gm;g.beginPath();g.arc(sx,sy,r*1.04,0,7);g.fill();
+  /* ที่ราบ "ทะเล" และหลุมอุกกาบาตบนดวงจันทร์ */
+  g.fillStyle='rgba(132,143,174,.34)';[[.28,-.24,.26,.2],[-.24,.22,.2,.24],[-.34,-.3,.14,.12],[.12,.36,.16,.11]].forEach(q=>{g.beginPath();g.ellipse(sx+q[0]*r,sy+q[1]*r,q[2]*r,q[3]*r,.5,0,7);g.fill()});
+  if(!lite)[[.46,.12,.08],[-.02,-.52,.07],[-.54,.04,.06]].forEach(q=>{g.fillStyle='rgba(120,130,160,.45)';g.beginPath();g.arc(sx+q[0]*r,sy+q[1]*r,q[2]*r,0,7);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.arc(sx+q[0]*r+q[2]*r*.25,sy+q[1]*r+q[2]*r*.25,q[2]*r*.5,0,7);g.fill()});
+  g.restore();return}
+ /* ☀️ เที่ยง=ขาวอมเหลือง → ใกล้ขอบฟ้า=ส้มแดง ดวงดูใหญ่ขึ้นและแบนลงเล็กน้อยแบบของจริง */
+ const k=clamp((low-.45)/.55,0,1),col=mixc(mixc([255,244,206],[255,184,92],clamp(low*1.6,0,1)),[255,112,52],k),core=mixc([255,255,252],[255,214,140],k),sq=1-.16*k;
+ g.globalCompositeOperation='lighter';
+ halo(r,r*(lite?7:12),col,.3*al,.3);halo(r*.9,r*3.4,col,.55*al,.4);
+ if(!lite&&!rain){const t=time*.025;for(let i=0;i<14;i++){const a=t+i*Math.PI/7+(i%3)*.11,L=r*(3.2+((i*5)%7)*.42+Math.sin(time*.9+i*2.1)*.25),w=.028+(i%2)*.018,gr=g.createRadialGradient(sx,sy,r,sx,sy,L);gr.addColorStop(0,rgba(col,.2*al));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+Math.cos(a-w)*L,sy+Math.sin(a-w)*L);g.lineTo(sx+Math.cos(a+w)*L,sy+Math.sin(a+w)*L);g.closePath();g.fill()}}
+ if(k>0&&hy>-r&&hy<ch+r){g.save();g.translate(sx,hy);g.scale(1,.2);const gr=g.createRadialGradient(0,0,0,0,0,r*13);gr.addColorStop(0,rgba(col,.55*k*al));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(-r*13,-r*13,r*26,r*26);g.restore()}
+ g.globalCompositeOperation='source-over';g.translate(sx,sy);g.scale(1,sq);
+ const gd=g.createRadialGradient(0,0,0,0,0,r*1.18);gd.addColorStop(0,rgba(core,al));gd.addColorStop(.55,rgba(core,al));gd.addColorStop(.82,rgba(mixc(core,col,.3),al));gd.addColorStop(1,rgba(col,0));g.fillStyle=gd;g.beginPath();g.arc(0,0,r*1.18,0,7);g.fill();g.restore()}
 /* 👤 เงาตัวละครบนพื้น/ผิวน้ำ: ฉายโมเดลที่เพิ่งสร้าง (s0..F3.n) ลงพื้นตามทิศแสงอาทิตย์ แล้วย้อมเป็นสีพื้นที่เข้มลง */
 function f3shadow(s0,tile){const V=F3.V,n=F3.n,SD=FPG.sunD;if(n<=s0||(n-s0)%3||!SD)return;const mf=SD.moon?1.7:1,ky=Math.max(SD.d[1],.3);let sx=-SD.d[0]/ky,sz=-SD.d[2]/ky;const L=Math.hypot(sx,sz);if(L>2.2){sx*=2.2/L;sz*=2.2/L}
  for(let j=s0*9;j<n*9;j+=27){let cx=0,cz=0;for(let k=0;k<3;k++){const o=j+k*9,y=Math.max(0,V[o+1]);V[o]+=y*sx;V[o+2]+=y*sz;cx+=V[o];cz+=V[o+2]}
