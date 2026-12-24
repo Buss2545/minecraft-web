@@ -100,7 +100,7 @@ function publicPlayer(a) {
     sc: a.sc || "w",
     sit: !!a.sit,
     tool: TOOL_IDS.has(a.tool) ? a.tool : "hand",
-    tier: Math.max(0, Math.min(3, a.tier | 0)),
+    tier: Math.max(0, Math.min(4, a.tier | 0)),
     gm: a.gm === 1 ? 1 : 0, // 1 = อุปกรณ์ที่ถือฝังเพชร (ระดับทอง)
     hide: !!a.hide,
     sw: TOOL_IDS.has(a.sw) ? a.sw : "",
@@ -766,7 +766,7 @@ export class GameRoom extends DurableObject {
         sc: typeof data.sc === "string" && data.sc ? data.sc.slice(0, 40) : data.w === false ? "x" : "w",
         sit: !!data.sit,
         tool: TOOL_IDS.has(data.tool) ? data.tool : player.tool || "hand",
-        tier: Math.max(0, Math.min(3, Number(data.tier) | 0)),
+        tier: Math.max(0, Math.min(4, Number(data.tier) | 0)),
         gm: data.gm === 1 ? 1 : 0,
         hide: !!data.hide,
         sw: TOOL_IDS.has(data.sw) ? data.sw : "",
