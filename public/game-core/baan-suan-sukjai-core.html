@@ -6449,6 +6449,11 @@ function fpRender(){
  const up=e=>{if(FPT.drag===e.pointerId){FPT.drag=null;lx=null}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
 /* 🖱️ เมาส์บนคอม (บุคคลที่ 1) แบบ Minecraft: คลิกครั้งแรกล็อกเมาส์ ขยับเมาส์หันมอง • คลิกซ้าย (กดค้างได้) = ขุด/ตัด/ตี/ทำงานด้วยเครื่องมือในมือ • คลิกขวา = ใช้/วาง/คุย/เก็บ (ไม่ฟาดเครื่องมือ) • ลูกกลิ้ง = เปลี่ยนช่องเครื่องมือ • Esc = ปล่อยเมาส์ */
 (()=>{let lmb=0;const menuOn=()=>{try{return M.classList.contains('on')}catch(e){return false}};
+ /* want = ผู้เล่นล็อกเมาส์อยู่ แล้วเกมปลดเอง (เมนู/นอน/เดินทาง) → ล็อกกลับให้เอง • ถ้าผู้เล่นกด Esc เอง ไม่แย่งเมาส์คืน */
+ let want=0,self=0,tries=0;
+ const free=()=>want&&fpOn()&&!menuOn()&&!paused&&started&&document.pointerLockElement!==cv&&document.hasFocus()&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv){want=1;self=0;tries=0}else{if(!self&&!menuOn()&&!paused)want=0;self=0}});
+ addEventListener('keydown',e=>{if(e.code!=='Escape'&&e.code!=='KeyV'&&free())fpRelock()});
  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!fpOn()||menuOn()||LAYON)return;
   if(document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
   e.preventDefault();if(paused||!started)return;
@@ -6457,7 +6462,8 @@ function fpRender(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&fpOn()&&!menuOn()){FPT.d+=e.movementX*.0032;FPT.dp-=e.movementY*.0028}});
  cv.addEventListener('wheel',e=>{if(document.pointerLockElement!==cv||!fpOn()||menuOn())return;e.preventDefault();hbStep(e.deltaY>0?1:-1)},{passive:false});
  cv.addEventListener('contextmenu',e=>{if(fpOn())e.preventDefault()});
- setInterval(()=>{cv.style.cursor=(fpOn()&&!menuOn()&&!paused&&IM!=='touch')?'none':'';if(document.pointerLockElement===cv&&(!fpOn()||menuOn()||paused)){lmb=0;try{document.exitPointerLock()}catch(e){}}
+ setInterval(()=>{cv.style.cursor=(fpOn()&&!menuOn()&&!paused&&IM!=='touch')?'none':'';if(document.pointerLockElement===cv&&(!fpOn()||menuOn()||paused)){lmb=0;self=1;try{document.exitPointerLock()}catch(e){}}
+  else if(free()&&tries<3){tries++;fpRelock()}if(menuOn()||paused)tries=0;
   if(lmb&&fpOn()&&!menuOn()&&!paused&&started&&!P.sw&&!CHG.on){HITONLY=1;try{pressA(true)}finally{HITONLY=0}}},140)})();
 /* 🖱️ ปิดเมนู (Q/ปุ่มปิด) แล้วล็อกเมาส์กลับทันที (ในมือคอมบุคคลที่ 1 ไม่ต้องคลิกอีก) และซ่อนเคอร์เซอร์ตอนเล่น */
 function fpRelock(){try{if(!fpOn()||IM==='touch'||IM==='pad'||document.pointerLockElement===cv)return;const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
