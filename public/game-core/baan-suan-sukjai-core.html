@@ -4748,9 +4748,9 @@ function drawPersonShadows(x0,x1,y0,y1){if(scene!=='w'||OPT.saver)return;const s
  NPCS.forEach(n=>{const r=S.npcR[n.id];if(!r||r.inside)return;cast(r.x,r.y,()=>{if(!nDraw(n,r))person(g,r.x,r.y,n.look,r.dir||'d',wfd(r.moving,r.wd,2))})});
  RFL.forEach(o=>cast(o[0],o[1],o[2]))}
 /* เอฟเฟกต์ลอยเหนือภาพ (พิกัดหน้าจอ) เรียกหลัง drawLighting */
-function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save();
+function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60,r3d=scene==='w'&&fpOn()&&FPG.ok!==false;g.save();
  const dayk=!S.rain&&scene==='w'&&hr>=6.5&&hr<17.5?ssm((hr-6.5)/1.5)*ssm((17.5-hr)/1.5):0;
- if(dayk>.02&&!OPT.saver){
+ if(dayk>.02&&!OPT.saver&&!r3d){
   /* เงาเมฆลอยผ่านพื้น (สมจริง): ลอยตามลม ความเข้มหายใจเข้าออก เงาเล็กลอยตามเป็นกลุ่ม ฤดูฝนเมฆเยอะ/เข้มกว่า */
   cloudShadowSprites();const nC=season()===1?9:season()===2?5:7,dens=(season()===1?1.25:1)*(.8+.2*Math.sin(time*.05));
   for(let i=0;i<nC;i++){const sp=.6+(i%5)*.11,wx=((((i*911+WIND.cx*sp)%(MW*TS+1200))+(MW*TS+1200))%(MW*TS+1200))-600,wy=(((i*517+WIND.cy*sp)%(MH*TS+400))+(MH*TS+400))%(MH*TS+400)-200,sc=1.05+(i%4)*.38,sw=384*sc,sh=224*sc*(.9+.15*Math.sin(time*.03+i)),sx=(wx-cam.x)*Z,sy=(wy-cam.y)*Z;
@@ -4764,13 +4764,13 @@ function drawWeatherFx(){fxSprites();const ww=W/DPR,hh=H/DPR,hr=S.min/60;g.save(
    g.beginPath();g.moveTo(bx,-10);g.lineTo(bx+bw,-10);g.lineTo(bx+bw+dr,by);g.lineTo(bx+dr,by);g.closePath();g.fill()}
   g.globalCompositeOperation='source-over'}
  /* หมอกเช้าหน้าหนาว */
- const f=fogLevel();
+ const f=r3d?0:fogLevel();
  if(f>.01){const gr=g.createLinearGradient(0,0,0,hh);gr.addColorStop(0,'rgba(232,238,246,'+(.14*f)+')');gr.addColorStop(1,'rgba(232,238,246,'+(.38*f)+')');g.fillStyle=gr;g.fillRect(0,0,ww,hh);
   for(let i=0;i<(OPT.saver?3:7);i++){const x=((i*173+time*(6+i*2.1))%(ww+560))-280,y=hh*(.12+((i*.137)%.78))+Math.sin(time*.25+i*1.7)*16,w=430+(i%3)*150,h2=150+(i%2)*70;
    g.globalAlpha=Math.min(1,.55*f*(.7+.3*Math.sin(time*.3+i)));g.drawImage(FOGS,x-w/2-cam.x*.15%60,y-h2/2,w,h2)}}
  g.globalAlpha=1;
  /* วันหิมะตก: เกล็ดหิมะ 3 ชั้น + หมอกเย็น + แสงขาวนวลทั้งฉาก (ปีละวันเดียว) */
- if(snowDay()){const sn=1-.7*((SHD||skyState()).n||0),ssl=Math.max(-.5,Math.min(.5,-WIND.vx*.35));/* กลางคืนลดแสงขาวไม่ให้ฉากซีด • เกล็ดหิมะลอยเอียงตามลม */const hz=g.createLinearGradient(0,0,0,hh);hz.addColorStop(0,'rgba(215,230,248,'+(.26*sn).toFixed(3)+')');hz.addColorStop(1,'rgba(236,244,255,'+(.34*sn).toFixed(3)+')');g.fillStyle=hz;g.fillRect(0,0,ww,hh);
+ if(snowDay()&&!r3d){const sn=1-.7*((SHD||skyState()).n||0),ssl=Math.max(-.5,Math.min(.5,-WIND.vx*.35));/* กลางคืนลดแสงขาวไม่ให้ฉากซีด • เกล็ดหิมะลอยเอียงตามลม */const hz=g.createLinearGradient(0,0,0,hh);hz.addColorStop(0,'rgba(215,230,248,'+(.26*sn).toFixed(3)+')');hz.addColorStop(1,'rgba(236,244,255,'+(.34*sn).toFixed(3)+')');g.fillStyle=hz;g.fillRect(0,0,ww,hh);
   [[46,26,2.2,.9],[34,40,3.2,.8],[22,58,4.6,.95]].forEach(([n,sp,r,al],L)=>{g.fillStyle='rgba(255,255,255,'+al+')';for(let i=0;i<(OPT.saver?n>>1:n);i++){const yy=((i*61.3+L*37)+time*sp)%(hh+30)-15,xx=((((i*113.7+L*71+Math.sin(time*.7+i*1.3+L)*18-yy*ssl)%ww)+ww)%ww);g.beginPath();g.arc(xx,yy,r,0,7);g.fill()}})}
  /* ฝนตก: 3 ชั้นความลึก + วงน้ำกระเซ็นบนพื้น + ม่านฝนจางๆ */
  if(S.rain){const stg=SHD||skyState(),gk=(1-(stg.n||0))*(OPT.saver?.7:1);if(gk>.02){const gm=g.createLinearGradient(0,0,0,hh);gm.addColorStop(0,'rgba(22,30,50,'+(.44*gk).toFixed(3)+')');gm.addColorStop(1,'rgba(30,40,62,'+(.28*gk).toFixed(3)+')');g.fillStyle=gm;g.fillRect(0,0,ww,hh);
@@ -5415,6 +5415,20 @@ function f3tuft(x,z,kind,seed){
   f3ell(.028,.012,kind==='w'?.28+i%3*.05:.2+i%3*.04,0,0,(kind==='w'?.28:.2)*.95,hc(kind==='w'?(i%2?'#7a9a3a':'#8fae45'):(i%2?'#5cae44':'#3f8f35')),[x+Math.cos(a)*r,.03,z+Math.sin(a)*r,a,-.5-(i%3)*.15+s],5,3)}
  if(kind==='w')f3ell(.05,.03,.05,0,.09,0,hc('#e8d84a'),[x,.1,z,0,0],5,3)}
 /* 🌧️ ฝนแบบ 3D: เม็ดฝนอยู่ในโลกจริง (เดิน/หันแล้วมีระยะใกล้-ไกล เอียงตามลม) + น้ำกระเด็นตอนตกถึงพื้น และวงน้ำเล็กๆ • กราฟิกสูงเม็ดแน่นขึ้น */
+/* 💡 วงแสงไฟทาง/กองไฟ: แอ่งแสงกลมบนพื้น + รัศมีรอบโคม ไล่จางถึงขอบ (บวกแสงทับ ไม่เป็นสี่เหลี่ยมตามช่อง) */
+function f3glow(gl,L,list,px,py,EYE){const V=[],v=(p,c)=>V.push(p[0],p[1],p[2],0,1,0,c[0],c[1],c[2]),Z=[0,0,0],N=20,
+  fan=(ctr,pt,C0,C1)=>{for(let i=0;i<N;i++){const a=i/N*Math.PI*2,b=(i+1)/N*Math.PI*2,m0=pt(a,.5),m1=pt(b,.5),o0=pt(a,1),o1=pt(b,1);v(ctr,C0);v(m0,C1);v(m1,C1);v(m0,C1);v(o0,Z);v(o1,Z);v(m0,C1);v(o1,Z);v(m1,C1)}};
+ for(const q of list){const k=Math.min(1,q.k),R=q.r*.92;fan([q.x,.085,q.z],(a,t)=>[q.x+Math.cos(a)*R*t,.085,q.z+Math.sin(a)*R*t],[.66*k,.48*k,.19*k],[.32*k,.23*k,.09*k]);
+  let dx=px-q.x,dy=EYE-q.h,dz=py-q.z;const d=Math.hypot(dx,dy,dz)||1;if(d<.8)continue;dx/=d;dy/=d;dz/=d;const rl=Math.hypot(dx,dz)||1,r=[-dz/rl,0,dx/rl],u=[dy*r[2]-dz*r[1],dz*r[0]-dx*r[2],dx*r[1]-dy*r[0]],C=[q.x+dx*.3,q.h+dy*.3,q.z+dz*.3],S0=.62;
+  fan(C,(a,t)=>[0,1,2].map(i=>C[i]+(r[i]*Math.cos(a)+u[i]*Math.sin(a))*S0*t),[.62*k,.48*k,.22*k],[.15*k,.11*k,.045*k])}
+ const buf=FPG.gbuf||(FPG.gbuf=gl.createBuffer());gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);
+ [['aP',0],['aN',3],['aC',6]].forEach(q2=>gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4));
+ gl.uniform3f(L.uSun,0,0,0);gl.uniform3f(L.uAmb,1,1,1);gl.uniform3f(L.uTint,1,1,1);gl.uniform3f(L.uFog,0,0,0);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);/* ไม่แตะค่าโปร่ง: บนท้องฟ้าจะไม่กลายเป็นวงดำ */gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,V.length/9);gl.depthMask(true);gl.disable(gl.BLEND)}
+function f3snow(px,py,tm){const N=(OPT.gfx===0||OPT.saver)?160:OPT.gfx===2?620:380,BOX=16,TOP=5,md=v=>((v%BOX)+BOX)%BOX,wx=(WIND.vx||0)*.5,wz=(WIND.vy||0)*.35,C=[[1.25,1.28,1.35],[1.1,1.15,1.25]],
+  near=BLD.filter(b=>b.x2>=px-10&&b.x1<=px+10&&b.y2>=py-10&&b.y1<=py+10);
+ for(let i=0;i<N;i++){const sp=.55+(i%7)*.09,y=TOP-((tm*sp+i*1.937)%TOP),sw=Math.sin(tm*.9+i*1.7)*.18,x=px+md(i*.754877*BOX+wx*tm+sw-px)-BOX/2,z=py+md(i*.569840*BOX+wz*tm+Math.cos(tm*.7+i)*.14-py)-BOX/2;
+  if(Math.abs(x-px)<.55&&Math.abs(z-py)<.55)continue;if(y<3.2&&near.some(b=>x>=b.x1-.15&&x<=b.x2+1.15&&z>=b.y1-.15&&z<=b.y2+1.15))continue;const s=.012+(i%3)*.005;f3ab(x-s,y-s,z-s,x+s,y+s,z+s,C[i%3?0:1])}}
 function f3rain(px,py,fx,fy,tm,tileInfo){const hi=OPT.gfx===2,lo=OPT.gfx===0||!!OPT.saver,N=lo?120:hi?460:300,BOX=14,TOP=5,rx=-fy,rz=fx,
   wx=Math.max(-.28,Math.min(.28,(WIND.vx||0)*.22)),wz=Math.max(-.2,Math.min(.2,(WIND.vy||0)*.16)),C=[hc('#cfdff0'),hc('#eef6ff')],md=v=>((v%BOX)+BOX)%BOX;
  /* ใต้หลังคาอาคารไม่มีฝน */
@@ -5436,6 +5450,7 @@ function fpRender3D(){
  /* ท้องฟ้า (2D) */
  let top=mixc([84,150,230],[10,16,46],n),hz=mixc([176,214,246],[40,44,86],n);hz=mixc(hz,[250,186,138],clamp(st.warm,0,1)*.6*(1-n));top=mixc(top,[120,138,196],clamp(st.warm,0,1)*.3*(1-n));
  if(rain){top=mixc(top,[112,122,136],.7);hz=mixc(hz,[150,158,168],.7)}
+ if(snowDay()){top=mixc(top,[150,164,188],.7*(1-n*.7));hz=mixc(hz,[214,222,236],.7*(1-n*.7))}
  g.setTransform(1,0,0,1,0,0);f3skyBg(top,hz,cw,ch,n,rain);
  /* สร้างตาข่าย */
  F3.n=0;const VD=f3viewD(),R=VD.R,R2=R*R,ix0=Math.floor(px-R),ix1=Math.ceil(px+R),iy0=Math.floor(py-R),iy1=Math.ceil(py+R);
@@ -5446,8 +5461,8 @@ function fpRender3D(){
  const WAVE=OPT.gfx===2&&!OPT.saver&&F3_PC;
  const SPL=[];if(n>.25){BLD.forEach(b=>{try{if(bOff(b)||b.type==='barn'||b.id==='player'&&false)return;WL_B=b;if(winLit())SPL.push(b)}catch(e){}})}
  /* 💡 วงแสงจากเสาไฟ/ตะเกียงบนพื้น (เวลาเดียวกับที่โคมติด) */
- const LPL=[],lpk=Math.max(tpoleNight(),rain?.45:0);if(lpk>0)PROPS.forEach(q=>{if(q.t==='lamp'&&q.x>=ix0-4&&q.x<=ix1+4&&q.y>=iy0-4&&q.y<=iy1+4)LPL.push([q.x+.5+(q.old?0:.63),q.y+.5,q.old?2.4:3.1])});
- if(lpk>0&&CAMPS&&campLit())LPL.push([CAMPS.x+.5,CAMPS.y+.5,3+.15*Math.sin(time*9)]);
+ const LPL=[],LPH=[],lpk=Math.max(tpoleNight(),rain?.45:0);if(lpk>0)PROPS.forEach(q=>{if(q.t==='lamp'&&q.x>=ix0-4&&q.x<=ix1+4&&q.y>=iy0-4&&q.y<=iy1+4){LPL.push([q.x+.5+(q.old?0:.63),q.y+.5,q.old?2.4:3.1]);LPH.push(q.old?1.18:1.89)}});
+ if(lpk>0&&CAMPS&&campLit())LPL.push([CAMPS.x+.5,CAMPS.y+.5,3+.15*Math.sin(time*9)]),LPH.push(.35);
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
   const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,wo=!rxv&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
@@ -5456,7 +5471,6 @@ function fpRender3D(){
   if(rain&&t!==2&&t!==5){col[0]*=.84;col[1]*=.86;col[2]=Math.min(1,col[2]*.9)}
   let csub=0;if(CSH.length){const cx0=tx+.5,cz0=ty+.5;for(const q of CSH){if(Math.hypot((cx0-q[0])/q[2],(cz0-q[1])/q[3])<1.4){csub=1;break}}}
   if(SPL.length&&t!==2&&t!==5){let sf=0;for(const b of SPL){const cx=tx+.5,cy=ty+.5;if(cx<b.x1-.6||cx>b.x2+1.6)continue;const dy=cy-(b.y2+1);if(dy<0||dy>3.4)continue;const ex=Math.min(1,Math.min(cx-(b.x1-.6),(b.x2+1.6)-cx)/1.2);sf=Math.max(sf,(1-dy/3.4)*ex)}if(sf>0){const k=sf*.62*Math.min(1,n*1.3);col[0]+=(1.25-col[0])*k;col[1]+=(1.0-col[1])*k;col[2]+=(.5-col[2])*k}}
-  if(LPL.length&&t!==2&&t!==5){let lf=0;for(const q of LPL){const d=Math.hypot(tx+.5-q[0],ty+.5-q[1]);if(d<q[2])lf=Math.max(lf,1-d/q[2])}if(lf>0){const k=Math.min(.8,lf*1.05)*lpk;col[0]+=(3.2-col[0])*k;col[1]+=(2.4-col[1])*k;col[2]+=(1.0-col[2])*k}}
   let wd2=99;
   if(WAVE&&(t===2||t===5)&&(wd2=Math.hypot(tx+.5-px,ty+.5-py))<14){ /* 🌊 น้ำกระเพื่อมแบบการ์ตูน (PC + ภาพสูง): ผิวน้ำแบ่ง 3×3 ยกลอนคลื่น ยอดคลื่นสว่าง + วงน้ำขยายเป็นสี่เหลี่ยม */
    const am=Math.min(1,(14-wd2)/4),N=3,wy=(x,z)=>(Math.sin(tm*1.5+x*1.9+z*1.3)*.022+Math.sin(tm*1.15-x*1.2+z*2.2)*.016+Math.sin(tm*.8+x*.6-z*.9)*.012)*am;
@@ -5552,7 +5566,12 @@ function fpRender3D(){
   for(let s=0;s<=N;s++){const t=s/N,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,y=a[1]+(b[1]-a[1])*t-sag*4*t*(1-t);if(q0){f3q([q0[0],q0[1],q0[2]],[x,y,z],[x,y+.012,z],[q0[0],q0[1]+.012,q0[2]],lc);f3q([q0[0],q0[1],q0[2]],[x,y,z],[x+.012,y,z+.012],[q0[0]+.012,q0[1],q0[2]+.012],lc)}q0=[x,y,z]}}}catch(e){FPG.pe=(FPG.pe||0)+1}
  /* ช่องเป้าหมาย */
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.1,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
- f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);else c=mixc(c,[205,212,224],f3cover()*.28*(1-n));return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38+(rain?0:f3cover()*.05),sun:(.46-n*.34)*(rain?1:1-f3cover()*.35),fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:(()=>{const ms=rain?0:clamp(1-Math.abs(S.min-360)/150,0,1)*(.55+.45*f3cover());return ms>0?[VD.fd[0]*(1-.55*ms),VD.fd[1]*(1-.4*ms)]:VD.fd})(),rain,tm,labs,Ld:f3Ld()})}
+ /* 🌨️ หิมะ 3D (เกล็ดอยู่ในโลกจริง ไม่ติดหน้าจอ) */
+ if(snowDay())try{f3snow(px,py,tm)}catch(e){FPG.pe=(FPG.pe||0)+1}
+ /* 🌫️ หมอกเช้าหน้าหนาว/หมอกหิมะ: หมอกตามระยะจริง + ท้องฟ้าขาวขึ้น */
+ const FG=Math.max(fogLevel(),snowDay()?.35:0);if(FG>0){const FC=[222,230,240].map(v=>v*(1-.62*n));hz=mixc(hz,FC,FG*.85);g.save();g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,ch),rgb=FC.map(v=>v|0).join(',');gr.addColorStop(0,'rgba('+rgb+','+(.45*FG).toFixed(3)+')');gr.addColorStop(.5,'rgba('+rgb+','+(.85*FG).toFixed(3)+')');gr.addColorStop(1,'rgba('+rgb+','+(.85*FG).toFixed(3)+')');g.fillStyle=gr;g.fillRect(0,0,cw,ch);g.restore()}
+ const GLOW=lpk>0?LPL.map((q,i)=>({x:q[0],z:q[1],r:q[2],k:lpk,h:LPH[i]})):[];
+ f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE,glow:GLOW,tint:(()=>{let c=mixc([255,255,255],[255,208,150],clamp(st.warm,0,1)*.45);c=mixc(c,[110,128,190],n*.7);if(rain)c=mixc(c,[200,208,220],.25);else c=mixc(c,[205,212,224],f3cover()*.28*(1-n));return[c[0]/255,c[1]/255,c[2]/255]})(),amb:.66-n*.38+(rain?0:f3cover()*.05),sun:(.46-n*.34)*(rain?1:1-f3cover()*.35),fog:[hz[0]/255,hz[1]/255,hz[2]/255],fd:(()=>{const ms=rain?0:clamp(1-Math.abs(S.min-360)/150,0,1)*(.55+.45*f3cover());const d=ms>0?[VD.fd[0]*(1-.55*ms),VD.fd[1]*(1-.4*ms)]:VD.fd;return FG>0?[d[0]*(1-.85*FG),d[1]*(1-.62*FG)]:d})(),rain,tm,labs,Ld:f3Ld()})}
 
 /* ===== ✋ เครื่องมือในมือบุคคลที่ 1 แบบ 3 มิติ + แอนิเมชันฟาด/ขุด/ฟัน ===== */
 const F3HS={hist:[],cs:0};
@@ -5772,6 +5791,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain
  gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);gl.bufferData(gl.ARRAY_BUFFER,F3.V.subarray(0,F3.n*9),gl.DYNAMIC_DRAW);
  [['aP',0],['aN',3],['aC',6]].forEach(q2=>{gl.enableVertexAttribArray(L[q2[0]]);gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4)});
  {const CL=FPG.cl;FPG.cl=null;if(CL&&CL[1]===hs0&&CL[1]>CL[0]){gl.uniform2f(L.uFd,33,52);gl.drawArrays(gl.TRIANGLES,CL[0],CL[1]-CL[0]);gl.uniform2f(L.uFd,fd[0],fd[1]);gl.drawArrays(gl.TRIANGLES,0,CL[0])}else gl.drawArrays(gl.TRIANGLES,0,hs0)}
+ if(c.glow&&c.glow.length)try{f3glow(gl,L,c.glow,px,py,EYE);gl.uniform3f(L.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L.uAmb,amb,amb,amb*1.02);gl.uniform3f(L.uFog,fog[0],fog[1],fog[2]);gl.uniform3f(L.uTint,tint[0],tint[1],tint[2]);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.buf);[['aP',0],['aN',3],['aC',6]].forEach(q2=>gl.vertexAttribPointer(L[q2[0]],3,gl.FLOAT,false,36,q2[1]*4))}catch(e){FPG.pe=(FPG.pe||0)+1;gl.depthMask(true);gl.disable(gl.BLEND)}
  if(F3SL.length&&FPG.p2){try{const L2=FPG.l2,q=[];const vis2=F3SL.filter(l=>{const o=l[4],dx=l[0]-px,dz=l[2]-py,zv=dx*fx+dz*fy;return zv>.4&&zv<18&&((px-l[0])*o.face[0]+(py-l[2])*o.face[1])>.2});
   gl.useProgram(FPG.p2);gl.uniform3f(L2.uCam,px,EYE,py);gl.uniform3f(L2.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L2.uR,-fy,0,fx);gl.uniform3f(L2.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L2.uPr,f/asp,f,a,b);gl.uniform3f(L2.uSun,sun,sun*.96,sun*.9);gl.uniform3f(L2.uAmb,amb,amb,amb*1.02);gl.uniform3f(L2.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(L2.uFd,fd[0],fd[1]);gl.uniform3f(L2.uTint,tint[0],tint[1],tint[2]);gl.uniform1i(L2.uT,0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,FPG.qb);gl.enableVertexAttribArray(L2.aP);gl.enableVertexAttribArray(L2.aU);gl.vertexAttribPointer(L2.aP,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(L2.aU,2,gl.FLOAT,false,20,12);
