@@ -4852,7 +4852,7 @@ const FPG={ok:null,gl:null,c:document.createElement('canvas'),pr:null,buf:null,l
 const F3={V:new Float32Array(9*900000),n:0,MAX:900000};
 const F3H={};
 function fpGLInit(){if(FPG.ok===false&&!FPG.lost&&FPG.retry&&performance.now()>FPG.retry){FPG.ok=null;FPG.retry=0}if(FPG.ok!==null)return FPG.ok;FPG.ok=false;try{
- const gl=FPG.c.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return false;
+ const gl=FPG.c.getContext('webgl',{alpha:true,antialias:F3_PC,premultipliedAlpha:true});if(!gl)return false;
  const vs=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 uCam;uniform vec3 uF;uniform vec3 uR;uniform vec3 uU;uniform vec4 uPr;varying vec3 vC;varying vec3 vN;varying float vD;
  void main(){vec3 d=aP-uCam;float xv=dot(d,uR);float yv=dot(d,uU);float zv=dot(d,uF);gl_Position=vec4(xv*uPr.x,yv*uPr.y,zv*uPr.z+uPr.w,zv);vC=aC;vN=aN;vD=zv;}`;
  const fs=`precision mediump float;uniform vec3 uL;uniform vec3 uSun;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uTint;uniform vec2 uFd;varying vec3 vC;varying vec3 vN;varying float vD;
@@ -5041,10 +5041,13 @@ function f3building(b,lit){if(b.id==='school'){f3school(b,lit);return}if(b.id===
 function f3triN(a,b,c,na,nb,nc,col){if(F3.n+3>F3.MAX)return;const V=F3.V;let o=F3.n*9;[[a,na],[b,nb],[c,nc]].forEach(q=>{V[o++]=q[0][0];V[o++]=q[0][1];V[o++]=q[0][2];V[o++]=q[1][0];V[o++]=q[1][1];V[o++]=q[1][2];V[o++]=col[0];V[o++]=col[1];V[o++]=col[2]});F3.n+=3}
 function f3xf(T){const cp=Math.cos(T[4]||0),sp=Math.sin(T[4]||0),cy=Math.cos(T[3]||0),sy=Math.sin(T[3]||0);return(x,y,z,tr)=>{const y2=y*cp-z*sp,z2=y*sp+z*cp,x3=x*cy+z2*sy,z3=-x*sy+z2*cy;return tr?[x3+T[0],y2+T[1],z3+T[2]+F3ZO]:[x3,y2,z3]}}
 /* ทรงรี (เรียบ มีนอร์มอลต่อจุด) */
-function f3ell(rx,ry,rz,ox,oy,oz,col,T,seg,rg){seg=seg||10;rg=rg||6;const X=f3xf(T),G=[];for(let r=0;r<=rg;r++){const ph=Math.PI*r/rg,sp=Math.sin(ph),cp=Math.cos(ph),row=[];for(let s=0;s<=seg;s++){const th=2*Math.PI*s/seg,ux=sp*Math.cos(th),uy=cp,uz=sp*Math.sin(th);row.push([X(ox+rx*ux,oy+ry*uy,oz+rz*uz,1),X(ux/rx,uy/ry,uz/rz,0)])}G.push(row)}
+/* 📱 LOD มือถือ: ชิ้นกลม/ทรงกระบอกที่อยู่ไกลกล้องใช้เหลี่ยมน้อยลง (ตาแทบไม่เห็นต่าง แต่จุดลดลงมาก) */
+const F3LOD={on:0,x:0,z:0};
+function f3lodSeg(X,ox,oy,oz,seg){const c=X(ox,oy,oz,1),d=(c[0]-F3LOD.x)*(c[0]-F3LOD.x)+(c[2]-F3LOD.z)*(c[2]-F3LOD.z);return d>121?Math.min(seg,5):d>36?Math.min(seg,6):d>9?Math.min(seg,8):seg}
+function f3ell(rx,ry,rz,ox,oy,oz,col,T,seg,rg){seg=seg||10;rg=rg||6;const X=f3xf(T),G=[];if(F3LOD.on){const s=f3lodSeg(X,ox,oy,oz,seg);if(s<seg){rg=Math.min(rg,Math.max(3,s-2));seg=s}}for(let r=0;r<=rg;r++){const ph=Math.PI*r/rg,sp=Math.sin(ph),cp=Math.cos(ph),row=[];for(let s=0;s<=seg;s++){const th=2*Math.PI*s/seg,ux=sp*Math.cos(th),uy=cp,uz=sp*Math.sin(th);row.push([X(ox+rx*ux,oy+ry*uy,oz+rz*uz,1),X(ux/rx,uy/ry,uz/rz,0)])}G.push(row)}
  for(let r=0;r<rg;r++)for(let s=0;s<seg;s++){const a=G[r][s],b=G[r][s+1],c=G[r+1][s+1],d=G[r+1][s];f3triN(a[0],b[0],c[0],a[1],b[1],c[1],col);f3triN(a[0],c[0],d[0],a[1],c[1],d[1],col)}}
 /* กรวย/ทรงกระบอกเรียว (ฐาน oy ขึ้นไป h) */
-function f3cyl(rbx,rbz,rtx,rtz,h,ox,oy,oz,col,T,seg){seg=seg||10;const X=f3xf(T),B=[],Tp=[];for(let s=0;s<=seg;s++){const th=2*Math.PI*s/seg,cx=Math.cos(th),sz=Math.sin(th),n=X(cx/Math.max(rbx,rtx,.001),(Math.max(rbx,rtx)-Math.min(rbx,rtx))/Math.max(h,.001)*.4,sz/Math.max(rbz,rtz,.001),0);B.push([X(ox+rbx*cx,oy,oz+rbz*sz,1),n]);Tp.push([X(ox+rtx*cx,oy+h,oz+rtz*sz,1),n])}
+function f3cyl(rbx,rbz,rtx,rtz,h,ox,oy,oz,col,T,seg){seg=seg||10;const X=f3xf(T),B=[],Tp=[];if(F3LOD.on)seg=f3lodSeg(X,ox,oy,oz,seg);for(let s=0;s<=seg;s++){const th=2*Math.PI*s/seg,cx=Math.cos(th),sz=Math.sin(th),n=X(cx/Math.max(rbx,rtx,.001),(Math.max(rbx,rtx)-Math.min(rbx,rtx))/Math.max(h,.001)*.4,sz/Math.max(rbz,rtz,.001),0);B.push([X(ox+rbx*cx,oy,oz+rbz*sz,1),n]);Tp.push([X(ox+rtx*cx,oy+h,oz+rtz*sz,1),n])}
  for(let s=0;s<seg;s++){f3triN(B[s][0],B[s+1][0],Tp[s+1][0],B[s][1],B[s+1][1],Tp[s+1][1],col);f3triN(B[s][0],Tp[s+1][0],Tp[s][0],B[s][1],Tp[s+1][1],Tp[s][1],col)}
  if(rtx>.001){const c=X(ox,oy+h,oz,1),nu=X(0,1,0,0);for(let s=0;s<seg;s++)f3triN(c,Tp[s][0],Tp[s+1][0],nu,nu,nu,col)}}
 /* 🌴 ต้นมะพร้าว 3D (ตรงกับ drawCoconut ใน 2D): ลำต้นเอียงโค้งเป็นปล้อง โคนบาน ทางมะพร้าว 9 ใบห้อยโค้ง และลูกมะพร้าวใต้ยอด */
@@ -5457,7 +5460,7 @@ function f3rain(px,py,fx,fy,tm,tileInfo){const hi=OPT.gfx===2,lo=OPT.gfx===0||!!
   else if(ph<.85){const r=.05+(ph-.42)*.34,w=.008;f3ab(x-r,y,z-r,x+r,y+.003,z-r+w,sc);f3ab(x-r,y,z+r-w,x+r,y+.003,z+r,sc);f3ab(x-r,y,z-r,x-r+w,y+.003,z+r,sc);f3ab(x+r-w,y,z-r,x+r,y+.003,z+r,sc)}}}
 function fpRender3D(){
  if(!fpGLInit())return false;
- const cw=cv.width,ch=cv.height,gl=FPG.gl,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?.85:1;
+ const cw=cv.width,ch=cv.height,gl=FPG.gl,q=OPT.gfx===0||OPT.saver?2:OPT.gfx===2?(F3_PC?.85:1):F3_PC?1:1.35;
  const NW=Math.max(320,Math.round(cw/q)),NH=Math.max(180,Math.round(ch/q));
  if(FPG.c.width!==NW||FPG.c.height!==NH){FPG.c.width=NW;FPG.c.height=NH}
  fpBuild();if(P.fa==null)P.fa=({r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2})[P.dir]||0;
@@ -5468,12 +5471,12 @@ function fpRender3D(){
  if(snowDay()){top=mixc(top,[150,164,188],.7*(1-n*.7));hz=mixc(hz,[214,222,236],.7*(1-n*.7))}
  g.setTransform(1,0,0,1,0,0);f3skyBg(top,hz,cw,ch,n,rain);
  /* สร้างตาข่าย */
- F3.n=0;const VD=f3viewD(),R=VD.R,R2=R*R,ix0=Math.floor(px-R),ix1=Math.ceil(px+R),iy0=Math.floor(py-R),iy1=Math.ceil(py+R);
+ F3LOD.on=F3_PC?0:1;F3LOD.x=px;F3LOD.z=py;F3.n=0;const VD=f3viewD(),R=VD.R,R2=R*R,ix0=Math.floor(px-R),ix1=Math.ceil(px+R),iy0=Math.floor(py-R),iy1=Math.ceil(py+R);
  const vis=(x,z,m)=>{const dx=x-px,dz=z-py,dd=dx*dx+dz*dz;if(dd>R2)return false;if(dd<4)return true;return (dx*fx+dz*fy)>-(m||1.6)-Math.sqrt(dd)*.0};
  const TC={};
  /* 🏠 แสงจากหน้าต่างบ้านที่เปิดไฟ ตกลงบนพื้นหน้าบ้านตอนกลางคืน */
   const cov0=f3cover(),CL=f3cloudList(px,py,tm),CSH=[];FPG.cll=CL;if(!rain&&n<.7){try{const SDc=f3sunDir(),kk=SDc.moon?.35:Math.max(.35,SDc.d[1]),ax=SDc.d[0]/kk,az=SDc.d[2]/kk;for(const c of f3cloudList(px+ax*17,py+az*17,tm)){CSH.push([c.cx-ax*c.cy,c.cz-az*c.cy,4.2*c.s,2.8*c.s])}}catch(e){}}
- const WAVE=!OPT.saver&&OPT.gfx>=1,WN=F3_PC&&OPT.gfx===2?3:2,WR=F3_PC?14:10;/* 🌊 น้ำขยับทั้งมือถือและคอม (โหมดประหยัด/กราฟิกต่ำ = น้ำเรียบ) */
+ const WAVE=!OPT.saver&&(OPT.gfx===2||(F3_PC&&OPT.gfx===1)),WN=F3_PC&&OPT.gfx===2?3:2,WR=F3_PC?14:8,GLINT=!OPT.saver&&OPT.gfx>=1;/* 🌊 น้ำขยับทั้งมือถือและคอม (โหมดประหยัด/กราฟิกต่ำ = น้ำเรียบ) */
  const SPL=[];if(n>.25){BLD.forEach(b=>{try{if(bOff(b)||b.type==='barn'||b.id==='player'&&false)return;WL_B=b;if(winLit())SPL.push(b)}catch(e){}})}
  /* 💡 วงแสงจากเสาไฟ/ตะเกียงบนพื้น (เวลาเดียวกับที่โคมติด) */
  const LPL=[],LPH=[],lpk=Math.max(tpoleNight(),rain?.45:0);if(lpk>0)PROPS.forEach(q=>{if(q.t==='lamp'&&q.x>=ix0-4&&q.x<=ix1+4&&q.y>=iy0-4&&q.y<=iy1+4){LPL.push([q.x+.5+(q.old?0:.63),q.y+.5,q.old?2.4:3.1]);LPH.push(q.old?1.18:1.89)}});
@@ -5495,13 +5498,14 @@ function fpRender3D(){
    if((h&3)===1&&wd2<WR-1){/* ประกายแดดลอยตามกระแสน้ำ วูบสว่างแล้วจาง */const ph=(tm*.42+((h>>4)&15)/16)%1,gl=Math.sin(ph*3.1416),gx=tx+.12+((h>>8)&7)*.08+ph*.3,gz=ty+.15+((h>>11)&7)*.09,gy=y+wy(gx,gz)+.012,m=gl*(n>.5?.3:.8),gc=[col[0]+(1-col[0])*m,col[1]+(1-col[1])*m,col[2]+(1-col[2])*m];if(gl>.15)f3q([gx,gy,gz],[gx+.3*gl,gy,gz],[gx+.3*gl,gy,gz+.035],[gx,gy,gz+.035],gc)}
    if((h&7)===3&&wd2<11){const ph=(tm*.5+((h>>3)&15)*.13)%1,rr=.08+ph*.4,fd=(1-ph)*.55,rc=[Math.min(1,col[0]+(1-col[0])*fd),Math.min(1,col[1]+(1-col[1])*fd),Math.min(1,col[2]+(1-col[2])*fd)],cx=tx+.5,cz=ty+.5,yy=y+.05*am,w=.018;
     f3ab(cx-rr,yy,cz-rr,cx+rr,yy+.004,cz-rr+w,rc);f3ab(cx-rr,yy,cz+rr-w,cx+rr,yy+.004,cz+rr,rc);f3ab(cx-rr,yy,cz-rr,cx-rr+w,yy+.004,cz+rr,rc);f3ab(cx+rr-w,yy,cz-rr,cx+rr,yy+.004,cz+rr,rc)}}
+  else if(!WAVE&&GLINT&&t===2&&(h&3)===1&&Math.hypot(tx+.5-px,ty+.5-py)<10){f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);const ph=(tm*.42+((h>>4)&15)/16)%1,gl=Math.sin(ph*3.1416),gx=tx+.12+((h>>8)&7)*.08+ph*.3,gz=ty+.15+((h>>11)&7)*.09,gy=y+.012,m=gl*(n>.5?.3:.8);if(gl>.15)f3q([gx,gy,gz],[gx+.3*gl,gy,gz],[gx+.3*gl,gy,gz+.035],[gx,gy,gz+.035],[col[0]+(1-col[0])*m,col[1]+(1-col[1])*m,col[2]+(1-col[2])*m])}
   else if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.4)*.3;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.45?1:(1.1-u)/.65;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
   else f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
   if(sl){const sc=[col[0]*.72,col[1]*.72,col[2]*.72],ns=(dx,dy)=>S.soil[(tx+dx)+','+(ty+dy)]||gfSoil(tx+dx,ty+dy);/* ข้างแปลงดินที่ยกสูง ปิดช่องไม่ให้เห็นทะลุใต้พื้น */
    if(!ns(0,-1))f3q([tx,0,ty],[tx+1,0,ty],[tx+1,y,ty],[tx,y,ty],sc);if(!ns(0,1))f3q([tx,0,ty+1],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx,y,ty+1],sc);
    if(!ns(-1,0))f3q([tx,0,ty],[tx,0,ty+1],[tx,y,ty+1],[tx,y,ty],sc);if(!ns(1,0))f3q([tx+1,0,ty],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx+1,y,ty],sc)}
   const gk=ground[ty]?ground[ty][tx]:9;
-  if(gk===0&&!S.soil[tx+','+ty]&&!gfSoil(tx,ty)&&!rxv&&Math.abs(tx-px)<16&&Math.abs(ty-py)<16){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
+  if(gk===0&&!S.soil[tx+','+ty]&&!gfSoil(tx,ty)&&!rxv&&Math.abs(tx-px)<(F3_PC?16:10)&&Math.abs(ty-py)<(F3_PC?16:10)){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
    if(dv===1){const dc=hc('#4f8a3a');f3ab(tx+.26,0,ty+.32,tx+.29,.055,ty+.345,dc);f3ab(tx+.7,0,ty+.63,tx+.73,.055,ty+.655,dc)}
    if(flowerAt(tx,ty)&&!farmRectAt(tx,ty)){f3ab(tx+.41,0,ty+.53,tx+.44,.07,ty+.56,hc('#4f8a3a'));f3ab(tx+.37,.07,ty+.49,tx+.48,.095,ty+.6,hc(season()===2?'#f6d34a':'#ffffff'));f3ab(tx+.405,.095,ty+.525,tx+.445,.11,ty+.565,hc('#f6d34a'))}}
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
@@ -5791,7 +5795,9 @@ function f3clipRect(poly,a0,a1,b0,b1){const ed=[[0,1,a0],[0,-1,-a1],[1,1,b0],[1,
  return P}
 /* 🔭 ระยะมองกลางแจ้งใน 3D: ใกล้ 17 ช่อง • กลาง 24 • ไกล 32 (โหมดประหยัดแบต/กราฟิกต่ำใช้ใกล้เสมอ) — ยิ่งไกลยิ่งวาดมาก เฟรมเรทลดลง */
 const F3VD=[{R:17,fd:[7,21]},{R:24,fd:[10,30]},{R:32,fd:[14,41]}];
-function f3viewD(){const v=(OPT.gfx===0||OPT.saver)?0:Math.max(0,Math.min(2,OPT.viewD==null?1:OPT.viewD|0));return F3VD[v]}
+/* 📱 มือถือ (จอสัมผัส) ชิปช้ากว่าคอมหลายเท่า: ใช้ระยะมองสั้นกว่าในแต่ละระดับ */
+const F3VD_M=[{R:14,fd:[6,17]},{R:18,fd:[8,22]},{R:25,fd:[11,31]}];
+function f3viewD(){const v=(OPT.gfx===0||OPT.saver)?0:Math.max(0,Math.min(2,OPT.viewD==null?1:OPT.viewD|0));return(F3_PC?F3VD:F3VD_M)[v]}
 /* 😴 ท่านอน/สลบ/งีบ มุมมอง 3D (เหมือน 2D): ง่วงหัวโงก → ล้มตัวลงนอนกล้องต่ำเงยมองเพดาน → หนังตาปิดทีละน้อย + Zzz ก่อนจอดับ */
 function f3sleepCam(){try{const now=performance.now(),sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
  if(SLPA&&now-SLPA<8000){const el=(now-SLPA)/1000,k=sm(el/.9);return{dy:-.36*k,dp:.95*k+Math.sin(el*2.3)*.012*k,lid:.97*sm((el-.45)/1.7),el,z:el>.9}}
