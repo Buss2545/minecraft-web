@@ -4819,7 +4819,9 @@ function fpRoadX(tx,ty){const k=tx+','+ty;let v=FPRX[k];if(v!==undefined)return 
    if(a&&b){v=2;break}}
   }
  FPRX[k]=v;return v}
-function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty];if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
+/* แปลงผักของกาฟิว/ตาชาติ (NPC ปลูกเอง ไม่อยู่ใน S.soil) ให้ 3D เห็นดินที่ขุดแล้วเหมือน 2D */
+function gfSoil(tx,ty){if(ty!==16||!S)return null;const q=GFPL.some(v=>v[0]===tx&&v[1]===ty)&&gfS().p[tx+','+ty];return q&&gfTil(q)?{w:q.wd===gfWd()}:null}
+function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty]||gfSoil(tx,ty);if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
  const r=ground[ty];const gr=r?r[tx]:9;
  switch(gr){case 1:return ((tx+ty)&1)?[217,191,138,0]:[210,181,124,0];case 2:return [63,143,208,2];case 5:return [70,190,190,5];case 6:return ((tx+ty)&1)?[122,122,128,0]:[114,114,122,0];case 4:return [154,107,58,3];case 7:return [236,217,160,0];case 8:return [205,198,182,4];case 9:return [31,111,154,2];case 11:return [138,160,112,0];case 14:return [196,168,120,0];
   default:{const c=fpRgb(((tx+ty)&1)?pal.a:pal.b);return [c[0],c[1],c[2],0]}}}
@@ -5466,7 +5468,7 @@ function fpRender3D(){
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
   const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,wo=!rxv&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
-  const sl=S.soil[tx+','+ty];if(sl)y=.07;
+  const sl=S.soil[tx+','+ty]||gfSoil(tx,ty);if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
   if(rain&&t!==2&&t!==5){col[0]*=.84;col[1]*=.86;col[2]=Math.min(1,col[2]*.9)}
   let csub=0;if(CSH.length){const cx0=tx+.5,cz0=ty+.5;for(const q of CSH){if(Math.hypot((cx0-q[0])/q[2],(cz0-q[1])/q[3])<1.4){csub=1;break}}}
@@ -5481,8 +5483,11 @@ function fpRender3D(){
     f3ab(cx-rr,yy,cz-rr,cx+rr,yy+.004,cz-rr+w,rc);f3ab(cx-rr,yy,cz+rr-w,cx+rr,yy+.004,cz+rr,rc);f3ab(cx-rr,yy,cz-rr,cx-rr+w,yy+.004,cz+rr,rc);f3ab(cx+rr-w,yy,cz-rr,cx+rr,yy+.004,cz+rr,rc)}}
   else if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.4)*.3;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.45?1:(1.1-u)/.65;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
   else f3q([tx,y,ty],[tx+1,y,ty],[tx+1,y,ty+1],[tx,y,ty+1],col);
+  if(sl){const sc=[col[0]*.72,col[1]*.72,col[2]*.72],ns=(dx,dy)=>S.soil[(tx+dx)+','+(ty+dy)]||gfSoil(tx+dx,ty+dy);/* ข้างแปลงดินที่ยกสูง ปิดช่องไม่ให้เห็นทะลุใต้พื้น */
+   if(!ns(0,-1))f3q([tx,0,ty],[tx+1,0,ty],[tx+1,y,ty],[tx,y,ty],sc);if(!ns(0,1))f3q([tx,0,ty+1],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx,y,ty+1],sc);
+   if(!ns(-1,0))f3q([tx,0,ty],[tx,0,ty+1],[tx,y,ty+1],[tx,y,ty],sc);if(!ns(1,0))f3q([tx+1,0,ty],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx+1,y,ty],sc)}
   const gk=ground[ty]?ground[ty][tx]:9;
-  if(gk===0&&!S.soil[tx+','+ty]&&!rxv&&Math.abs(tx-px)<16&&Math.abs(ty-py)<16){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
+  if(gk===0&&!S.soil[tx+','+ty]&&!gfSoil(tx,ty)&&!rxv&&Math.abs(tx-px)<16&&Math.abs(ty-py)<16){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
    if(dv===1){const dc=hc('#4f8a3a');f3ab(tx+.26,0,ty+.32,tx+.29,.055,ty+.345,dc);f3ab(tx+.7,0,ty+.63,tx+.73,.055,ty+.655,dc)}
    if(flowerAt(tx,ty)&&!farmRectAt(tx,ty)){f3ab(tx+.41,0,ty+.53,tx+.44,.07,ty+.56,hc('#4f8a3a'));f3ab(tx+.37,.07,ty+.49,tx+.48,.095,ty+.6,hc(season()===2?'#f6d34a':'#ffffff'));f3ab(tx+.405,.095,ty+.525,tx+.445,.11,ty+.565,hc('#f6d34a'))}}
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
@@ -5513,6 +5518,7 @@ function fpRender3D(){
  PROPS.concat(SEATS).forEach(p=>{const w=p.w||1,h=p.h||1,x=p.x+w/2,z=p.y+h/2;if(!vis(x,z,2))return;(F3P[p.t]||((pp,xx,zz)=>f3ab(xx-.3,0,zz-.3,xx+.3,.6,zz+.3,hc('#9a8466'))))(p,x,z)});
  for(const k in S.placed){const m=k.split(','),x=+m[0],z=+m[1];if(!vis(x+.5,z+.5,1.5))continue;if(f3placed(S.placed[k],x+.5,z+.5))continue;if(!PLACE_SOLID[S.placed[k]])continue;f3ab(x+.2,0,z+.2,x+.8,.7,z+.8,hc('#b08a52'))}
  for(const k in S.soil){const s=S.soil[k];if(!s.c)continue;const m=k.split(','),x=+m[0],z=+m[1];if(!vis(x+.5,z+.5,1.5))continue;const d=CROPS[s.c.t];if(!d)continue;try{f3crop(s.c,d,x+.5,z+.5)}catch(e){FPG.pe=(FPG.pe||0)+1}}
+ for(const q of GFPL){const gp=gfS().p[q[0]+','+q[1]];if(!gp||!gp.c||!vis(q[0]+.5,q[1]+.5,1.5))continue;const d=CROPS[gp.c.t];if(!d)continue;try{f3crop(gp.c,d,q[0]+.5,q[1]+.5)}catch(e){FPG.pe=(FPG.pe||0)+1}}
  for(const k in S.forage){const m=k.split(','),fx=+m[0],fz=+m[1];if(!vis(fx+.5,fz+.5,1.2)||forageHidden(fx,fz))continue;f3forage(String(S.forage[k]).replace(/^for:/,''),fx+.5,fz+.5,(fx*7+fz*13)&255)}
  for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3weed(wx,wz)}
  if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2))continue;f3grass(gx,gz,S.gr[k])}
@@ -5893,6 +5899,7 @@ function f3furnCol(o,f){const k=o.id+'|'+f.t+'|'+f.x+'|'+f.y+'|'+f.w+'|'+f.h;let
   const d=cx.getImageData(0,0,w,h).data;let r=0,gg=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];gg+=d[i+1];b+=d[i+2];n++}if(n>20)c=[r/n,gg/n,b/n]}catch(e){}
  return F3FC[k]=c}
 /* ===== 🪑 โมเดล 3D ของเฟอร์นิเจอร์ทุกชนิด (ทำเป็นรูปทรงจริง ไม่ใช่กล่องสีเฉลี่ย) ===== */
+let F3LB=null;/* ป้ายชื่อบ้านของฉาก 3D ปัจจุบัน */
 const F3M=(()=>{const A=f3ab,H=(h,k)=>hc(h,k),M={};
  const wood='#a8793f',dw='#6b4423',lw='#c9a46b',gold='#f2c14e',wh='#f4f0e6',gy='#8a8f98',blue='#a9d6ee';
  const bx=(x,y,z,w,h,d,col)=>A(x,y,z,x+w,y+h,z+d,col);
@@ -5923,7 +5930,18 @@ const F3M=(()=>{const A=f3ab,H=(h,k)=>hc(h,k),M={};
  M.lamp=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,T=[cx,0,cz,0,0];f3cyl(.2,.2,.14,.14,.05,0,0,0,hc('#3a3d44'),T,9);f3cyl(.03,.03,.025,.025,1.2,0,.05,0,hc('#6a6f78'),T,6);f3cyl(.15,.15,.24,.24,.3,0,1.22,0,(F3NK>.3?[2,1.85,1.35]:hc('#fff1b0')),T,10);f3cyl(.24,.24,.01,.01,.03,0,1.52,0,hc('#e8c050'),T,10)};
  M.hanglamp=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2;A(cx-.015,2,cz-.015,cx+.015,2.6,cz+.015,H('#222'));A(cx-.22,1.82,cz-.22,cx+.22,2.02,cz+.22,H('#e8c050'));A(cx-.12,1.72,cz-.12,cx+.12,1.82,cz+.12,F3NK>.3?[2,1.85,1.4]:H('#fff7c8'))};
  M.lantern=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2;A(cx-.015,2.1,cz-.015,cx+.015,2.6,cz+.015,H('#222'));A(cx-.2,1.7,cz-.2,cx+.2,2.1,cz+.2,H('#d92d2d'));A(cx-.22,2.08,cz-.22,cx+.22,2.13,cz+.22,H(gold));A(cx-.22,1.67,cz-.22,cx+.22,1.72,cz+.22,H(gold));A(cx-.03,1.55,cz-.03,cx+.03,1.67,cz+.03,H(gold))};
- M.box=(f,c,x0,z0,x1,z1)=>{const w=Math.min(f.w,1.4),d=Math.min(f.h,1.2),cx=(x0+x1)/2,cz=(z0+z1)/2,a=cx-w/2,b=cz-d/2,e=a+w,g=b+d;A(a,0,b,e,.45,g,H(wood));A(a-.02,.45,b-.02,e+.02,.62,g+.02,H(dw));A(a,.08,b-.01,e,.12,g+.01,H(gold));A(a,.38,b-.01,e,.42,g+.01,H(gold));A(cx-.07,.4,g,cx+.07,.55,g+.04,H(gold))};
+ M.box=(f,c,x0,z0,x1,z1)=>{if(f.w>=3&&f.h===1&&['🛵','🌾','🐟','🧺','🍜'].includes(f.e)){/* แผงตลาดมหานคร: หลังคาผ้าลายสี+สินค้า เหมือน 2D drawFurnOut */
+   const ac=H({'🌾':'#e3a21a','🐟':'#3a8fc9','🧺':'#c0392b','🍜':'#2e9d5b'}[f.e]||'#c0392b'),wh=H('#fffaf0'),n=Math.ceil(f.w*2),sw=(f.w+.1)/n,cz=(z0+z1)/2;
+   A(x0+.12,0,z0+.15,x1-.12,.62,z1-.15,H('#a8743d'));A(x0+.08,.62,z0+.1,x1-.08,.7,z1-.1,H('#c99a5a'));
+   [x0+.06,x1-.13].forEach(x=>{A(x,0,z0+.06,x+.07,1.8,z0+.13,H('#6b4423'));A(x,0,z1-.13,x+.07,1.66,z1-.06,H('#6b4423'))});
+   for(let i=0;i<n;i++){const a=x0-.05+i*sw,k=(i&1)?wh:ac;f3q([a,1.86,z0-.05],[a+sw,1.86,z0-.05],[a+sw,1.68,z1+.25],[a,1.68,z1+.25],k);A(a+.02,1.54,z1+.23,a+sw-.02,1.69,z1+.26,k)}
+   for(let i=0;i<4;i++){const x=x0+.45+i*(f.w-.9)/3,T=[x,0,cz,0,0];
+    if(f.e==='🐟'){f3ell(.2,.06,.09,0,.76,(i&1)*.12,hc(i&1?'#8fb8cc':'#3a8fc9'),T,8,4);A(x+.17,.71,cz-.06+(i&1)*.12,x+.27,.81,cz+.06+(i&1)*.12,H('#2a6aa0'))}
+    else if(f.e==='🍜'){f3cyl(.1,.1,.16,.16,.13,0,.7,0,hc('#f4f0e6'),T,10);f3cyl(.14,.14,.14,.14,.01,0,.83,0,hc('#e8b53a'),T,10)}
+    else if(f.e==='🛵'){f3cyl(.12,.12,.12,.12,.1,0,.7,0,hc(BK[i]),T,9)}
+    else{f3cyl(.16,.16,.2,.2,.14,0,.7,0,hc('#c9955a'),T,9);f3ell(.17,.1,.17,0,.86,0,hc(f.e==='🌾'?'#e3a21a':(i&1?'#3f9a45':'#c0392b')),T,8,4)}}
+   return}
+  const w=Math.min(f.w,1.4),d=Math.min(f.h,1.2),cx=(x0+x1)/2,cz=(z0+z1)/2,a=cx-w/2,b=cz-d/2,e=a+w,g=b+d;A(a,0,b,e,.45,g,H(wood));A(a-.02,.45,b-.02,e+.02,.62,g+.02,H(dw));A(a,.08,b-.01,e,.12,g+.01,H(gold));A(a,.38,b-.01,e,.42,g+.01,H(gold));A(cx-.07,.4,g,cx+.07,.55,g+.04,H(gold))};
  M.crate=(f,c,x0,z0,x1,z1)=>{A(x0+.05,0,z0+.1,x1-.05,.5,z1-.1,H(lw));for(let i=0;i<4;i++)A(x0+.03,.05+i*.12,z1-.1,x1-.03,.1+i*.12,z1-.06,H(wood));A(x0+.1,.5,z0+.15,x0+.5,.62,z1-.15,H(c,1.1));A(x0+.5,.5,z0+.15,x1-.1,.58,z1-.15,H(c,.9))};
  M.sack=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2;A(cx-.3,0,cz-.25,cx+.3,.5,cz+.25,H('#d8c08a'));A(cx-.22,.5,cz-.18,cx+.22,.62,cz+.18,H('#cfb479'));A(cx-.1,.62,cz-.08,cx+.1,.72,cz+.08,H('#b8a066'))};
  M.bucket=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,T=[cx,0,cz,0,0];f3cyl(.17,.17,.22,.22,.4,0,0,0,hc('#7a6a55'),T,10);f3cyl(.23,.23,.23,.23,.04,0,.38,0,hc('#9a8a70'),T,10);f3cyl(.19,.19,.19,.19,.01,0,.41,0,hc('#6fb8d8'),T,10)};
@@ -5958,7 +5976,12 @@ const F3M=(()=>{const A=f3ab,H=(h,k)=>hc(h,k),M={};
   f3ell(.23,.055,.16,cx+.63,1.89,cz,nt>.1?[2.6+nt*1.6,2.4+nt*1.4,1.3+nt*.9]:H('#dfe6e8'),Z,8,4)};
  M.otree=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,T=[cx,0,cz,0,0];f3cyl(.16,.16,.1,.1,1.2,0,0,0,hc('#7a5a32'),T,7);f3ell(.8,.55,.8,0,1.35,0,hc('#3f9a45'),T,9,5);f3ell(.55,.45,.55,.1,1.8,.05,hc('#4aa84a'),T,8,5);f3ell(.38,.35,.38,-.05,2.2,0,hc('#3f9a45'),T,8,4)};
  M.hedge=(f,c,x0,z0,x1,z1)=>{A(x0,0,z0+.1,x1,.75,z1-.1,H('#2f7a3f'));A(x0+.1,.75,z0+.2,x1-.1,.9,z1-.2,H('#3f9a4a'));for(let x=x0+.3;x<x1-.2;x+=.7)A(x,.5,z1-.1,x+.18,.62,z1-.06,H('#e8749b'))};
- M.bdhouse=(f,c,x0,z0,x1,z1)=>{A(x0,0,z0+.2,x1,2.2,z1-.2,H(c,1.1));f3roof(x0,z0+.2,x1,z1-.2,2.2,.8,H(c,.7),H(c,1.1));for(let x=x0+.6;x<x1-.5;x+=1.2)A(x,.9,z1-.21,x+.5,1.5,z1-.17,F3NT>.1?[2.4+F3NT*1.6,1.9+F3NT*1.3,.9+F3NT*.6]:H('#a9d6ee'));A(x0+f.w/2-.3,0,z1-.21,x0+f.w/2+.3,1,z1-.17,H(dw))};
+ M.bdhouse=(f,c,x0,z0,x1,z1)=>{const e=f.e|0,pl=BDH[e%BDH.length],wl=hc(pl[0]),rf=hc(pl[1]),zf=z1-.2,cx=x0+f.w/2,lit=F3NT>.1?[2.4+F3NT*1.6,1.9+F3NT*1.3,.9+F3NT*.6]:H('#8fc9e3');/* สีบ้าน หลังคา กันสาด ป้ายชื่อ ชุดเดียวกับ 2D */
+  A(x0,0,z0+.2,x1,2.2,zf,wl);f3roof(x0,z0+.2,x1,zf,2.2,1.1,rf,wl);
+  for(const x of[x0+.45,x1-1.05]){A(x,.85,zf-.01,x+.6,1.6,zf+.03,lit);A(x+.27,.85,zf+.03,x+.33,1.6,zf+.04,H('#5b8ca3'));A(x-.05,.78,zf,x+.65,.85,zf+.12,H('#8a5a30'))}
+  A(cx-.4,0,zf-.01,cx+.4,1.2,zf+.03,H('#8a5a30'));A(cx+.2,.55,zf+.03,cx+.27,.62,zf+.05,H('#f2c14e'));
+  for(let i=0;i<6;i++){const x=cx-.6+i*.2,k=(i&1)?H('#fffaf0'):rf;f3q([x,1.6,zf],[x+.2,1.6,zf],[x+.2,1.34,zf+.45],[x,1.34,zf+.45],k)}
+  const lb=e===HT_OLD?'🏠 บ้านเก่าของคุณ':(HT_HLBL[e]||''),qx=P.x/TS,qz=P.y/TS;if(lb&&F3LB&&Math.hypot(cx-qx,z1-qz)<9)F3LB.push([cx,2.05,zf+.1,lb])};
  M.buddha=(f,c,x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,g='#e0b43a',g2='#f2c14e',rd='#8f2019',or='#e8872a',sk='#e8b83e',T=[cx,0,cz,0,0];
   f3cyl(2.0,.95,1.9,.9,.28,0,0,0,hc(rd),T,16);f3cyl(1.95,.9,1.95,.9,.05,0,.28,0,hc(g2),T,16);f3cyl(1.5,.7,1.35,.6,.28,0,.33,0,hc(g),T,16);
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;f3ell(.14,.08,.09,Math.cos(a)*1.45,.64,Math.sin(a)*.66,hc('#f4a6c0'),[cx,0,cz,0,0],6,3)}
@@ -6237,7 +6260,8 @@ function fpRenderInt3D(){
   (o.all||o.furn||[]).forEach(q=>{if(q.t==='torch')LGT.push([q.x+q.w/2,q.y+q.h/2+.3,4.4,2.2])});
   if(!LGT.some(q=>q[3]>1.9)){const nx=Math.max(1,Math.round(W/6));for(let i=0;i<nx;i++)LGT.push([(i+.5)*W/nx,1+(Hh-1)/2,4.4,2.45,1])}}
  const fa1=f3rgb(fl1),fa2=f3rgb(fl2),nkF=out?F3NT:dkI,dk2=out?0:dkI;
- for(let y=out?0:1;y<Hh;y++)for(let x=0;x<W;x++){let c=(x+y)&1?fa1:fa2;if(nkF>.01){let bo=0;for(const q of LGT){const d=Math.hypot(q[0]-x-.5,q[1]-y-.5);if(d<q[2])bo+=Math.pow(1-d/q[2],1.4)}bo=Math.min(1,bo);const sh=1-dk2*.46*(1-bo),wr=bo*nkF*.62;c=[Math.min(255,c[0]*sh*(1-wr)+bulbRGB[0]*wr*.82)/255,Math.min(255,c[1]*sh*(1-wr)+bulbRGB[1]*wr*.82)/255,Math.min(255,c[2]*sh*(1-wr)+bulbRGB[2]*wr*.82)/255]}else c=hc(c);
+ const HT=o.id==='hometown',htG=HT&&[f3rgb('#6fa353'),f3rgb('#699d4f')],htS=HT&&[f3rgb('#e7e0cf'),f3rgb('#dfd8c6')],CT=o.id==='city',ctG=CT&&[f3rgb('#5d9a45'),f3rgb('#58943f')],ctR=CT&&f3rgb('#4a4d55'),ctP=CT&&[f3rgb('#e7e0cf'),f3rgb('#dcd5c1')];
+ for(let y=out?0:1;y<Hh;y++)for(let x=0;x<W;x++){let c=(x+y)&1?fa1:fa2;if(HT){const plz=x>=26&&x<=37&&y>=17&&y<=28,path=(x>=29&&x<=34&&y<=Hh-4)||(y>=22&&y<=25);if(y>=Hh-3)c=f3rgb('#4a4d55');else if(plz)c=htS[(x+y)&1];else if(!path)c=htG[(x+y)&1]}if(CT){/* พื้นเมืองเหมือน 2D: สนามหญ้าสองข้าง ถนนด้านล่าง ลานกลางเมือง */if(x<2||x>=W-2)c=ctG[(x+y)&1];else if(y>=Hh-3)c=ctR;else if(x>=12&&x<24&&y>=9&&y<18)c=ctP[(x+y)&1]}if(nkF>.01){let bo=0;for(const q of LGT){const d=Math.hypot(q[0]-x-.5,q[1]-y-.5);if(d<q[2])bo+=Math.pow(1-d/q[2],1.4)}bo=Math.min(1,bo);const sh=1-dk2*.46*(1-bo),wr=bo*nkF*.62;c=[Math.min(255,c[0]*sh*(1-wr)+bulbRGB[0]*wr*.82)/255,Math.min(255,c[1]*sh*(1-wr)+bulbRGB[1]*wr*.82)/255,Math.min(255,c[2]*sh*(1-wr)+bulbRGB[2]*wr*.82)/255]}else c=hc(c);
   f3q([x,0,y],[x+1,0,y],[x+1,0,y+1],[x,0,y+1],c)}
  if(!out&&dkI>.02)LGT.forEach(q=>{if(q[4]){const bc=[bulbRGB[0]/255*2,bulbRGB[1]/255*1.9,bulbRGB[2]/255*1.5];f3cyl(.22,.22,.22,.22,.025,0,CH-.05,0,hc('#c8c8c8'),[q[0],0,q[1],0,0],10);f3ell(.14,.1,.14,0,CH-.12,0,bc,[q[0],0,q[1],0,0],8,5)}});
  if(!out){
@@ -6246,8 +6270,20 @@ function fpRenderInt3D(){
   const ex=o.ex,ce=hc(PL?'#e9d6b0':shade(o.wall||'#c8a35a',.9));f3q([0,CH,1],[W,CH,1],[W,CH,Hh],[0,CH,Hh],ce);
   f3q([0,0,Hh],[ex,0,Hh],[ex,CH,Hh],[0,CH,Hh],wall);f3q([ex+2,0,Hh],[W,0,Hh],[W,CH,Hh],[ex+2,CH,Hh],wall);f3q([ex,2.1,Hh],[ex+2,2.1,Hh],[ex+2,CH,Hh],[ex,CH,Hh],wall);
   const wd=hc('#8a5a30');f3ab(ex-.1,0,Hh-.1,ex+.05,2.2,Hh+.1,wd);f3ab(ex+1.95,0,Hh-.1,ex+2.1,2.2,Hh+.1,wd);f3ab(ex-.1,2.1,Hh-.1,ex+2.1,2.25,Hh+.1,wd);f3ab(ex,0,Hh-.6,ex+2,.02,Hh,hc('#6b4423'))}
- else if(o.fac){o.fac.forEach(a=>{f3ab(a.x,0,0,a.x+a.w,2.9,2.1,hc(a.c||'#e8dcc0'));f3ab(a.x-.1,2.9,-.1,a.x+a.w+.1,3.15,2.2,hc(a.r||'#8a4a3a'));f3ab(a.x+a.w/2-.5,0,2.1,a.x+a.w/2+.5,1.1,2.15,hc('#6b4423'))})}
- const fcol=(f)=>f3furnCol(o,f);
+ else if(o.fac){o.fac.forEach(a=>{f3ab(a.x,0,0,a.x+a.w,2.9,2.1,hc(a.c||'#e8dcc0'));f3ab(a.x-.1,2.9,-.1,a.x+a.w+.1,3.15,2.2,hc(a.r||'#8a4a3a'));f3ab(a.x+a.w/2-.5,0,2.1,a.x+a.w/2+.5,1.1,2.15,hc('#6b4423'));
+   const dk=Math.floor(a.w/2),wc=hc(F3NT>.3?'#ffdf8a':'#8fc9e3'),fr=hc('#5b8ca3');/* หน้าต่าง กันสาด ป้ายชื่อร้าน เหมือน 2D */
+   for(let i=0;i<a.w;i++){const x=a.x+i;if(i!==dk){f3ab(x+.18,.45,2.1,x+.82,1.15,2.13,wc);f3ab(x+.48,.45,2.13,x+.52,1.15,2.14,fr);f3ab(x+.14,.4,2.1,x+.86,.45,2.2,fr)}
+    f3ab(x+.2,1.9,2.1,x+.8,2.55,2.13,wc);f3ab(x+.48,1.9,2.13,x+.52,2.55,2.14,fr)}
+   for(let i=0;i<a.w*2;i++){const x=a.x+i*.5,k=hc(i&1?'#fffaf0':(a.r||'#8a4a3a'));f3q([x,1.55,2.1],[x+.5,1.55,2.1],[x+.5,1.3,2.55],[x,1.3,2.55],k)}
+   if(a.t&&Math.hypot(a.x+a.w/2-px,2-py)<14)labs.push([a.x+a.w/2,2.8,2.3,a.t])})}
+ if(o.id==='city'||o.id==='hometown'){const CT=o.id==='city',lane=hc('#e8e2c8'),curb=hc('#8a8d96');f3ab(2,0,Hh-3,W-2,.05,Hh-2.88,curb);for(let x=2;x<W-2;x++)if(x%3)f3ab(x+.25,0,Hh-1.53,x+.75,.012,Hh-1.44,lane);
+  {const ex=o.ex,yl=hc('#f2c14e');for(let i=0;i<4;i++){f3ab(ex+i*.5,0,Hh-2,ex+i*.5+.25,.02,Hh-1.88,yl);f3ab(ex+i*.5+.25,0,Hh-.12,ex+i*.5+.5,.02,Hh,yl)}f3ab(ex,0,Hh-2,ex+.08,.02,Hh,yl);f3ab(ex+1.92,0,Hh-2,ex+2,.02,Hh,yl);
+   f3ab(ex-.14,0,Hh-2.3,ex-.04,1.5,Hh-2.2,hc('#6a6f78'));f3ab(ex-.45,1.3,Hh-2.33,ex+.27,1.75,Hh-2.18,yl);if(Math.hypot(ex+1-px,Hh-2.3-py)<16)labs.push([ex+1,1.9,Hh-2.3,!CT?'⬇ ทางออก • กลับหมู่บ้านสุขใจ':CITY_VIA==='north'?'⬇ ทางออก • เดินกลับหมู่บ้าน':'🚌 จุดขึ้นรถสองแถวกลับ ⬇'])}
+  if(CT){const st=stallSt(),cx=STL.x+STL.w/2,yl=hc(st.open?'#ffd84a':'#c9a93f');if(!(st.open&&stallInZone())){for(let i=0;i<16;i++){const q=i/16*6.283,x=cx+Math.cos(q)*1.05,z=14.1+Math.sin(q)*.35;f3ab(x-.09,0,z-.04,x+.09,.02,z+.04,yl)}
+   if(Math.hypot(cx-px,14.1-py)<9)labs.push([cx,.25,14.1,st.open?'ยืนตรงนี้เพื่อเฝ้าแผง':'จุดเฝ้าแผง'])}if(Math.hypot(cx-px,15.5-py)<12)labs.push([cx,2.15,15.5,'🧺 แผงสุขใจ'])}
+  if(CT){const tk=hc('#6b4423'),g1=hc('#2f7a3a'),g2=hc('#3d9148'),g3=hc('#58b35a');for(let y=3;y<=Hh-4;y+=2)for(const tx of[.5,W-.5]){if(Math.hypot(tx-px,y+1-py)>18)continue;const T=[tx,0,y+1,0,0],s=((y*37+(tx>1?11:3))%5)*.02;
+   f3ab(tx-.11,0,y+.89,tx+.11,.8,y+1.11,tk);f3ell(.5+s,.46+s,.5+s,0,1.15,0,g1,T,8,5);f3ell(.3,.26,.3,-.25,1.0,.2,g2,T,6,4);f3ell(.22,.2,.22,.14,1.55,-.08,g3,T,6,4)}}}
+ F3LB=labs;const fcol=(f)=>f3furnCol(o,f);
  let WZI=0;const F3WALL=new Set(['window','poster','banner','mirror','frame','clock','blackboard','curtain','calendar','chime','bars','torch','chain','plaque']);const FUR=f=>{if(f.t==='monk')return;F3ZO=F3WALL.has(f.t)&&f.y<=1?.006*(++WZI):0;const c=fcol(f),x0=f.x,x1=f.x+f.w,z0=f.y,z1=f.y+f.h,wp=F3WP[f.t];
   if(F3M[f.t]){try{F3M[f.t](f,c,x0,z0,x1,z1);return}catch(e){}}
   if(wp){if(f.t==='hanglamp'||f.t==='lantern'){f3ab(x0+.25,wp[0],z0+.25,x1-.25,wp[1],z0+.75,hc(c,1.1))}else{/* ของติดผนัง (หน้าต่าง/นาฬิกา/กระจก/ม่าน/โปสเตอร์) ซ้อนกันได้ → เลื่อนระยะหน้าทีละนิดตามลำดับ กันผิวหน้าเดียวกันกระพริบ (z-fighting) */const zf=1.08,cc=f.t==='clock'?(x0+x1)/2:0;f3ab(f.t==='clock'?cc-.3:x0+.05,wp[0],.97,f.t==='clock'?cc+.3:x1-.05,wp[1],zf,hc(c,1.05))}return}
@@ -6270,6 +6306,7 @@ function fpRenderInt3D(){
   if(o.id&&o.id.startsWith('hth_')){const n=HTR_BY[o.id.slice(4)];if(n&&htIn(n)&&!htSleep())FP2(3.5,5.6,'d',n.look,0,n.name,n.name.length,n.id)}
   {const n=CTS_RM[o.id];if(n&&o.id!=='hospital'){const cl=o.clerk||[5.5,3.6];FP2(cl[0],cl[1],'d',n.look,0,n.name,n.name.length,n.id)}}
   if(o.id==='city')CEXT.forEach(e=>{const len=(o.w-5)*TS,q=(tm*e.sp+e.off)%(2*len),x=2*TS+(q<len?q:2*len-q);FP2(x/TS,e.y,q<len?'r':'l',e.look,1,e.n&&e.n.name,e.off|0)});
+  if(o.id==='city')STC.forEach(c=>FP2(c.x/TS,c.y/TS,c.dir,c.look,c.st!=='wait',c.nm+(c.st==='wait'?' • '+c.ic+(c.qty>1?'×'+c.qty:''):''),c.off|0));/* ลูกค้าที่มาซื้อของแผงเรา */
   if(o.id==='hospital')FP2((o.clerk||[5.5,3.6])[0],3.6,'d',NURSE,0,'พยาบาลปลาย',4);
   if(o.id==='citygate')FP2(TKT_X/TS,TKT_Y/TS,'d',TKT,0,'พี่ใบตอง',5);
   if(o.id==='bath'&&!bathBreak())FP2(5.5,4.6,'d',BATH_LOOK,0,'ป้าสมหมาย',6);
