@@ -3239,7 +3239,8 @@ function drawLeafTree(X,Y,x,y,pl){
 /* ===== 🪓 ต้นไม้ล้ม: สั่น/เอียงเล็กน้อย → โค่นล้มไปทางตรงข้ามผู้เล่น → กระแทกพื้น (ฝุ่น+ใบไม้กระจาย) → จางหาย เหลือแต่ตอ ===== */
 const TFALL={},TF_MS=2600,TF_A=380,TF_B=1380;
 function treeFell(x,y,k){const dxp=(x*TS+16)-P.x,dir=Math.abs(dxp)>6?(dxp>0?1:-1):(((x*7+y*3)&1)?1:-1);
- TFALL[x+','+y]={x:x,y:y,k:k,dir:dir,t0:performance.now(),seed:(Math.imul(x+3,73856093)^Math.imul(y+9,19349663))>>>0};
+ const ax=x+.5-P.x/TS,az=y+.7-(P.y-4)/TS,al=Math.hypot(ax,az)||1,ux=ax/al*.45-az/al*dir,uz=az/al*.45+ax/al*dir,ul=Math.hypot(ux,uz)||1;/* 3D: ล้มออกด้านข้างเฉียงหนีผู้เล่น */
+ TFALL[x+','+y]={vx:ux/ul,vz:uz/ul,x:x,y:y,k:k,dir:dir,t0:performance.now(),seed:(Math.imul(x+3,73856093)^Math.imul(y+9,19349663))>>>0};
  try{if(OPT.sfx){tone(190,.13,'sawtooth',.05,0,OPT.sfx);tone(150,.18,'sawtooth',.05,.16,OPT.sfx);tone(120,.22,'sawtooth',.05,.38,OPT.sfx);
   setTimeout(()=>{try{tone(92,.22,'sine',.3,0,OPT.sfx);tone(54,.4,'triangle',.24,.04,OPT.sfx)}catch(e){}},TF_B)}}catch(e){}}
 function drawFallTree(t,f){const X=t.x*TS,Y=t.y*TS,e=performance.now()-f.t0;
@@ -5057,6 +5058,15 @@ function f3palm(T,sc,h,pal){const ln=(((h>>3)&7)-3.5)*.09,lz=(((h>>6)&7)-3.5)*.0
  for(let i=0;i<9;i++){const u=i/8,ang=u*6.283+(h&15)*.31,back=i&1,col=hc(back?pal.t1:pal.t2,back?.92:1.08),
   T2=[T[0]+(tx*Math.cos(T[3])+tz*Math.sin(T[3])),ty,T[2]+(tz*Math.cos(T[3])-tx*Math.sin(T[3])),T[3]+ang,.34+.14*(i%3)];
   f3ell(.17*sc,.03*sc,.62*sc,0,0,.6*sc,col,T2,6,3);f3ell(.2*sc,.025*sc,.3*sc,0,-.02*sc,.78*sc,hc(back?pal.t2:pal.t1,1.0),T2,5,3)}}
+/* 🪓 ต้นไม้ล้มใน 3D จังหวะเดียวกับ 2D: สั่น → โค่นล้ม → กระแทกพื้น ฝุ่น+ใบไม้กระจาย → จมหายเหลือตอ */
+function f3fall(t,fl,pal){const e=performance.now()-fl.t0;f3tree(t,3,pal);if(e>=TF_MS){delete TFALL[t.x+','+t.y];return}
+ const x=t.x+.5,z=t.y+.7,HP=Math.PI/2,vx=fl.vx!=null?fl.vx:fl.dir,vz=fl.vz||0;let ang=0;
+ if(e<TF_A){const u=e/TF_A;ang=Math.sin(e/44)*(.01+.035*u)}else if(e<TF_B){const u=(e-TF_A)/(TF_B-TF_A);ang=.03+(HP-.12)*u*u*(.55+.45*u)}
+ else{const w=e-TF_B,rb=Math.max(0,1-w/380);ang=HP-.09-.14*Math.sin(Math.min(1,w/380)*Math.PI)*rb}
+ const s0=F3.n;f3tree(t,0,pal);f3rot(s0,x,.1,z,vz,-vx,ang,0,e>1900?-(e-1900)/(TF_MS-1900)*1.3:0,0);
+ if(e>=TF_B){const w=(e-TF_B)/1000,ix=x+vx*2,iz=z+vz*2,d=hc('#d6c4a0'),l1=hc('#4aa84a'),l2=hc('#8fcf6a');
+  if(w<.75)for(let i=0;i<8;i++){const a=i*.785,r=.25+w*1.5,q=.14*(1-w/.75);f3ell(q,q*.6,q,Math.cos(a)*r,.08+w*.2,Math.sin(a)*r,d,[ix,0,iz,0,0],5,3)}
+  for(let i=0;i<14;i++){const h=((fl.seed>>(i%13))+i*97)&255,a=h*.0246,sp=.4+(h&31)/30,lt=Math.min(1.2,w),px=ix+Math.cos(a)*sp*lt,pz=iz+Math.sin(a)*sp*lt,py=Math.max(.03,.3+(1+(h&7)*.25)*lt-2.6*lt*lt);f3ab(px-.05,py,pz-.035,px+.05,py+.015,pz+.035,i&1?l1:l2)}}}
 function f3tree(t,stp,pal,k){const x=t.x+.5,z=t.y+.7,h=f3hash(t.x,t.y),sc=.9+(h&7)/40,yaw=(h&15)*.4,T=[x,0,z,yaw,0];
  if(stp===1){f3cyl(.05,.05,.03,.03,.32,0,0,0,hc('#4aa84a'),T,6);f3ell(.2,.07,.12,.1,.33,0,hc('#5ab85a'),T,6,3);f3ell(.2,.07,.12,-.1,.28,0,hc('#4aa84a'),T,6,3);return}
  if(stp){f3cyl(.22,.22,.19,.19,.3,0,0,0,hc('#7a5a32'),T,8);f3cyl(.19,.19,.19,.19,.03,0,.3,0,hc('#c9a46b'),T,8);return}
@@ -5160,6 +5170,8 @@ function f3rot(s0,ox,oy,oz,ax,az,ang,dx,dy,dz){const V=F3.V,c=Math.cos(ang),s=Ma
 function f3hb(st,vy,mv,tm){const dt=Math.min(.1,Math.max(0,tm-(st.t==null?tm:st.t)));st.t=tm;if(st.by==null||!isFinite(st.by)){st.by=vy;st.hd=0}
  let d=f3wrap(vy-st.by);if(mv)st.by+=d*Math.min(1,dt*9);else{if(Math.abs(d)>.9)st.by+=d-Math.sign(d)*.9;st.by+=f3wrap(vy-st.by)*Math.min(1,dt*1.6)}
  st.by=f3wrap(st.by);const tg=Math.max(-1.05,Math.min(1.05,f3wrap(vy-st.by)));st.hd=(st.hd||0)+(tg-(st.hd||0))*Math.min(1,dt*14);return{yaw:st.by,hd:st.hd}}
+/* 👁️ จังหวะกระพริบตาของตัวผู้เล่น (เรา+เพื่อน): ทุก ~3.4 วิ หลับ 0.16 วิ แต่ละคนเหลื่อมกันตาม seed */
+function f3blink(seed){const s=String(seed||'me');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(performance.now()+Math.abs(h%3400))%3400<160}
 function f3person(x,z,yaw,o,op){const C=f3cols(o),t=op.t||0,sit=!!op.sit,mv=!!op.mv,sc=op.sc||1,S=.055*sc,fem=C.fem,fit=C.fit;
  const top=C.top,bot=C.bot,skin=o.skin,hair=o.hair,sh=(c,f)=>shade(c,f),sw=mv?Math.sin(t*(op.hold?4.2:8))*(op.hold?.3:.7):0,by=(op.kneel?-2.4*S:(sit?-1.2*S:0))+(op.hy||0),c=Math.cos(yaw),s=Math.sin(yaw);
  /* ชิ้นส่วนในพิกัดพิกเซลของภาพ 2D: x กลาง=6, y ลง, z หน้า+ */
@@ -5207,7 +5219,7 @@ function f3person(x,z,yaw,o,op){const C=f3cols(o),t=op.t||0,sit=!!op.sit,mv=!!op
  else if(hs==='spiky'||hs==='quiff'||hs==='undercut'){P(4,-1.2,1.4,1.6,1.4,hair);P(6,-1.6,1.4,2,1.4,hair);P(8,-1.2,1.4,1.6,1.4,hair);if(hs==='quiff')P(6,-1.5,5,2,2.4,hair,{z:1.4})}
  else if(hs==='mohawk'){P(6,-1.6,1.8,4,6.4,hair)}
  /* หน้า: ตาขาว+ตาดำ คิ้วชาย ขนตา/แก้ม/ปากหญิง */
- [4.5,7.5].forEach(cx=>{P(cx,4.5,1.1,1.1,.12,'#ffffff',{z:D});P(cx,5.5,1.1,1.1,.14,ey,{z:D});if(!fem)P(cx,3.4,2.1,.9,.12,bw,{z:D});else{P(cx<6?3.4:8.6,5.5,.9,1,.12,ey,{z:D});P(cx<6?4:8,6.5,1.8,1,.1,'#f2a094',{z:D})}});
+ [4.5,7.5].forEach(cx=>{if(op.blink)P(cx,5.6,1.25,.35,.14,ey,{z:D});else{P(cx,4.5,1.1,1.1,.12,'#ffffff',{z:D});P(cx,5.5,1.1,1.1,.14,ey,{z:D})}if(!fem)P(cx,3.4,2.1,.9,.12,bw,{z:D});else{P(cx<6?3.4:8.6,5.5,.9,1,.12,ey,{z:D});P(cx<6?4:8,6.5,1.8,1,.1,'#f2a094',{z:D})}});
  P(6,7.5,2,1,.12,lp,{z:D});if(!fem)P(6,6.5,2,.8,.1,sh(skin,.93),{z:D});
  /* 🐹 แก้มป่องตอนเคี้ยว (เหมือน 2D drawEatAnim): ป่อง–แฟบตามจังหวะ + แก้มแดง + เศษอาหารร่วงจากคาง */
  if(op.eat&&op.eat.a==='eat'){const et=op.eat.t,pg=et/1.8;if(pg>.12&&pg<.96){const fl=pg<.86?1:Math.max(0,(.96-pg)/.1),pf=(.8+Math.abs(Math.sin(et*11))*.3)*fl+.15,sk2=sh(skin,.86);
@@ -5461,7 +5473,7 @@ function fpRender3D(){
  const TC={};
  /* 🏠 แสงจากหน้าต่างบ้านที่เปิดไฟ ตกลงบนพื้นหน้าบ้านตอนกลางคืน */
   const cov0=f3cover(),CL=f3cloudList(px,py,tm),CSH=[];FPG.cll=CL;if(!rain&&n<.7){try{const SDc=f3sunDir(),kk=SDc.moon?.35:Math.max(.35,SDc.d[1]),ax=SDc.d[0]/kk,az=SDc.d[2]/kk;for(const c of f3cloudList(px+ax*17,py+az*17,tm)){CSH.push([c.cx-ax*c.cy,c.cz-az*c.cy,4.2*c.s,2.8*c.s])}}catch(e){}}
- const WAVE=OPT.gfx===2&&!OPT.saver&&F3_PC;
+ const WAVE=!OPT.saver&&OPT.gfx>=1,WN=F3_PC&&OPT.gfx===2?3:2,WR=F3_PC?14:10;/* 🌊 น้ำขยับทั้งมือถือและคอม (โหมดประหยัด/กราฟิกต่ำ = น้ำเรียบ) */
  const SPL=[];if(n>.25){BLD.forEach(b=>{try{if(bOff(b)||b.type==='barn'||b.id==='player'&&false)return;WL_B=b;if(winLit())SPL.push(b)}catch(e){}})}
  /* 💡 วงแสงจากเสาไฟ/ตะเกียงบนพื้น (เวลาเดียวกับที่โคมติด) */
  const LPL=[],LPH=[],lpk=Math.max(tpoleNight(),rain?.45:0);if(lpk>0)PROPS.forEach(q=>{if(q.t==='lamp'&&q.x>=ix0-4&&q.x<=ix1+4&&q.y>=iy0-4&&q.y<=iy1+4){LPL.push([q.x+.5+(q.old?0:.63),q.y+.5,q.old?2.4:3.1]);LPH.push(q.old?1.18:1.89)}});
@@ -5475,11 +5487,12 @@ function fpRender3D(){
   let csub=0;if(CSH.length){const cx0=tx+.5,cz0=ty+.5;for(const q of CSH){if(Math.hypot((cx0-q[0])/q[2],(cz0-q[1])/q[3])<1.4){csub=1;break}}}
   if(SPL.length&&t!==2&&t!==5){let sf=0;for(const b of SPL){const cx=tx+.5,cy=ty+.5;if(cx<b.x1-.6||cx>b.x2+1.6)continue;const dy=cy-(b.y2+1);if(dy<0||dy>3.4)continue;const ex=Math.min(1,Math.min(cx-(b.x1-.6),(b.x2+1.6)-cx)/1.2);sf=Math.max(sf,(1-dy/3.4)*ex)}if(sf>0){const k=sf*.62*Math.min(1,n*1.3);col[0]+=(1.25-col[0])*k;col[1]+=(1.0-col[1])*k;col[2]+=(.5-col[2])*k}}
   let wd2=99;
-  if(WAVE&&(t===2||t===5)&&(wd2=Math.hypot(tx+.5-px,ty+.5-py))<14){ /* 🌊 น้ำกระเพื่อมแบบการ์ตูน (PC + ภาพสูง): ผิวน้ำแบ่ง 3×3 ยกลอนคลื่น ยอดคลื่นสว่าง + วงน้ำขยายเป็นสี่เหลี่ยม */
-   const am=Math.min(1,(14-wd2)/4),N=3,wy=(x,z)=>(Math.sin(tm*1.5+x*1.9+z*1.3)*.022+Math.sin(tm*1.15-x*1.2+z*2.2)*.016+Math.sin(tm*.8+x*.6-z*.9)*.012)*am;
-   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=tx+i/N,x1=tx+(i+1)/N,z0=ty+j/N,z1=ty+(j+1)/N,h00=wy(x0,z0),h10=wy(x1,z0),h11=wy(x1,z1),h01=wy(x0,z1),av=(h00+h10+h11+h01)/4,k=1+av*5.5;
-    let c2=[col[0]*k,col[1]*k,col[2]*k];if(av>.026*am){const m=Math.min(1,(av-.026*am)*30)*.45;c2=c2.map(c=>c+(1-c)*m)}
+  if(WAVE&&(t===2||t===5)&&(wd2=Math.hypot(tx+.5-px,ty+.5-py))<WR){ /* 🌊 น้ำกระเพื่อมแบบการ์ตูน (PC + ภาพสูง): ผิวน้ำแบ่ง 3×3 ยกลอนคลื่น ยอดคลื่นสว่าง + วงน้ำขยายเป็นสี่เหลี่ยม */
+   const am=Math.min(1,(WR-wd2)/4),N=WN,wy=(x,z)=>(Math.sin(tm*2.1+x*1.9+z*1.3)*.034+Math.sin(tm*1.6-x*1.2+z*2.2)*.022+Math.sin(tm*1.1+x*.6-z*.9)*.016)*am;
+   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=tx+i/N,x1=tx+(i+1)/N,z0=ty+j/N,z1=ty+(j+1)/N,h00=wy(x0,z0),h10=wy(x1,z0),h11=wy(x1,z1),h01=wy(x0,z1),av=(h00+h10+h11+h01)/4,k=1+av*5;
+    let c2=[col[0]*k,col[1]*k,col[2]*k];if(av>.034*am){const m=Math.min(1,(av-.034*am)*26)*.55;c2=c2.map(c=>c+(1-c)*m)}
     f3q([x0,y+h00,z0],[x1,y+h10,z0],[x1,y+h11,z1],[x0,y+h01,z1],[Math.min(1,c2[0]),Math.min(1,c2[1]),Math.min(1,c2[2])])}
+   if((h&3)===1&&wd2<WR-1){/* ประกายแดดลอยตามกระแสน้ำ วูบสว่างแล้วจาง */const ph=(tm*.42+((h>>4)&15)/16)%1,gl=Math.sin(ph*3.1416),gx=tx+.12+((h>>8)&7)*.08+ph*.3,gz=ty+.15+((h>>11)&7)*.09,gy=y+wy(gx,gz)+.012,m=gl*(n>.5?.3:.8),gc=[col[0]+(1-col[0])*m,col[1]+(1-col[1])*m,col[2]+(1-col[2])*m];if(gl>.15)f3q([gx,gy,gz],[gx+.3*gl,gy,gz],[gx+.3*gl,gy,gz+.035],[gx,gy,gz+.035],gc)}
    if((h&7)===3&&wd2<11){const ph=(tm*.5+((h>>3)&15)*.13)%1,rr=.08+ph*.4,fd=(1-ph)*.55,rc=[Math.min(1,col[0]+(1-col[0])*fd),Math.min(1,col[1]+(1-col[1])*fd),Math.min(1,col[2]+(1-col[2])*fd)],cx=tx+.5,cz=ty+.5,yy=y+.05*am,w=.018;
     f3ab(cx-rr,yy,cz-rr,cx+rr,yy+.004,cz-rr+w,rc);f3ab(cx-rr,yy,cz+rr-w,cx+rr,yy+.004,cz+rr,rc);f3ab(cx-rr,yy,cz-rr,cx-rr+w,yy+.004,cz+rr,rc);f3ab(cx+rr-w,yy,cz-rr,cx+rr,yy+.004,cz+rr,rc)}}
   else if(csub){const N=4,ks=(1-n*1.1)*(1-cov0*.4)*.3;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=tx+(i+.5)/N,pz=ty+(j+.5)/N;let v=0;for(const q of CSH){const u=Math.hypot((px-q[0])/q[2],(pz-q[1])/q[3]);if(u<1.1){let w=u<.45?1:(1.1-u)/.65;w=w*w*(3-2*w);if(w>v)v=w}}const k=1-v*ks;f3q([tx+i/N,y,ty+j/N],[tx+(i+1)/N,y,ty+j/N],[tx+(i+1)/N,y,ty+(j+1)/N],[tx+i/N,y,ty+(j+1)/N],[col[0]*k,col[1]*k,Math.min(1,col[2]*k*1.04)])}}
@@ -5506,7 +5519,7 @@ function fpRender3D(){
    f3ab(tx+.4,0,ty+.4,tx+.6,.72,ty+.6,ps);f3ab(tx+.4,.69,ty+.4,tx+.6,.74,ty+.6,pc)}
   else if(!FPBM[tx+','+ty]&&!TR[tx+','+ty]&&!ROCKS[tx+','+ty]&&!FPPM[tx+','+ty]&&solid[ty]&&solid[ty][tx]&&gk!==2&&gk!==4&&gk!==9&&!(S.placed[tx+','+ty]&&PLACE_SOLID[S.placed[tx+','+ty]])){f3ab(tx+.05,0,ty+.05,tx+.95,.7,ty+.95,hc('#7d6c58'))}}
  BLD.forEach(b=>{if(bOff(b)){if(b.type==='barn'&&vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,6)){try{f3barnLot(b)}catch(e){console.error(e)}}return}if(!vis((b.x1+b.x2+1)/2,(b.y1+b.y2+1)/2,(b.x2-b.x1+b.y2-b.y1)/2+4))return;let lit=0;try{WL_B=b;lit=winLit()?1:0}catch(e){}finally{WL_B=null}f3building(b,lit)});
- trees.forEach(t=>{const k=t.x+','+t.y,stp=S.stump[k]||0;if(stp!==0&&TFALL[k])return;if(!vis(t.x+.5,t.y+.5,2))return;f3tree(t,stp,pal)});
+ trees.forEach(t=>{const k=t.x+','+t.y,stp=S.stump[k]||0;if(!vis(t.x+.5,t.y+.5,4))return;if(stp!==0&&TFALL[k]){try{f3fall(t,TFALL[k],pal)}catch(e){FPG.pe=(FPG.pe||0)+1}return}f3tree(t,stp,pal)});
  for(const k in ROCKS){const r=ROCKS[k];if(S.broken[k]||!vis(r.x+.5,r.y+.5,1.5))continue;f3rock(r)}
  /* 🗑️ ถังขยะหมู่บ้าน (BINS ถังฟ้า) และถังขยะข้างบ้านลุงชัย (TRASH ถังเขียว) ตามภาพ 2D: ตัวถังเรียวลง ขอบฝา มือจับ แถบสว่าง และป้าย ♻ */
  const f3bin=(x,z,c1,c2,c3,sg)=>{const T=[x,0,z,0,0];f3cyl(.2,.2,.28,.28,.6,0,0,0,hc(c1),T,12);f3cyl(.35,.35,.35,.35,.14,0,.58,0,hc(c2),T,12);f3cyl(.11,.11,.11,.11,.07,0,.72,0,hc(c2),T,8);
@@ -5561,7 +5574,7 @@ function fpRender3D(){
     f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
   const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&(FPG.sunD&&FPG.sunD.moon||f3cover()<.85)&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
   if(rain){try{f3rain(px,py,fx,fy,tm,tileInfo)}catch(e){}}
-  if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool()});
+  if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me')});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
    else if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}}  NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside)return;const x=r.x/TS,z=r.y/TS;if(!vis(x,z,2)||Math.hypot(x-px,z-py)>11)return;const dv=DV[r.dir||'d']||DV.d;refl(x,z,()=>f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1}));if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;f3person(x,z,Math.atan2(dv[0],dv[1]),nn.look,{t:tm+nn.id.length*.37,mv:!!r.moving,sc:1});f3shadow(s0,tileInfo)}});f3remotes(tm,labs,px,py,(x,z,fn)=>{fn();refl(x,z,fn);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;fn();f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  /* 🎣 ทุ่น + วงน้ำกระเพื่อม + สายเบ็ดห้อยจากปลายคัน (ตอน S.fishing) */
@@ -6260,7 +6273,7 @@ function f3remotes(tm,labs,px,py,wrap){try{if(typeof MP==='undefined'||!MP.rem3d
   if(r.dn===1){lay=1}
   else if(r.dn===2){let cx=null,cz=0,cyw=0;if(r.cb&&r.cb===r.myid){cx=px;cz=py;cyw=ownYw}else if(r.cb&&byId[r.cb]){const c=byId[r.cb];cx=c.x;cz=c.z;cyw=c._yw!=null?c._yw:0}
    if(cx!=null){bx=cx+Math.sin(cyw)*.5;bz=cz+Math.cos(cyw)*.5;yy=cyw;lay=2;lift=.5}else lay=1}
-  const draw=()=>{if(ride)f3ride(bx,bz,yy,r.bm);const s0=F3.n;f3person(bx,bz,yy,r.look,{t:tm+(r.wd||0)*.01,mv:lay?(lay===1&&r.mv):r.mv,sit:lay?false:sitR,sc:1,tool:tl,al:lay?(lay===2?.2:1.2):al,ar:lay?(lay===2?.2:1.2):ar,hd:hd,hpt:hpt,eat:ex&&ex.eat,hy:(ex&&ex.hy||0)+jH+(ride?.26:0)});
+  const draw=()=>{if(ride)f3ride(bx,bz,yy,r.bm);const s0=F3.n;f3person(bx,bz,yy,r.look,{t:tm+(r.wd||0)*.01,mv:lay?(lay===1&&r.mv):r.mv,sit:lay?false:sitR,sc:1,tool:tl,blink:f3blink(r.id||r.name),al:lay?(lay===2?.2:1.2):al,ar:lay?(lay===2?.2:1.2):ar,hd:hd,hpt:hpt,eat:ex&&ex.eat,hy:(ex&&ex.hy||0)+jH+(ride?.26:0)});
    if(lay===1){const fx2=Math.sin(yy),fz2=Math.cos(yy),dn=r.mv?1:-1;f3rot(s0,bx,.17,bz,fz2,-fx2,dn*Math.PI/2,-dn*fx2*.5,0,-dn*fz2*.5)}
    else if(lay===2){const fx2=Math.sin(yy),fz2=Math.cos(yy);f3rot(s0,bx,.17,bz,fx2,fz2,Math.PI/2,fz2*.42,lift,-fx2*.42)}};
   if(wrap)wrap(bx,bz,draw);else draw();
@@ -6338,7 +6351,7 @@ function fpRenderInt3D(){
  /* 🪞 กระจกเงาในบ้าน: เห็นหน้า/ตัว/ชุดของเราสะท้อนในกระจก (กระจกติดผนังเหนือ หันหน้าไป +z) */
  try{if(!(DN.on||FNT)&&P.fa!=null){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7));let cnt=0;
   (o.all||o.furn||[]).forEach(fm=>{if(fm.t!=='mirror'||cnt>=3)return;const st=fm.y>1,mcx=fm.x+fm.w/2,x0=st?mcx-.21:fm.x+.23,x1=st?mcx+.21:fm.x+fm.w-.23,m=st?fm.y+fm.h/2+.085:1.08;if(py<m+.25||x1<=x0)return;const cx=(x0+x1)/2,dx=cx-px,dz=m-py;if(dx*fx+dz*fy<.3||Math.hypot(dx,dz)>9)return;
-   cnt++;const s0=F3.n;f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool()});if(F3.n===s0)return;
+   cnt++;const s0=F3.n;f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me')});if(F3.n===s0)return;
    f3reflect(s0,[px,.95,py],'z',m,vs=>[f3clipRect(vs,x0,x1,st?.12:.96,st?1.55:1.84)],()=>[.1,.82,.92,.96],null,st?.0:.72)})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  let tint=out?[1,1,1]:[1,1-dkI*.1,1-dkI*.3];if(out){let c=mixc([255,255,255],[255,208,150],clamp(SK2.st.warm,0,1)*.45);c=mixc(c,[110,128,190],SK2.n*.7);if(SK2.rain)c=mixc(c,[200,208,220],.25);tint=[c[0]/255,c[1]/255,c[2]/255]}
