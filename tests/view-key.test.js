@@ -12,4 +12,6 @@ const {boot,ok,done}=require('./lib');
  await E("OPT.fp=0;menu('bag');1");await p.keyboard.press('KeyV');await p.waitForTimeout(200);
  ok(await E('!OPT.fp'),'เปิดเมนูอยู่ กด V ไม่สลับ');
  ok(!errs.length,'ไม่มี error: '+errs.slice(0,2));
+ await p.setViewportSize({width:320,height:640});await E("closeM();paused=false;1");await p.waitForTimeout(500);
+ ok(await E("(()=>{const a=document.getElementById('bView').getBoundingClientRect(),h=document.getElementById('hud').getBoundingClientRect();return a.width>0&&(a.left>=h.right-1||a.top>=h.bottom-1)})()"),'จอแคบ 320px: ปุ่มรูปตาไม่ทับแถบสถานะ');
  await done(g,'view-key')})();
