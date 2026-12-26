@@ -1,0 +1,10 @@
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewportSize({width:800,height:420});
+await E("closeM();paused=false;OPT.fp=1;OPT.gfx=2;toScene('w');P.x=64*TS;P.y=14*TS;P.fa=0;FPT.pit=-.28");
+ok(await E("fpShoulder(64,12)&2"),'shoulder north of main road');ok(await E("fpShoulder(64,15)&1"),'shoulder south of main road');
+ok(await E("fpShoulder(64,13)===0&&fpShoulder(64,9)===0"),'none on the road itself or far from it');
+ok(await E("ground[12][64]!==1&&ground[15][64]!==1"),'real map unchanged');
+await p.waitForTimeout(600);ok(await E("!FPG.pe"),'no 3D error');await p.screenshot({path:'/tmp/road.png'});
+ok(!errs.length,'no page errors '+errs.slice(0,2));
+await done(g,'road-wide3d')})();

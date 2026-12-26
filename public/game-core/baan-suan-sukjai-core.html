@@ -4821,6 +4821,11 @@ function fpRoadX(tx,ty){const k=tx+','+ty;let v=FPRX[k];if(v!==undefined)return 
    if(a&&b){v=2;break}}
   }
  FPRX[k]=v;return v}
+/* 🚗 ไหล่ทาง: ถนนที่รถวิ่งดูกว้างขึ้นใน 3D (ข้างละ FPSH_W ช่อง) — แค่ภาพ แผนที่/การชน/เซฟเหมือนเดิม */
+const FPSH_W=.45,FPSH={};
+function fpShoulder(tx,ty){const k=tx+','+ty;let v=FPSH[k];if(v!==undefined)return v;v=0;const gAt=(x,y)=>{const r=ground[y];return r?r[x]:undefined},me=gAt(tx,ty);
+ if(me!==1&&me!==2&&me!==5&&me!==9&&me!==4&&me!==10&&me!==12)[[0,-1,1],[0,1,2],[-1,0,4],[1,0,8]].forEach(([dx,dy,b])=>{if(gAt(tx+dx,ty+dy)===1&&onLane(tx+dx,ty+dy,1.1))v|=b});
+ return FPSH[k]=v}
 /* แปลงผักของกาฟิว/ตาชาติ (NPC ปลูกเอง ไม่อยู่ใน S.soil) ให้ 3D เห็นดินที่ขุดแล้วเหมือน 2D */
 function gfSoil(tx,ty){if(ty!==16||!S)return null;const q=GFPL.some(v=>v[0]===tx&&v[1]===ty)&&gfS().p[tx+','+ty];return q&&gfTil(q)?{w:q.wd===gfWd()}:null}
 function fpFloorTile(tx,ty,pal){const sl=S.soil[tx+','+ty]||gfSoil(tx,ty);if(sl)return sl.w?[90,58,34,1]:[138,94,56,1];
@@ -5518,7 +5523,12 @@ function fpRender3D(){
    if(!ns(0,-1))f3q([tx,0,ty],[tx+1,0,ty],[tx+1,y,ty],[tx,y,ty],sc);if(!ns(0,1))f3q([tx,0,ty+1],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx,y,ty+1],sc);
    if(!ns(-1,0))f3q([tx,0,ty],[tx,0,ty+1],[tx,y,ty+1],[tx,y,ty],sc);if(!ns(1,0))f3q([tx+1,0,ty],[tx+1,0,ty+1],[tx+1,y,ty+1],[tx+1,y,ty],sc)}
   const gk=ground[ty]?ground[ty][tx]:9;
-  if(gk===0&&!S.soil[tx+','+ty]&&!gfSoil(tx,ty)&&!rxv&&Math.abs(tx-px)<(F3_PC?16:10)&&Math.abs(ty-py)<(F3_PC?16:10)){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
+  const shd=!sl&&!oob&&!rxv?fpShoulder(tx,ty):0;
+  if(shd){const base=fpFloorTile(tx,ty,pal),road=(tx+ty)&1?[217,191,138]:[210,181,124],rc=[0,1,2].map(i=>Math.min(1,col[i]*road[i]/Math.max(1,base[i]))),ed=rc.map(c=>c*.68),w=FPSH_W,yy=y+.006;
+   const strip=(x0,z0,x1,z1,c,h)=>f3q([x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1],c);
+   if(shd&1){strip(tx,ty,tx+1,ty+w,rc,yy);strip(tx,ty+w,tx+1,ty+w+.07,ed,yy+.002)}if(shd&2){strip(tx,ty+1-w,tx+1,ty+1,rc,yy);strip(tx,ty+1-w-.07,tx+1,ty+1-w,ed,yy+.002)}
+   if(shd&4){strip(tx,ty,tx+w,ty+1,rc,yy+.001);strip(tx+w,ty,tx+w+.07,ty+1,ed,yy+.003)}if(shd&8){strip(tx+1-w,ty,tx+1,ty+1,rc,yy+.001);strip(tx+1-w-.07,ty,tx+1-w,ty+1,ed,yy+.003)}}
+  if(gk===0&&!shd&&!S.soil[tx+','+ty]&&!gfSoil(tx,ty)&&!rxv&&Math.abs(tx-px)<(F3_PC?16:10)&&Math.abs(ty-py)<(F3_PC?16:10)){const dv=(((tx*7+ty*13)%5)+5)%5;/* ลายพื้นหญ้าเหมือน 2D drawTile */
    if(dv===1){const dc=hc('#4f8a3a');f3ab(tx+.26,0,ty+.32,tx+.29,.055,ty+.345,dc);f3ab(tx+.7,0,ty+.63,tx+.73,.055,ty+.655,dc)}
    if(flowerAt(tx,ty)&&!farmRectAt(tx,ty)){f3ab(tx+.41,0,ty+.53,tx+.44,.07,ty+.56,hc('#4f8a3a'));f3ab(tx+.37,.07,ty+.49,tx+.48,.095,ty+.6,hc(season()===2?'#f6d34a':'#ffffff'));f3ab(tx+.405,.095,ty+.525,tx+.445,.11,ty+.565,hc('#f6d34a'))}}
   if(gk===5){const n5=(dx,dy)=>{const r=ground[ty+dy];return !!r&&r[tx+dx]===5},sc=(h&1)?'#8d8a85':'#a09d97',rh=.14,rt=.2;if(!n5(0,-1))f3ab(tx,-.16,ty,tx+1,rh,ty+rt,hc(sc));if(!n5(0,1))f3ab(tx,-.16,ty+1-rt,tx+1,rh,ty+1,hc(sc));if(!n5(-1,0))f3ab(tx,-.16,ty,tx+rt,rh,ty+1,hc(sc));if(!n5(1,0))f3ab(tx+1-rt,-.16,ty,tx+1,rh,ty+1,hc(sc))}
@@ -5552,7 +5562,7 @@ function fpRender3D(){
  for(const q of GFPL){const gp=gfS().p[q[0]+','+q[1]];if(!gp||!gp.c||!vis(q[0]+.5,q[1]+.5,1.5))continue;const d=CROPS[gp.c.t];if(!d)continue;try{f3crop(gp.c,d,q[0]+.5,q[1]+.5)}catch(e){FPG.pe=(FPG.pe||0)+1}}
  for(const k in S.forage){const m=k.split(','),fx=+m[0],fz=+m[1];if(!vis(fx+.5,fz+.5,1.2)||forageHidden(fx,fz))continue;f3forage(String(S.forage[k]).replace(/^for:/,''),fx+.5,fz+.5,(fx*7+fz*13)&255)}
  for(const k in S.weeds){const m=k.split(','),wx=+m[0],wz=+m[1];if(!vis(wx+.5,wz+.5,1.2)||S.forage[k])continue;f3weed(wx,wz)}
- if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2))continue;f3grass(gx,gz,S.gr[k])}
+ if(S.gr)for(const k in S.gr){const m=k.split(','),gx=+m[0],gz=+m[1];if(!vis(gx+.5,gz+.5,1.2)||fpShoulder(gx,gz))continue;f3grass(gx,gz,S.gr[k])}
  /* 🪑 ที่นั่งจริง: NPC ที่กิจวัตรเป็น "นั่ง" ต้องนั่งบนม้านั่งตัวที่ใกล้ที่สุด (ช่องละ 2 คน เรียงตามระยะ) • คนที่เกินที่นั่งยืนอยู่ข้างๆ แทนการนั่งลอย */
  const BSEAT=new Map();try{const bn=PROPS.filter(q=>q.t==='bench').concat(SEATS).map(q=>[q.x+(q.w||1)/2,q.y+(q.h||1)/2]),grp=new Map();
   NPCS.forEach(nn=>{const r=S.npcR[nn.id];if(!r||r.inside||!r.at||r.moving)return;const A=A3(nn.id,r.loc);if(!(A&&A.sit))return;const x=r.x/TS,z=r.y/TS;let bi=-1,bd=3.4;bn.forEach((b,i)=>{const d=Math.hypot(b[0]-x,b[1]-z);if(d<bd){bd=d;bi=i}});
