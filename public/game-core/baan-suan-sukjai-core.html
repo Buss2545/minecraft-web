@@ -5506,7 +5506,7 @@ function fpRender3D(){
  const LPL=[],LPH=[],lpk=Math.max(tpoleNight(),rain?.45:0);if(lpk>0)PROPS.forEach(q=>{if(q.t==='lamp'&&q.x>=ix0-4&&q.x<=ix1+4&&q.y>=iy0-4&&q.y<=iy1+4){LPL.push([q.x+.5+(q.old?0:.63),q.y+.5,q.old?2.4:3.1]);LPH.push(q.old?1.18:1.89)}});
  if(lpk>0&&CAMPS&&campLit())LPL.push([CAMPS.x+.5,CAMPS.y+.5,3+.15*Math.sin(time*9)]),LPH.push(.35);
  for(let ty=iy0;ty<=iy1;ty++)for(let tx=ix0;tx<=ix1;tx++){if(!vis(tx+.5,ty+.5,3))continue;
-  const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,cw=!rxv&&fpCityWay(tx,ty),wo=!rxv&&!cw&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:cw?(()=>{const q=fpRgb(((tx+ty)&1)?pal.a:pal.b);return [q[0],q[1],q[2],0]})():fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
+  const rxv=fpRoadX(tx,ty),oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1,cw=!rxv&&fpCityWay(tx,ty),wo=!rxv&&!cw&&oob&&(()=>{const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];return tx>NX1||gg===2||gg===9||gg===4})(),c=rxv?(((tx+ty)&1)?[217,191,138,0]:[210,181,124,0]):wo?[31,111,154,2]:cw?(()=>{const q=fpRgb(((tx+ty)&1)?pal.a:pal.b);return [q[0],q[1],q[2],0]})():fpFloorTile(tx,ty,pal),t=c[3],h=fpHash(tx,ty),v=((h&15)-8)*.7;let y=0,r=c[0]+v,gg=c[1]+v,b=c[2]+v;
   if(t===2){y=-.1;const w=Math.sin(tm*1.6+tx*.7+ty*.5)*7;r+=w*.4;gg+=w*.7;b+=w}else if(t===5){y=-.16;const w=Math.sin(tm*1.4+tx*.9+ty*.6)*8;r+=w*.3;gg+=w*.6;b+=w*.6}else if(t===3){y=.04;r-=((tx&1)?10:0);gg-=((tx&1)?10:0)}else if(t===4){y=.01;if(((tx+ty)&1))r+=6,gg+=6,b+=6}else if(t===1){y=.05}
   const sl=S.soil[tx+','+ty]||gfSoil(tx,ty);if(sl)y=.07;
   const col=[Math.max(0,Math.min(1,r/255)),Math.max(0,Math.min(1,gg/255)),Math.max(0,Math.min(1,b/255))];
@@ -5600,7 +5600,8 @@ function fpRender3D(){
  try{if(marketOn())STALLS.forEach(st=>{if(vis(st.x+1,st.y+1,3))f3stall(st)});if(ysOn()&&vis(YS.x+1,YS.y+1,3))f3stall(YS)}catch(e){}
 
  /* 🌊 เงาสะท้อนบนผิวน้ำ (เหมือน 2D): ตัวผู้เล่นที่ยืนริม/บนสะพาน + ชาวบ้านที่ยืนอยู่ใกล้น้ำ */
- try{if(!OPT.saver&&!SWM&&!(P.sit&&false)){const wtile=(tx,ty)=>{if(fpRoadX(tx,ty)||fpCityWay(tx,ty))return null;const oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1;let t;if(oob){const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];t=(gg===2||gg===9||gg===4)?2:0}else t=fpFloorTile(tx,ty,pal)[3];return t===2?-.1:t===5?-.16:null};
+ try{f3island(px,py,labs)}catch(err){FPG.pe=(FPG.pe||0)+1}
+ try{if(!OPT.saver&&!SWM&&!(P.sit&&false)){const wtile=(tx,ty)=>{if(fpRoadX(tx,ty)||fpCityWay(tx,ty))return null;const oob=tx<WX0||tx>WX1||ty<WY0||ty>WY1;let t;if(oob){const gg=(ground[Math.max(WY0,Math.min(WY1,ty))]||[])[Math.max(WX0,Math.min(WX1,tx))];t=(tx>NX1||gg===2||gg===9||gg===4)?2:0}else t=fpFloorTile(tx,ty,pal)[3];return t===2?-.1:t===5?-.16:null};
   const nt=n,Wc=nt>.4?[.08,.14,.3]:[.13,.42,.6],fade=h=>[Math.min(.92,.34+.5*Math.min(1,h/1.9)+nt*.12),Wc[0],Wc[1],Wc[2]];
   const refl=(x,z,build,maxD)=>{const tx0=Math.floor(x),tz0=Math.floor(z);const cells=[];for(let dz=-1;dz<=3;dz++)for(let dx=-2;dx<=2;dx++){const wy=wtile(tx0+dx,tz0+dz);if(wy!=null)cells.push([tx0+dx,tz0+dz,wy])}
    if(!cells.length)return;const ys=[...new Set(cells.map(c=>c[2]))];
@@ -6528,6 +6529,19 @@ function f3cityOutskirts(o,px,py,W,Hh){const g1=hc('#5d9a45'),g2=hc('#58943f'),M
  for(let i=0;i<8;i++){const z=Hh+1.6+i*2.6;tree(ex-1.6-(i%3)*.4,z,(i%3)*.05);tree(ex+3.6+((i+1)%3)*.4,z+1.1,((i+1)%3)*.05)}
  for(let i=0;i<14;i++){const z=1+i*2.3;tree(-3-(i*7%5),z,(i%4)*.05);tree(W+3+(i*5%6),z+.8,((i+2)%4)*.05)}
  [[-9,6,'#b5472a'],[-3,13,'#2f7f7a'],[6,10,'#8a4a3a'],[-12,17,'#2f7f7a'],[9,18,'#b5472a']].forEach(([dx,dz,r])=>{const x=ex+dx,z=Hh+dz;f3ab(x,0,z,x+3,1.6,z+2.2,hc('#f1e8d2'));f3ab(x-.2,1.6,z-.2,x+3.2,2.05,z+2.4,hc(r));f3ab(x+.4,2.05,z+.3,x+2.6,2.4,z+1.9,hc(r));f3ab(x+1.2,0,z-.02,x+1.8,.95,z,hc('#8a5a30'));f3ab(x+.3,.6,z-.02,x+.8,1.05,z,hc('#8fc9e3'));f3ab(x+2.2,.6,z-.02,x+2.7,1.05,z,hc('#8fc9e3'))})}
+/* 🏝️ กรอบแปลงเช่าบนเกาะ (เส้นประ+ป้ายตัวอักษร เหมือน 2D) • เรือจอดที่ท่าทั้งสองฝั่ง • เกาะชนสินไกล ๆ จากท่าหมู่บ้าน */
+function f3island(px,py,labs){
+ const near=(x,z,d)=>Math.hypot(x-px,z-py)<d;
+ if(px>IX0-2)for(const L of ISL_LOTS){const r=L.r,x0=r.x1,x1=r.x2+1,z0=r.y1,z1=r.y2+1;if(!near((x0+x1)/2,(z0+z1)/2,22))continue;const on=islActive(L),c=hc(on?'#e0453a':'#f4b942'),y=.035,w=.06;
+  for(let x=x0;x<x1;x+=.5){f3ab(x,0,z0,Math.min(x+.3,x1),y,z0+w,c);f3ab(x,0,z1-w,Math.min(x+.3,x1),y,z1,c)}
+  for(let z=z0;z<z1;z+=.5){f3ab(x0,0,z,x0+w,y,Math.min(z+.3,z1),c);f3ab(x1-w,0,z,x1,y,Math.min(z+.3,z1),c)}
+  f3ab(x0+.14,0,z0+.14,x0+.2,.45,z0+.2,hc('#6b4423'));f3ab(x0+.04,.4,z0+.15,x0+.42,.66,z0+.19,hc(on?'#4f9d4a':'#e0a12e'));if(near(x0,z0,7))labs.push([x0+.23,.66,z0+.17,L.id])}
+ const boat=(x,z,alongX)=>{if(!near(x,z,26))return;const bob=Math.sin(time*1.7+x)*.025,B=(ax,y0,az,bx,y1,bz,c)=>alongX?f3ab(x+ax,y0+bob,z+az,x+bx,y1+bob,z+bz,hc(c)):f3ab(x+az,y0+bob,z+ax,x+bz,y1+bob,z+bx,hc(c));
+  B(-1,-.08,-.42,1,.06,.42,'#8a4a1f');B(-1.1,.06,-.5,1.1,.2,-.38,'#a8632a');B(-1.1,.06,.38,1.1,.2,.5,'#a8632a');B(1,-.02,-.3,1.35,.2,.3,'#a8632a');B(-1.3,-.02,-.3,-1,.2,.3,'#a8632a');B(-.35,.1,-.38,-.15,.16,.38,'#d9b47a');B(.45,.1,-.38,.65,.16,.38,'#d9b47a');B(.05,.06,-.03,.11,1.5,.03,'#5a3a1a');B(.11,.6,-.015,.75,1.35,.015,'#f4f0e4')};
+ boat(33.1,45.9,false);boat(IX0+1.6,16,true);
+ if(px<NX0&&py>36){const cx=31,cz=WY1+15;if(near(cx,cz,40)){f3ell(6,.45,2.6,0,-.1,0,hc('#ecd9a0'),[cx,0,cz,0,0],14,5);f3ell(4.4,.7,1.9,0,.05,0,hc('#6fa353'),[cx,0,cz,0,0],12,5);
+   for(const [dx,dz,h] of [[-3,0,2],[-1.2,.5,2.7],[1,-.3,2.3],[3,.2,1.8]]){f3cyl(.14,.14,.09,.09,h,cx+dx,.2,cz+dz,hc('#8a5a2c'),[0,0,0,0,0],6);for(let k=0;k<6;k++){const a=k*1.047;f3ell(.6,.09,.2,.5,0,0,hc(k&1?'#2f8a3f':'#3da34e'),[cx+dx,h+.2,cz+dz,a,0],6,3)}}
+   labs.push([cx,3.6,cz,'🏝️ เกาะชนสิน'])}}}
 function fpRenderInt3D(){
  if(!fpGLInit())return false;const o=curInt;if(!o)return false;const {cw,ch,NW,NH}=f3size();
  if(P.fa==null)P.fa=-Math.PI/2;const fa=P.fa,fx=Math.cos(fa),fy=Math.sin(fa),px=P.x/TS,py=(P.y-4)/TS,tm=time,W=o.w,Hh=o.h,labs=[],out=!!o.outdoor,SK2=f3sky();
