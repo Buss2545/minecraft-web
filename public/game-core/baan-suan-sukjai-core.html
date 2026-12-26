@@ -5717,7 +5717,7 @@ function f3crop(c,d,x,z){const r=Math.min(1.2,c.d/d.d),ripe=r>=1,wl=!!c.wilt,sd=
  {const H=.25+.35*u;stem(x,z,0,sw,H,.02,gA);ring(4,x,y0+H*.8,z,.15,.06,gA,gB,-.5);if(F)ball(x+.08,y0+H*.6,z,.05,.05,C(fr))}}
 
 function f3handBuild(px,py,fx,fy,EYE){
- if(BIKE)return false;
+ if(BIKE||fpCarried())return false;
  const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw||!F3TM[sw.id])return false;
  const id=sw.id,idle=!P.sw||sw.idle,L=(a,b,t)=>a+(b-a)*t,cl=(v)=>Math.max(0,Math.min(1,v)),E=(t)=>1-Math.pow(1-t,2.2),I=(t)=>t*t*(3-2*t);
  const rest=id==='hand'?[.36,-.2,.47]:id==='can'?[.42,-.045,.7]:[.3,-.3,.46];/* เคียว/มือ: ยกขึ้นและชิดขวา ไม่ให้แถบเครื่องมือบัง */
@@ -5858,7 +5858,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain
  g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  F3SL.length=0;
  labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>(l[4]||7))return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
- if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(BIKE){try{fpBikeOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
+ if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(BIKE){try{fpBikeOverlay(cw,ch)}catch(e){}}else if(fpCarried()){try{fpCarryOverlay(cw,ch,fpCarried())}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
 /* 🌦️ สภาพอากาศบุคคลที่ 1 (ข้างนอก): ฝนหนาขึ้นสามชั้น+ละอองบนเลนส์+วงกระเพื่อมพื้น • หิมะตกพลิ้วตามลม • ลม/ความร้อน/หมอก/เย็น ใช้ชุดเอฟเฟกต์เดียวกับภาพ 2D */
@@ -5977,6 +5977,30 @@ function fpBikeOverlay(cw,ch){
  if(!moto){R(cx-u*.23,by-u*.012,u*.045,u*.04,'#e8b53a');R(cx-u*.22,by-u*.022,u*.025,u*.012,dk);
   /* เข่าปั่นสลับซ้ายขวา */
   [-1,1].forEach(s=>{const k=mv?Math.sin(time*6.5+(s>0?Math.PI:0)):0,ky=by+u*.24-Math.max(0,k)*ch*.06;R(cx+s*u*.14-u*.045,ky,u*.09,ch-ky+u*.1,pants);R(cx+s*u*.14-u*.045,ky,u*.09,u*.014,'rgba(255,255,255,.2)')})}
+ g.restore()}
+/* 🤲 มุมมองบุคคลที่ 1 ตอนอุ้มเพื่อน: เห็นเพื่อนนอนในวงแขน (หัวซ้าย ขาห้อยขวา) สีผม/ผิว/ชุดตามของเพื่อน */
+function fpCarried(){try{if(typeof MP==='undefined'||!MP.rem3d)return null;return MP.rem3d().find(r=>r.dn===2&&r.cb&&r.cb===r.myid)||null}catch(e){return null}}
+function fpCarryOverlay(cw,ch,r){
+ const u=Math.min(cw,ch*1.5),lk=r.look||{},me=S.look||{},sk=lk.skin||'#f3d3b4',hair=lk.hair||'#3a2416',shirt=lk.shirt||'#c0567a',pants=lk.pants||'#3d5a80',msk=me.skin||'#f3d3b4',msl=me.shirt||'#5b8fd6';
+ const mv=!!P.moving,bob=mv?Math.abs(Math.sin(time*7))*ch*.014:Math.sin(time*2)*ch*.004,cx=cw/2+(mv?Math.sin(time*3.5)*u*.008:0),cy=ch*(ch>cw*1.1?.76:.6)+bob;
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},sh=(x,y,w,h)=>R(x,y,w,h,'rgba(0,0,0,.18)'),hi=(x,y,w,h)=>R(x,y,w,h,'rgba(255,255,255,.18)');
+ g.save();g.imageSmoothingEnabled=false;
+ /* แขนเราส่วนต้น (อยู่หลังร่างเพื่อน) */
+ [-1,1].forEach(s=>{const ex=cx+s*u*.3,ey=cy+u*.15;fpBar(cx+s*u*.46,ch*1.1,ex,ey,u*.11,msl);fpBar(ex,ey,cx+s*u*.13,cy+u*.085,u*.075,msk)});
+ /* ขา: ต้นขาพาดแขน แล้วหน้าแข้งห้อยลง + รองเท้า */
+ [0,1].forEach(i=>{const dy=i*u*.038,kx=cx+u*.25-i*u*.012,sw=mv?Math.sin(time*7+i)*u*.012:0;fpBar(cx+u*.09,cy+u*.005+dy,kx,cy+u*.012+dy,u*.05,pants);fpBar(kx,cy+u*.012+dy,kx+u*.04+sw,cy+u*.12+dy*.5,u*.043,pants);R(kx+u*.02+sw,cy+u*.11+dy*.5,u*.055,u*.032,'#2b2118')});
+ /* ลำตัว */
+ R(cx-u*.13,cy-u*.04,u*.24,u*.095,shirt);hi(cx-u*.13,cy-u*.04,u*.24,u*.016);sh(cx-u*.13,cy+u*.035,u*.24,u*.02);R(cx+u*.085,cy-u*.04,u*.028,u*.095,pants);
+ /* แขนเพื่อนห้อย */
+ fpBar(cx-u*.07,cy-u*.01,cx-u*.04,cy+u*.085,u*.036,shirt);R(cx-u*.058,cy+u*.075,u*.036,u*.036,sk);
+ /* หัว: หลับตา ผมตกลง */
+ const hx=cx-u*.255,hy=cy-u*.075,hs=u*.12;
+ R(cx-u*.145,cy-u*.01,u*.03,u*.04,sk);R(hx,hy,hs,hs,sk);R(hx-u*.014,hy-u*.012,hs+u*.028,u*.036,hair);R(hx-u*.022,hy,u*.036,hs+u*.02,hair);hi(hx,hy-u*.012,hs*.6,u*.01);
+ R(hx+hs*.26,hy+hs*.46,hs*.18,hs*.055,'#2b1c14');R(hx+hs*.66,hy+hs*.46,hs*.18,hs*.055,'#2b1c14');R(hx+hs*.2,hy+hs*.62,hs*.14,hs*.08,'rgba(232,110,110,.45)');R(hx+hs*.74,hy+hs*.62,hs*.14,hs*.08,'rgba(232,110,110,.45)');R(hx+hs*.45,hy+hs*.74,hs*.2,hs*.07,'#a8554a');
+ /* มือเรากำรอบตัวเพื่อน (อยู่หน้า) */
+ [[-u*.105,.2],[u*.13,-.2]].forEach(([dx,a])=>{fpBar(cx+dx+(dx<0?-u*.035:u*.035),cy+u*.11,cx+dx,cy+u*.062,u*.06,msk);fpFist(cx+dx,cy+u*.052,u*.066,a,msk)});
+ /* ชื่อคนที่อุ้ม */
+ const nm=r.name||'เพื่อน';g.font='bold '+Math.max(11,u*.028)+'px sans-serif';g.textAlign='center';const tw=g.measureText(nm).width+u*.03;R(hx+hs/2-tw/2,hy-u*.065,tw,u*.043,'rgba(20,25,40,.7)');g.fillStyle='#fff';g.fillText(nm,hx+hs/2,hy-u*.035);
  g.restore()}
 /* 🏊 ว่ายน้ำ/แช่ออนเซ็น มุมมองบุคคลที่ 1: ระดับน้ำ + แขนว่ายสลับ + ระลอก + ไอน้ำร้อน */
 function fpSwimOverlay(cw,ch){
@@ -6442,9 +6466,10 @@ function f3remotes(tm,labs,px,py,wrap){try{if(typeof MP==='undefined'||!MP.rem3d
   let bx=r.x,bz=r.z,yy=yw,lay=0,hs=1,lift=0;
   if(r.swId==='sword'&&sd&&el<sd.dur&&!r.dn){const k=Math.sin(el/sd.dur*Math.PI)*.24;bx+=Math.sin(yw)*k;bz+=Math.cos(yw)*k}/* ก้าวพุ่งตอนฟัน */
   if(r.dn===1){lay=1}
-  else if(r.dn===2){let cx=null,cz=0,cyw=0;if(r.cb&&r.cb===r.myid){cx=px;cz=py;cyw=ownYw}else if(r.cb&&byId[r.cb]){const c=byId[r.cb];cx=c.x;cz=c.z;cyw=c._yw!=null?c._yw:0}
+  else if(r.dn===2){let cx=null,cz=0,cyw=0;if(r.cb&&r.cb===r.myid){cx=px;cz=py;cyw=P.fa!=null?Math.atan2(Math.cos(P.fa),Math.sin(P.fa)):ownYw}else if(r.cb&&byId[r.cb]){const c=byId[r.cb];cx=c.x;cz=c.z;cyw=c._yw!=null?c._yw:0}
    if(cx!=null){bx=cx+Math.sin(cyw)*.5;bz=cz+Math.cos(cyw)*.5;yy=cyw;lay=2;lift=.5}else lay=1}
   if(r.sit&&!ride&&!lay&&scene==='w')bz-=.44;
+  if(!wrap&&((r.dn===2&&r.cb&&r.cb===r.myid)||(typeof DN!=='undefined'&&DN.on&&Math.hypot(bx-px,bz-py)<.7)))continue;/* มุมมองบุคคลที่ 1: ใช้ fpCarryOverlay แทน */
   const draw=()=>{if(ride)f3ride(bx,bz,yy,r.bm);const s0=F3.n;f3person(bx,bz,yy,r.look,{t:tm+(r.wd||0)*.01,mv:lay?(lay===1&&r.mv):r.mv,sit:lay?false:sitR,seat:!lay&&!ride&&r.sit&&scene==='w'?.365:0,sc:1,tool:tl,blink:f3blink(r.id||r.name),al:lay?(lay===2?.2:1.2):al,ar:lay?(lay===2?.2:1.2):ar,hd:hd,hpt:hpt,eat:ex&&ex.eat,hy:(ex&&ex.hy||0)+jH+(ride?.26:0)});
    if(lay===1){const fx2=Math.sin(yy),fz2=Math.cos(yy),dn=r.mv?1:-1;f3rot(s0,bx,.17,bz,fz2,-fx2,dn*Math.PI/2,-dn*fx2*.5,0,-dn*fz2*.5)}
    else if(lay===2){const fx2=Math.sin(yy),fz2=Math.cos(yy);f3rot(s0,bx,.17,bz,fx2,fz2,Math.PI/2,fz2*.42,lift,-fx2*.42)}};
