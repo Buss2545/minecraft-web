@@ -5717,7 +5717,8 @@ function f3crop(c,d,x,z){const r=Math.min(1.2,c.d/d.d),ripe=r>=1,wl=!!c.wilt,sd=
  {const H=.25+.35*u;stem(x,z,0,sw,H,.02,gA);ring(4,x,y0+H*.8,z,.15,.06,gA,gB,-.5);if(F)ball(x+.08,y0+H*.6,z,.05,.05,C(fr))}}
 
 function f3handBuild(px,py,fx,fy,EYE){
- if(BIKE||fpCarried())return false;
+ if(BIKE)return false;
+ {const r=fpCarried();if(r)return f3carryBuild(px,py,fx,fy,EYE,r)}
  const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw||!F3TM[sw.id])return false;
  const id=sw.id,idle=!P.sw||sw.idle,L=(a,b,t)=>a+(b-a)*t,cl=(v)=>Math.max(0,Math.min(1,v)),E=(t)=>1-Math.pow(1-t,2.2),I=(t)=>t*t*(3-2*t);
  const rest=id==='hand'?[.36,-.2,.47]:id==='can'?[.42,-.045,.7]:[.3,-.3,.46];/* เคียว/มือ: ยกขึ้นและชิดขวา ไม่ให้แถบเครื่องมือบัง */
@@ -5858,7 +5859,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain
  g.textAlign='center';g.font='bold '+Math.round(Math.max(12,cw/70))+'px Mali,sans-serif';g.lineJoin='round';
  F3SL.length=0;
  labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>(l[4]||7))return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
- if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(BIKE){try{fpBikeOverlay(cw,ch)}catch(e){}}else if(fpCarried()){try{fpCarryOverlay(cw,ch,fpCarried())}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
+ if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(BIKE){try{fpBikeOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
 /* 🌦️ สภาพอากาศบุคคลที่ 1 (ข้างนอก): ฝนหนาขึ้นสามชั้น+ละอองบนเลนส์+วงกระเพื่อมพื้น • หิมะตกพลิ้วตามลม • ลม/ความร้อน/หมอก/เย็น ใช้ชุดเอฟเฟกต์เดียวกับภาพ 2D */
@@ -5980,28 +5981,22 @@ function fpBikeOverlay(cw,ch){
  g.restore()}
 /* 🤲 มุมมองบุคคลที่ 1 ตอนอุ้มเพื่อน: เห็นเพื่อนนอนในวงแขน (หัวซ้าย ขาห้อยขวา) สีผม/ผิว/ชุดตามของเพื่อน */
 function fpCarried(){try{if(typeof MP==='undefined'||!MP.rem3d)return null;return MP.rem3d().find(r=>r.dn===2&&r.cb&&r.cb===r.myid)||null}catch(e){return null}}
-function fpCarryOverlay(cw,ch,r){
- const u=Math.min(cw,ch*1.5),lk=r.look||{},me=S.look||{},sk=lk.skin||'#f3d3b4',hair=lk.hair||'#3a2416',shirt=lk.shirt||'#c0567a',pants=lk.pants||'#3d5a80',msk=me.skin||'#f3d3b4',msl=me.shirt||'#5b8fd6';
- const mv=!!P.moving,bob=mv?Math.abs(Math.sin(time*7))*ch*.014:Math.sin(time*2)*ch*.004,cx=cw/2+(mv?Math.sin(time*3.5)*u*.008:0),cy=ch*(ch>cw*1.1?.76:.6)+bob;
- const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},sh=(x,y,w,h)=>R(x,y,w,h,'rgba(0,0,0,.18)'),hi=(x,y,w,h)=>R(x,y,w,h,'rgba(255,255,255,.18)');
- g.save();g.imageSmoothingEnabled=false;
- /* แขนเราส่วนต้น (อยู่หลังร่างเพื่อน) */
- [-1,1].forEach(s=>{const ex=cx+s*u*.3,ey=cy+u*.15;fpBar(cx+s*u*.46,ch*1.1,ex,ey,u*.11,msl);fpBar(ex,ey,cx+s*u*.13,cy+u*.085,u*.075,msk)});
- /* ขา: ต้นขาพาดแขน แล้วหน้าแข้งห้อยลง + รองเท้า */
- [0,1].forEach(i=>{const dy=i*u*.038,kx=cx+u*.25-i*u*.012,sw=mv?Math.sin(time*7+i)*u*.012:0;fpBar(cx+u*.09,cy+u*.005+dy,kx,cy+u*.012+dy,u*.05,pants);fpBar(kx,cy+u*.012+dy,kx+u*.04+sw,cy+u*.12+dy*.5,u*.043,pants);R(kx+u*.02+sw,cy+u*.11+dy*.5,u*.055,u*.032,'#2b2118')});
- /* ลำตัว */
- R(cx-u*.13,cy-u*.04,u*.24,u*.095,shirt);hi(cx-u*.13,cy-u*.04,u*.24,u*.016);sh(cx-u*.13,cy+u*.035,u*.24,u*.02);R(cx+u*.085,cy-u*.04,u*.028,u*.095,pants);
- /* แขนเพื่อนห้อย */
- fpBar(cx-u*.07,cy-u*.01,cx-u*.04,cy+u*.085,u*.036,shirt);R(cx-u*.058,cy+u*.075,u*.036,u*.036,sk);
- /* หัว: หลับตา ผมตกลง */
- const hx=cx-u*.255,hy=cy-u*.075,hs=u*.12;
- R(cx-u*.145,cy-u*.01,u*.03,u*.04,sk);R(hx,hy,hs,hs,sk);R(hx-u*.014,hy-u*.012,hs+u*.028,u*.036,hair);R(hx-u*.022,hy,u*.036,hs+u*.02,hair);hi(hx,hy-u*.012,hs*.6,u*.01);
- R(hx+hs*.26,hy+hs*.46,hs*.18,hs*.055,'#2b1c14');R(hx+hs*.66,hy+hs*.46,hs*.18,hs*.055,'#2b1c14');R(hx+hs*.2,hy+hs*.62,hs*.14,hs*.08,'rgba(232,110,110,.45)');R(hx+hs*.74,hy+hs*.62,hs*.14,hs*.08,'rgba(232,110,110,.45)');R(hx+hs*.45,hy+hs*.74,hs*.2,hs*.07,'#a8554a');
- /* มือเรากำรอบตัวเพื่อน (อยู่หน้า) */
- [[-u*.105,.2],[u*.13,-.2]].forEach(([dx,a])=>{fpBar(cx+dx+(dx<0?-u*.035:u*.035),cy+u*.11,cx+dx,cy+u*.062,u*.06,msk);fpFist(cx+dx,cy+u*.052,u*.066,a,msk)});
- /* ชื่อคนที่อุ้ม */
- const nm=r.name||'เพื่อน';g.font='bold '+Math.max(11,u*.028)+'px sans-serif';g.textAlign='center';const tw=g.measureText(nm).width+u*.03;R(hx+hs/2-tw/2,hy-u*.065,tw,u*.043,'rgba(20,25,40,.7)');g.fillStyle='#fff';g.fillText(nm,hx+hs/2,hy-u*.035);
- g.restore()}
+/* สร้างเป็น 3D ในพิกัดกล้อง [ขวา,ขึ้น,หน้า] แล้วค่อยแปลงเป็นโลก • ย่อเข้าหากล้อง (ภาพเท่าเดิม แต่ไม่จมกำแพง) */
+function f3carryBuild(px,py,fx,fy,EYE,r){
+ const s0=F3.n,asp=cv.width/cv.height,tall=asp<1,sz=tall?Math.max(.34,asp*.82):.62,D=1,mv=!!P.moving,bob=mv?Math.abs(Math.sin(time*7))*.025:Math.sin(time*2)*.006,C=[mv?Math.sin(time*3.5)*.012:0,(tall?-.27:-.2)+bob,D];
+ /* ตัวเพื่อน: โมเดลตัวละครตัวเดียวกับที่เห็นในโลก (หน้า ผม ชุด ของแต่งตัว) หลับตา นอนหงาย หัวอยู่ซ้าย หันหน้าเข้าหาเรา */
+ f3person(0,0,0,r.look,{t:0,mv:false,sc:1,al:.12,ar:.12,blink:1});
+ const ey=[-.985,.17,0],ez=[.12,.69,-.714],ex=[ey[1]*ez[2]-ey[2]*ez[1],ey[2]*ez[0]-ey[0]*ez[2],ey[0]*ez[1]-ey[1]*ez[0]],V=F3.V;
+ for(let i=s0;i<F3.n;i++){const o=i*9,x=V[o],y=V[o+1]-.55,z=V[o+2],nx=V[o+3],ny=V[o+4],nz=V[o+5];for(let k=0;k<3;k++){V[o+k]=C[k]+sz*(x*ex[k]+y*ey[k]+z*ez[k]);V[o+3+k]=nx*ex[k]+ny*ey[k]+nz*ez[k]}}
+ /* แขนเรา: แท่งสี่เหลี่ยมแบบเดียวกับตัวละคร สอดใต้ตัวแล้วเอามือโอบขึ้นมา */
+ const me=lookOf(),sl=hc(armTopColor(me)),sk=hc(me.skin),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],un=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+ const seg=(a,b,w,col)=>{const d=un(sub(b,a)),u=un(cr(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),v=cr(d,u),c=(p,i,j)=>[p[0]+(u[0]*i+v[0]*j)*w,p[1]+(u[1]*i+v[1]*j)*w,p[2]+(u[2]*i+v[2]*j)*w],A=[c(a,-1,-1),c(a,1,-1),c(a,1,1),c(a,-1,1)],B=[c(b,-1,-1),c(b,1,-1),c(b,1,1),c(b,-1,1)];for(let i=0;i<4;i++){const j=(i+1)%4;f3q(A[i],A[j],B[j],B[i],col)}f3q(B[0],B[1],B[2],B[3],col);f3q(A[0],A[3],A[2],A[1],col)};
+ [-1,1].forEach(s=>{const P0=[s*(.3+.55*sz),C[1]-.62,D-.5],el=[C[0]+(s<0?-.34:.55)*sz,C[1]-.34*sz,D-.02],wr=[C[0]+(s<0?-.14:.38)*sz,C[1]-.22*sz,D-.2*sz],hd=[C[0]+(s<0?-.04:.3)*sz,C[1]-.09*sz,D-.25*sz];
+  seg(P0,el,.085*sz,sl);seg(el,wr,.062*sz,sk);seg(wr,hd,.058*sz,sk)});
+ /* พิกัดกล้อง → โลก */
+ const PT=Math.max(-1.45,Math.min(1.45,FPT.pit||0)),cP=Math.cos(PT),sP=Math.sin(PT),R=[-fy,0,fx],U=[-fx*sP,cP,-fy*sP],F=[fx*cP,sP,fy*cP],E=[px,EYE,py],K=.3,W=F3.V;
+ for(let i=s0;i<F3.n;i++){const o=i*9,a=W[o]*K,b=W[o+1]*K,c=W[o+2]*K,nx=W[o+3],ny=W[o+4],nz=W[o+5];for(let k=0;k<3;k++){W[o+k]=E[k]+R[k]*a+U[k]*b+F[k]*c;W[o+3+k]=R[k]*nx+U[k]*ny+F[k]*nz}}
+ return true}
 /* 🏊 ว่ายน้ำ/แช่ออนเซ็น มุมมองบุคคลที่ 1: ระดับน้ำ + แขนว่ายสลับ + ระลอก + ไอน้ำร้อน */
 function fpSwimOverlay(cw,ch){
  const t=time,mv=!!P.moving,sk=(S.look&&S.look.skin)||'#f3d3b4',sl=(S.look&&S.look.shirt)||'#5b8fd6',amp=mv?1:.3,sp=mv?6:2.2,wl=ch*(.66-Math.max(-.12,Math.min(.2,(FPT.pit||0)*.35)));
