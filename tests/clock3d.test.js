@@ -6,6 +6,6 @@ const sig=m=>E(`(()=>{S.min=${m};const n=F3.n;F3ZO=.018;f3wallClock(6,2.08,1.04)
 const a=JSON.parse(await sig(540)),b=JSON.parse(await sig(920));
 ok(a[0]>100,'clock model has geometry');ok(a[1]!==b[1],'hands move with the game time');ok(a[2]===.018,'depth offset restored');
 await E("P.x=6*TS;P.y=3*TS;P.dir='u';P.fa=-1.5708");await p.waitForTimeout(500);
-await E("closeM();paused=false;toScene('i','ht1')");await p.waitForTimeout(500);
+await E("closeM();paused=false;toScene('i','hth_ht1')");await p.waitForTimeout(500);
 ok(await E("!FPG.pe")&&!errs.length,'no render errors '+errs.slice(0,2));
 await done(g,'clock3d')})();
