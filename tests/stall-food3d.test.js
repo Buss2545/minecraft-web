@@ -1,0 +1,20 @@
+// แผงขายของใน 3D แสดงของที่วางจริง • ของที่กินเป็นรูปตามไอเทม (ตัวเราและเพื่อน) • กดปุ่มทำเพื่อต่อราคาได้
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await E("closeM();paused=false;OPT.fp=1;S.pet=null;S.min=600");
+const run=k=>E(`JSON.stringify(itemRuns('${k}'))`);
+const set=['crop:corn','crop:tomato','crop:watermelon','crop:carrot','milk','seed:chili','food:omelet'];const r=[];for(const k of set)r.push(await run(k));
+ok(r.every(s=>s.length>20),'every item has a model');ok(new Set(r).size===set.length,'models differ per item');
+ok(await E("Object.keys(CROPS).every(k=>itemRuns('crop:'+k).length>0&&itemRuns('seed:'+k).length>0)"),'all crops and seed packets have a model');
+const verts=()=>E("(()=>{const n=F3.n,c=curInt.furn||curInt.all;const f=c.find(q=>q.t==='mystall');F3LB=[];F3M.mystall(f,0,f.x,f.y,f.x+f.w,f.y+f.h);const a=F3.n-n;F3.n=n;return a})()");
+await E("CITY_VIA='north';toScene('i','city');closeM();paused=false;P.x=8*TS;P.y=13.6*TS;P.dir='d';P.fa=1.5708;const st=stallSt();st.sh={};st.open=false");
+const empty=await verts();
+await E("S.inv['crop:corn']=5;S.inv['crop:tomato']=5;const st=stallSt();st.sh['crop:corn']=1;st.sh['crop:tomato']=1;st.open=true");
+ok(await verts()>empty+200,'placed goods appear on the table');
+await E("STC.length=0;stallSpawn();STC.forEach(c=>{c.x=ST_SLOTS[c.slot]*TS;c.y=16.9*TS;c.path=[];c.st='wait';c.tw=c.tw0})");await p.waitForTimeout(500);
+ok(await E("(()=>{closeM();act();return !!document.querySelector('.stcard')})()"),'action button opens bargaining in first person');
+await E("closeM();paused=false;P.sw=null;startEat(info('crop:corn').ic,'','crop:corn')");
+ok(await E("f3selfEat().eat.key==='crop:corn'"),'own reflection holds the eaten item');
+ok(await E("(()=>{const n=F3.n;f3person(1,1,0,lookOf(),{t:1,eat:{a:'eat',t:.4,key:'crop:corn'},ar:2});const a=F3.n;f3person(1,1,0,lookOf(),{t:1,eat:{a:'eat',t:.4},ar:2});const b=F3.n-a,c=a-n;F3.n=n;return c!==b})()"),'other players hold an item-shaped food');
+await p.waitForTimeout(400);ok(await E("!FPG.pe")&&!errs.length,'no render errors '+errs.slice(0,2));
+await done(g,'stall-food3d')})();
