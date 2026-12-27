@@ -4403,7 +4403,7 @@ function renderInt(){
  if(o.id==='yaisee'&&ysHome()){const px=o.owner[0]*TS,py=o.owner[1]*TS;list.push([py,()=>{const ap=npcPose('yaisee');person(g,px,py-ap.hop,YS.look,'d',0,2);npcArm(px,py-ap.hop,YS.look,ap);g.font='10px Mali,sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.textAlign='center';g.strokeText(YS.name,px,py-46);g.fillText(YS.name,px,py-46);g.textAlign='left'}])}
  if(o.id==='school'&&tantoSchool()){const tk=SK.find(q=>q.id==='tanto'),sx=3.2*TS,sy=3.5*TS;if(tk)list.push([sy,()=>{person(g,sx,sy,tk.look,'d',0,tk.u);skLabel(tk.name,sx,sy-tk.u*24)}])}
  if(o.id==='school'&&kidClass()){const sx=3*TS,sy=6.25*TS;list.push([sy,()=>{person(g,sx,sy,kidLook(),'d',0,kidU());skLabel(S.kid.n,sx,sy-kidTop())}])}
- if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id),sx=sq[0]*TS,sy=sq[1]*TS,tp=(o.id==='school'&&k.t==='teacher'&&teaching(k.id))?teachPos(0):null;list.push([sy,()=>{person(g,sx,sy,k.look,tp?tp.dir:'d',tp?tp.fr:0,k.u);skLabel(k.name,sx,sy-k.u*24)}])});
+ if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id),sx=sq[0]*TS,sy=sq[1]*TS,tp=(o.id==='school'&&k.t==='teacher'&&teaching(k.id))?teachPos(0):null;const cz=skDeskZ(k,o,sq),MA=skInPose(k),y2=cz!=null?cz*TS:sy;list.push([y2,()=>{skIn2D(k,sx,y2,cz!=null,MA,tp)}])});
  if(o.id==='school'&&classNow())list.push([2.2*TS,()=>{ /* กระดานดำ: ไม่มีข้อความตายตัว ครูที่สอนเขียนชื่อวิชา+เนื้อหาตามตารางทีละตัวอักษร เขียนค้างไว้ แล้วลบก่อนรอบใหม่ */
   const cu=curSubj();if(!cu)return;const T0=Date.now()/1000,cy=Math.floor(T0/TCH_CYC),t=T0%TCH_CYC,mk=cu.t==='tanto';
   const pr=mk?1:t<TCH[0][3]?t/TCH[0][3]:t<TCH_CYC-1.5?1:0;if(pr<=0)return;
@@ -4888,6 +4888,11 @@ function f3box(w,h,d,ox,oy,oz,col,T){const hx=w/2,hy=h/2,hz=d/2,cs=[];const cp=M
  for(let i=0;i<8;i++){let x=ox+((i&1)?hx:-hx),y=oy+((i&2)?hy:-hy),z=oz+((i&4)?hz:-hz);const y2=y*cp-z*sp,z2=y*sp+z*cp;y=y2;z=z2;const x3=x*cy+z*sy,z3=-x*sy+z*cy;cs.push([x3+T[0],y+T[1],z3+T[2]+F3ZO])}
  f3q(cs[0],cs[1],cs[3],cs[2],col);f3q(cs[4],cs[5],cs[7],cs[6],col);f3q(cs[0],cs[1],cs[5],cs[4],col);f3q(cs[2],cs[3],cs[7],cs[6],col);f3q(cs[0],cs[2],cs[6],cs[4],col);f3q(cs[1],cs[3],cs[7],cs[5],col)}
 const f3ab=(x0,y0,z0,x1,y1,z1,col)=>f3box(x1-x0,y1-y0,z1-z0,0,0,0,col,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,0,0]);
+/* ท่อนตรงเรียบจากจุด a ถึง b (ด้าม/ก้าน/แขนเสื้อ) ใช้พิกัดเดียวกับ f3box */
+function f3beam(a,b,th,col,T){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const L=Math.hypot(dx,dy,dz);if(!(L>1e-5))return;dx/=L;dy/=L;dz/=L;
+ let ux=dz,uz=-dx,ul=Math.hypot(ux,uz);if(ul<1e-4){ux=1;uz=0;ul=1}ux/=ul;uz/=ul;const vx=dy*uz,vy=dz*ux-dx*uz,vz=-dy*ux,h=th/2,cy=Math.cos(T[3]||0),sy=Math.sin(T[3]||0),cs=[];
+ for(let i=0;i<8;i++){const p=(i&4)?b:a,su=(i&1)?h:-h,sv=(i&2)?h:-h,x=p[0]+ux*su+vx*sv,y=p[1]+vy*sv,z=p[2]+uz*su+vz*sv;cs.push([x*cy+z*sy+T[0],y+T[1],-x*sy+z*cy+T[2]+F3ZO])}
+ f3q(cs[0],cs[1],cs[3],cs[2],col);f3q(cs[4],cs[5],cs[7],cs[6],col);f3q(cs[0],cs[1],cs[5],cs[4],col);f3q(cs[2],cs[3],cs[7],cs[6],col);f3q(cs[0],cs[2],cs[6],cs[4],col);f3q(cs[1],cs[3],cs[7],cs[5],col)}
 /* หลังคาจั่ว (สันหลังคาขนานแกน x) */
 function f3roof(x0,z0,x1,z1,y,h,col,wallc){const o=.16,zc=(z0+z1)/2,a=[x0-o,y,z1+o],b=[x1+o,y,z1+o],c=[x1+o,y+h,zc],d=[x0-o,y+h,zc],e=[x0-o,y,z0-o],f=[x1+o,y,z0-o],g2=[x1+o,y+h,zc],h2=[x0-o,y+h,zc];
  f3q(a,b,c,d,col);f3q(f,e,h2,g2,hc('#000000',0)&&[col[0]*.86,col[1]*.86,col[2]*.86]);f3tri([x0,y,z1],[x0,y,z0],[x0,y+h*.92,zc],wallc);f3tri([x1,y,z1],[x1,y,z0],[x1,y+h*.92,zc],wallc)}
@@ -5179,7 +5184,7 @@ function f3actProp(k,x,z,yaw,t,sc,o,C,arm){o=o||lookOf();C=C||f3cols(o);const T=
   L=f3handPos(A.al!=null?A.al:1,-1,q,by),Rh=f3handPos(A.ar!=null?A.ar:1,1,q,by),Y=(L[1]+Rh[1])/2,Z=(L[2]+Rh[2])/2;
  const B=(w,h,d,ox,oy,oz,col)=>f3box(w*q,h*q,d*q,ox*q,oy*q,oz*q,hc(col),T),E=(rx,ry,rz,ox,oy,oz,col)=>f3ell(rx*q,ry*q,rz*q,ox*q,oy*q,oz*q,hc(col),T,8,5);
  /* แท่งเฉียงระหว่างสองจุด (ด้าม/ก้าน/ท่อนแขน) */
- const rod=(a,b,th,col,n)=>{const d=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),Math.abs(b[2]-a[2])),N=n||Math.max(2,Math.ceil(d/(th*.55)));for(let i=0;i<=N;i++){const u=i/N;B(th,th,th,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,col)}};
+ const rod=(a,b,th,col)=>f3beam([a[0]*q,a[1]*q,a[2]*q],[b[0]*q,b[1]*q,b[2]*q],th*q,hc(col),T);
  /* ท่อนแขนจากไหล่เข้ามาจับของ: แขนเสื้อ + กำมือ */
  const reach=(h,to)=>{rod(h,[to[0]+(h[0]-to[0])*.12,to[1]+(h[1]-to[1])*.12,to[2]+(h[2]-to[2])*.12],.085,C.top);B(.09,.09,.09,to[0],to[1],to[2],o.skin)};
  const two=(hw,y,zz)=>{reach(L,[-hw,y,zz]);reach(Rh,[hw,y,zz])};
@@ -5197,7 +5202,7 @@ function f3actProp(k,x,z,yaw,t,sc,o,C,arm){o=o||lookOf();C=C||f3cols(o);const T=
    B(.13,.025,.1,L[0]+.02,L[1]+.04,L[2]+.04,'#c9a46b');[['#e0312b',-.03],['#f2c14e',.01],['#3f8fd0',.05]].forEach(c=>B(.028,.012,.028,L[0]+c[1],L[1]+.058,L[2]+.04,c[0]));break}
   case'fish':{/* เหมือน 2D: ก้านเบ็ดเฉียงขึ้นไปข้างหน้า สายเบ็ดพาดโค้งลงผิวน้ำที่ 57px ≈ 1.78 ช่อง (ทุ่นต้องลอยบนน้ำ ไม่ใช่บนดิน) + ถังปลาข้างตัว */
    const tip=[.3,1.42,1.03],h=[.03,Y,Z+.02],butt=[h[0]-(tip[0]-h[0])*.1,h[1]-(tip[1]-h[1])*.1,h[2]-(tip[2]-h[2])*.1],N=22,WZ=1.78,WY=-.08;
-   for(let i=0;i<=N;i++){const u=i/N,th=.06-u*.034;B(th,th,th,butt[0]+(tip[0]-butt[0])*u,butt[1]+(tip[1]-butt[1])*u,butt[2]+(tip[2]-butt[2])*u,u<.25?'#5a3a1e':'#8a5a2b')}
+   for(let i=0;i<4;i++){const at=u=>[butt[0]+(tip[0]-butt[0])*u,butt[1]+(tip[1]-butt[1])*u,butt[2]+(tip[2]-butt[2])*u];rod(at(i/4),at((i+1)/4),.052-i*.008,i?'#8a5a2b':'#5a3a1e')}
    reach(L,[h[0]-.03,h[1]-.005,h[2]-.01]);reach(Rh,[h[0]+.04,h[1]+.08,h[2]+.06]);
    const bite=((t%17)>10&&(t%17)<11.6)?(s(((t%17)-10)*14)*.5+.5):0,bob=s(t*2.2)*.012-bite*.03,bb=[.3,WY+.03+bob,WZ];
    const M=14;for(let i=0;i<M;i++){const u=(i+.5)/M,sag=Math.sin(u*Math.PI)*.18*(1-u*.4);B(.008,.008,.008,tip[0]+(bb[0]-tip[0])*u,tip[1]+(bb[1]-tip[1])*u-sag,tip[2]+(bb[2]-tip[2])*u,'#f0f0e6')}
@@ -6654,8 +6659,8 @@ function fpRenderInt3D(){
  /* คนที่อยู่ข้างใน */
  const PLC=[];try{NPCS.forEach(n=>{const r=S.npcR[n.id];if(!r||r.inside!==o.id)return;const sp0=citySp(n,o),sp=(o.id==='temple'||o.id==='city')?sp0:f3spot(o,sp0,PLC);f3person2(sp[0],sp[1],n.look,0,2,n.id.length,n.name,labs,false,A3(n.id,'in:'+o.id),npcPose(n.id,n.t==='monk'))});
   if(o.id==='yaisee'&&ysHome()&&o.owner){const sp=f3spot(o,o.owner,PLC);f3person2(sp[0],sp[1],YS.look,0,2,3,YS.name,labs,false)}
-  if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id);let MA=null,msit=false;if(k.t==='monk'){let md='';try{md=monkInDo(k)}catch(e){}if(/สมาธิ|สวดมนต์|ประชุม|ฟัง|เทศน์|จำวัด/.test(md)){MA={k:'msit',sit:1}}else if(/ฉัน/.test(md)){MA={k:'bowl',sit:1}}else if(/ศึกษา/.test(md)){MA={k:'book',sit:1}}}
-   if(o.id==='school'&&(k.t==='boy'||k.t==='girl')){const dk=(o.all||o.furn||[]).find(q=>q.t==='desk'&&sq[0]>q.x&&sq[0]<q.x+q.w&&sq[1]>q.y&&sq[1]<q.y+q.h);if(dk){const cz=dk.y+dk.h+.4;f3ab(sq[0]-.2,0,cz-.2,sq[0]+.2,.34,cz+.2,hc('#a8743d'));f3ab(sq[0]-.2,.34,cz+.12,sq[0]+.2,.72,cz+.2,hc('#8a5a2b'));f3person2(sq[0],cz,skLook(k),0,k.u||2,k.id.length,k.name,labs,true,null,null,Math.PI);return}}
+  if(o.id==='school'||o.id==='temple'||o.id==='staffroom'||o.id==='yuridorm'||o.id==='kutisuk'||o.id==='kutijai'||o.id==='kuti2')SK.forEach(k=>{if(skRoom(k)!==o.id)return;const sq=skSeat(k,o.id);const MA=skInPose(k);
+   const cz=skDeskZ(k,o,sq);if(cz!=null){f3ab(sq[0]-.2,0,cz-.2,sq[0]+.2,.34,cz+.2,hc('#a8743d'));f3ab(sq[0]-.2,.34,cz+.12,sq[0]+.2,.72,cz+.2,hc('#8a5a2b'));f3person2(sq[0],cz,skLook(k),0,k.u||2,k.id.length,k.name,labs,true,null,null,Math.PI);return}
    const sq2=(o.id==='temple'||o.id==='school')?sq:f3spot(o,sq,PLC);f3person2(sq2[0],sq2[1],skLook(k),0,k.u||2,k.id.length,k.name,labs,false,MA)})}catch(e){}
  /* 🏙️ ชาวเมืองสองเมือง (สารใจ/มหานคร): คนเดินตามถนน เจ้าของบ้าน คนขายในห้อง พยาบาล พี่ใบตอง ป้าสมหมาย — เหมือนที่ 2D วาด (cityDraw) */
  f3remotes(tm,labs,px,py);
@@ -9396,8 +9401,8 @@ const monkOut=()=>SK.filter(k=>k.t==='monk'&&k.r&&!k.r.inside).map(k=>({x:k.r.x,
 function npcFindPath(n,sx,sy,tx,ty){if(isFem(n)){const ms=monkOut();if(ms.length){AVM=ms;let p=null;try{p=findPath(sx,sy,tx,ty)}finally{AVM=null}if(p)return p}}return findPath(sx,sy,tx,ty)}
 function femMonkGuard(rs,fems,old,dt){const ms=monkOut();if(!ms.length)return;rs.forEach((r,i)=>{const o=old[i];if(!r||r.inside||!fems[i]||!o)return;for(const m of ms){const nd=Math.hypot(r.x-m.x,r.y-m.y);if(nd<MONK_NEAR&&nd<Math.hypot(o[0]-m.x,o[1]-m.y)){r.x=o[0];r.y=o[1];r.moving=false;r.mb=(r.mb||0)+dt;if(r.mb>3){r.mb=0;r.path=null}return}}r.mb=0})}
 /* สีกาที่ยืน/นั่งอยู่ แล้วพระเดินหรือกวาดลานเข้ามาใกล้ → ขยับถอยออกให้พ้นระยะ (ตอนใส่บาตรไม่ต้อง) */
-function femYield(rs,fems,dt){const ms=monkOut();if(!ms.length)return;rs.forEach((r,i)=>{if(!r||r.inside||!fems[i]||String(r.loc||'').startsWith('alms'))return;for(const m of ms){const dx=r.x-m.x,dy=r.y-m.y,d=Math.hypot(dx,dy);if(d>=MONK_NEAR)continue;
-  const nx=d>.01?dx/d:0,ny=d>.01?dy/d:1,st=Math.min(90*dt,MONK_NEAR-d+1);
+function femYield(rs,fems,dt){const ms=monkOut();if(!ms.length)return;rs.forEach((r,i)=>{if(!r||r.inside||!fems[i])return;const lim=String(r.loc||'').startsWith('alms')?TS*.75:MONK_NEAR;/* ใส่บาตรยืนใกล้ได้ แต่ตัวไม่ซ้อนกัน */for(const m of ms){const dx=r.x-m.x,dy=r.y-m.y,d=Math.hypot(dx,dy);if(d>=lim)continue;
+  const nx=d>.01?dx/d:0,ny=d>.01?dy/d:1,st=Math.min(90*dt,lim-d+1);
   for(const c of [[nx,ny],[-ny,nx],[ny,-nx]]){const x=r.x+c[0]*st,y=r.y+c[1]*st;if(!isSolid(Math.floor(x/TS),Math.floor((y-4)/TS))){r.x=x;r.y=y;r.moving=true;r.path=null;r.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'l':'r'):(dy>0?'u':'d');break}}return}})}
 /* 🙏 พระเดินตามเส้นทางปกติเสมอ (ไม่อ้อมใคร) • ผู้เล่นหญิงเป็นฝ่ายหลบเอง: ถ้าพระเดินมาใกล้เกิน 1 ช่อง ตัวเราจะถูกขยับออกไปข้างๆ/ถอยหลัง */
 let monkPushT=0;
@@ -10586,6 +10591,16 @@ function nPartner(n,r){let best=null,bd=1e9;for(const m of NPCS){if(m.id===n.id)
  const a=(NAD[m.id]||{})[q.loc]||NAG[q.loc];if(!a||a.k!=='chat')continue;const d=Math.hypot(q.x-r.x,q.y-r.y);if(d<bd&&d<120){bd=d;best=[m,q]}}return best}
 function nBubble(x,y,dots){g.save();const w=15,h=9;nR(x-w/2,y-h,w,h,'#fffaf0');nF(x-2,y,3,2,NAO);nF(x-1,y-1,1,1,'#fffaf0');for(let i=0;i<3;i++){const a=.35+.65*Math.max(0,Math.sin(dots*7-i*1.1));g.globalAlpha=a;nF(x-5+i*4,y-5,2,2,'#3a3a3a')}g.restore()}
 
+/* ท่าของครู/พระ/นักเรียนในอาคาร ใช้ร่วมกันทั้ง 2D และ 3D */
+function skInPose(k){if(k.t!=='monk')return null;let md='';try{md=monkInDo(k)}catch(e){}if(/สมาธิ|สวดมนต์|ประชุม|ฟัง|เทศน์|จำวัด/.test(md))return{k:'msit',sit:1};if(/ฉัน/.test(md))return{k:'bowl',sit:1};if(/ศึกษา/.test(md))return{k:'book',sit:1};return null}
+function skDeskZ(k,o,sq){if(o.id!=='school'||!(k.t==='boy'||k.t==='girl'))return null;const d=(o.all||o.furn||[]).find(q=>q.t==='desk'&&sq[0]>q.x&&sq[0]<q.x+q.w&&sq[1]>q.y&&sq[1]<q.y+q.h);return d?d.y+d.h+.4:null}
+function skIn2D(k,x,y,desk,MA,tp){const sit=desk||!!(MA&&MA.sit);
+ if(MA){g.fillStyle='#8c1d18';g.beginPath();g.ellipse(x,y-1,15,6,0,0,7);g.fill();g.fillStyle='#d9a521';g.beginPath();g.ellipse(x,y-3,11,4,0,0,7);g.fill()}
+ if(desk){g.fillStyle='#8a5a2b';g.fillRect(x-9,y-9,18,9)}
+ person(g,x,y,sit?Object.assign({},k.look,{sit:1}):k.look,desk?'u':tp?tp.dir:'d',tp?tp.fr:0,k.u);
+ if(MA&&MA.k==='bowl'){g.fillStyle='#2a2420';g.beginPath();g.ellipse(x,y-13,7,4.5,0,0,7);g.fill();g.fillStyle='#d9a521';g.fillRect(x-7,y-18,14,2)}
+ if(MA&&MA.k==='book'){g.fillStyle='#7a4a2a';g.fillRect(x-8,y-17,16,9);g.fillStyle='#f6ecd2';g.fillRect(x-7,y-16,14,7);g.fillStyle='#4a2a18';g.fillRect(x-.5,y-16,1,7)}
+ skLabel(k.name,x,y-k.u*24)}
 /* ทิศที่หันตามจังหวะเดียวกับท่า 2D (ใช้ในภาพ 3D) */
 function nTurn(n,r,A){const b=nFace(n,r,A),h=nHash(n.id),t=time+h%97*.37,hh=(h%1000)/1000,at=(a,p,o)=>a[Math.floor((t+hh*o)/p)%a.length];
  if(A.k==='shop')return at(['d','l','d','u','r','d'],2.7,30);
