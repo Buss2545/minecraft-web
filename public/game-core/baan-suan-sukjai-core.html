@@ -1535,7 +1535,7 @@ const ANIMALS={chicken:{n:'ไก่',ic:'🐔',price:400,prod:'egg',pn:'ไข�
 const GRADE_OK={egg:1,duckegg:1,milk:1,bmilk:1,wool:1}; /* ผลผลิตเกรดดี (_g) ใช้แทนวัตถุดิบปกติในสูตรอาหารได้ */
 
 /* ===== ค่าสมดุลเกม (ปรับได้ในแอดมิน ⚖️) เก็บในเซฟ: 100 = ปกติ ===== */
-const BALD={mlkVh:7,mlkVe:7,mlkMode:0,mlkOre:100,oreGem:100,monRate:100,monNew:40,drop:100,sell:100,reward:100,craft:100,seed:100,job:100,lot:100,fest:100,arCd:12,skCd:12,stMk:115,stMax:3,stPat:4,stGap:100};
+const BALD={mlkVh:7,mlkVe:7,mlkMode:0,mlkOre:100,oreGem:100,monRate:100,monNew:40,drop:100,sell:100,reward:100,craft:100,seed:100,job:100,lot:100,fest:100,arCd:12,skCd:12,arMax:20,skMax:20,arMs:450,stMk:115,stMax:3,stPat:4,stGap:100};
 const BALK=Object.keys(BALD),bal=()=>{try{if(!S)return BALD;const b=S.bal||(S.bal={});/* เซฟเก่าที่มีบางค่าแต่ยังไม่มีค่าใหม่ (เช่น stMax/stGap/stPat) ต้องเติมให้ครบ ไม่งั้นลูกค้าแผงไม่มาเลย */for(let i=0;i<BALK.length;i++){const k=BALK[i];if(b[k]==null||b[k]!==b[k])b[k]=BALD[k]}return b}catch(e){return BALD}};
 const pc=k=>bal()[k]/100,rwd=v=>Math.round(v*pc('reward')),dm=(n,R)=>{const x=n*pc('drop');return Math.floor(x)+((R||Math.random)()<x%1?1:0)};
 const fm=v=>Math.round(v*pc('fest')),lp=v=>Math.round(v*pc('lot')),sp=v=>Math.max(1,Math.round(v*pc('seed')));
@@ -11956,10 +11956,10 @@ function placeItem(t,k){
 
 /* ---------- fishing ---------- */
 /* ดึงปลาอัตโนมัติ / ข้ามมินิเกม: ปิดไว้ตลอดจนกว่าจะเปิดเอง • เมื่อเริ่มใช้ ใช้ได้ติดต่อกัน 20 ครั้ง (หรือจนเหยื่อหมด) แล้วรอคูลดาวน์ (ค่าเริ่มต้น 12 วัน) */
-const FAUTO_MAX=20;
-const fReady=(k,o)=>!!(S&&OPT[o]&&((S[k+'L']||0)>0||S.day>=(S[k+'Next']||0)));
-const fLabel=k=>{if(!S)return '';if((S[k+'L']||0)>0)return ' • เหลือ '+S[k+'L']+' ครั้ง';const c=(S[k+'Next']||0)-S.day;return c>0?' • รออีก '+c+' วัน':' • พร้อมใช้ (ใช้ได้ '+FAUTO_MAX+' ครั้ง)'};
-const fUse=k=>{const L=(S[k+'L']>0?S[k+'L']:FAUTO_MAX)-1;if(L<=0||!(S.inv.bait>0)){S[k+'L']=0;S[k+'Next']=S.day+bal()[k+'Cd'];return 0}S[k+'L']=L;return L};
+const fMax=k=>Math.max(1,bal()[k+'Max']|0),fLeft=k=>Math.min(S[k+'L']||0,fMax(k));/* จำนวนครั้งต่อรอบ แอดมินปรับได้ */
+const fReady=(k,o)=>!!(S&&OPT[o]&&(fLeft(k)>0||S.day>=(S[k+'Next']||0)));
+const fLabel=k=>{if(!S)return '';if(fLeft(k)>0)return ' • เหลือ '+fLeft(k)+' ครั้ง';const c=(S[k+'Next']||0)-S.day;return c>0?' • รออีก '+c+' วัน':' • พร้อมใช้ (ใช้ได้ '+fMax(k)+' ครั้ง)'};
+const fUse=k=>{const L=(fLeft(k)>0?fLeft(k):fMax(k))-1;if(L<=0||!(S.inv.bait>0)){S[k+'L']=0;S[k+'Next']=S.day+bal()[k+'Cd'];return 0}S[k+'L']=L;return L};
 const fEnd=(k,L)=>L>0?'เหลืออีก '+L+' ครั้ง':'ครบโควตา/เหยื่อหมด คูลดาวน์ '+bal()[k+'Cd']+' วัน ใช้ได้อีกครั้ง '+dateStr(S[k+'Next']);
 const sfReady=()=>fReady('sk','skipFish');
 const sfLabel=()=>fLabel('sk');
@@ -11970,11 +11970,11 @@ function castRod(t,zone){
  if(bagUsed()>=bagCap()&&S.over&&Object.keys(S.over).length>=24){sfx('err');return toast('🎒 กระเป๋าและที่พักของล้นเต็ม ตกปลาไม่ได้ ขายหรือทิ้งของก่อน',3200)}
  S.fishing={x:t.x,y:t.y,zone,t:0,wait:1.8+Math.random()*3.5-(S.inv.bait?1:0)-(S.buff&&S.buff.k==='fish'?.8:0),bite:false,late:0};
  if(S.inv.bait){addInv('bait',-1);S.fishing.bait=true}
- sfx('splash');{const cd=(S.arNext||0)-S.day,hint=CTL==='tap'?'แตะหน้าจอเมื่อเห็น !':'กดปุ่มทำเมื่อเห็น !';toast(arReady()?'ทอดเบ็ดแล้ว… รอปลากัด (ดึงให้อัตโนมัติ • เหลือ '+((S.arL>0)?S.arL:FAUTO_MAX)+' ครั้ง)':'ทอดเบ็ดแล้ว… รอปลากัด ('+hint+')'+(OPT.autoReel&&cd>0?'\nดึงอัตโนมัติพร้อมอีก '+cd+' วัน':''))}
+ sfx('splash');{const cd=(S.arNext||0)-S.day,hint=CTL==='tap'?'แตะหน้าจอเมื่อเห็น !':'กดปุ่มทำเมื่อเห็น !';toast(arReady()?'ทอดเบ็ดแล้ว… รอปลากัด (ดึงให้อัตโนมัติ • เหลือ '+(fLeft('ar')||fMax('ar'))+' ครั้ง)':'ทอดเบ็ดแล้ว… รอปลากัด ('+hint+')'+(OPT.autoReel&&cd>0?'\nดึงอัตโนมัติพร้อมอีก '+cd+' วัน':''))}
 }
 function updateFishing(dt){const f=S.fishing;if(!f)return;if(Math.hypot((f.x+.5)*TS-P.x,(f.y+.5)*TS-P.y)>TS*3){S.fishing=null;return}
  f.t+=dt;if(!f.bite&&f.t>f.wait){f.bite=true;f.late=0;sfx('bite');buzz(200)}
- if(f.bite&&arReady()){f.late+=dt;if(f.late>.45){const L=fUse('ar'),msg='🎣 ดึงปลาอัตโนมัติ • '+fEnd('ar',L);reelStart();setTimeout(()=>toast(msg,3800),900)}return}
+ if(f.bite&&arReady()){f.late+=dt;if(f.late>bal().arMs/1000){const L=fUse('ar'),msg='🎣 ดึงปลาอัตโนมัติ • '+fEnd('ar',L);reelStart();setTimeout(()=>toast(msg,3800),900)}return}
  if(f.bite){f.late+=dt;if(f.late>1.3){S.fishing=null;toast('ปลาหนีไปแล้ว… ลองใหม่นะ')}}
 }
 function pickFish(zone){
@@ -21675,6 +21675,12 @@ function adminPanel(){const done=m=>{save();hud();updTools();toast('✅ '+m)},B=
   B('bal','🌬️ แอดมินลม: '+(S.windOv?'ตั้งเอง ลม'+WDIR8[S.windOv.i]+' '+S.windOv.s+'%':'อัตโนมัติ'),()=>{const v=prompt('ตั้งลม: ทิศ(0-7: 0เหนือ 1ตอ.เฉียงเหนือ 2ตะวันออก 3ตอ.เฉียงใต้ 4ใต้ 5ตต.เฉียงใต้ 6ตะวันตก 7ตต.เฉียงเหนือ) เว้นวรรค ความแรง(0-100)\nเช่น 6 70 • เว้นว่าง = อัตโนมัติ');if(v===null)return;const p=v.trim().split(/\s+/).map(Number);if(!v.trim())delete S.windOv;else if(p.length>=2&&p[0]>=0&&p[0]<=7&&p[1]>=0&&p[1]<=100)S.windOv={i:Math.round(p[0]),s:Math.round(p[1])};else return toast('รูปแบบไม่ถูก เช่น 6 70');save();closeM();adminPanel();toast('✅ ตั้งลมแล้ว')}),
   B('bal','⚖️ รางวัลหวย: '+bal().lot+'%',()=>balSet('lot','เงินรางวัลหวย เป็น % — 100 = ปกติ',0,400)),
   B('bal','⚖️ เงินเทศกาล/แต่งงาน/ของขวัญ: '+bal().fest+'%',()=>balSet('fest','เงินจากเทศกาล ประกวดผลผลิต งานแต่งงาน และของขวัญความสนิท เป็น % — 100 = ปกติ',0,400)),
+  B('bal','🔄 สลับอุปกรณ์อัตโนมัติ: '+(OPT.autoTool?'เปิด':'ปิด'),()=>{OPT.autoTool=OPT.autoTool?0:1;persistOpt();AT.sig='';closeM();adminPanel()}),
+  B('bal','🎣 ดึงปลาอัตโนมัติ: '+(OPT.autoReel?'เปิด':'ปิด')+arLabel(),()=>{OPT.autoReel=OPT.autoReel?0:1;persistOpt();closeM();adminPanel()}),
+  B('bal','🎣 ดึงปลาอัตโนมัติ: รอบละ '+bal().arMax+' ครั้ง',()=>balSet('arMax','ดึงปลาอัตโนมัติ ใช้ติดต่อกันได้กี่ครั้งต่อรอบ (ค่าเดิม 20)',1,999)),
+  B('bal','🎣 ดึงปลาอัตโนมัติ: ดึงหลังปลากัด '+bal().arMs+' มิลลิวินาที',()=>balSet('arMs','หน่วงก่อนดึงอัตโนมัติ (มิลลิวินาที) ค่าเดิม 450',100,1200)),
+  B('bal','⏩ ข้ามมินิเกมตกปลา: รอบละ '+bal().skMax+' ครั้ง',()=>balSet('skMax','ข้ามมินิเกมตกปลา ใช้ได้กี่ครั้งต่อรอบ (ค่าเดิม 20)',1,999)),
+  B('bal','♻️ เติมโควตาตกปลาอัตโนมัติ/ข้ามมินิเกมตอนนี้ (ล้างคูลดาวน์)',()=>{for(const k of['ar','sk']){S[k+'L']=0;S[k+'Next']=0}save();closeM();adminPanel();toast('✅ เติมโควตาแล้ว')}),
   B('bal','⚖️ คูลดาวน์ดึงปลาอัตโนมัติ: '+bal().arCd+' วัน',()=>balSet('arCd','คูลดาวน์ดึงปลาอัตโนมัติ (วัน)',0,60)),
   B('bal','⚖️ คูลดาวน์ข้ามมินิเกมตกปลา: '+bal().skCd+' วัน',()=>balSet('skCd','คูลดาวน์ข้ามมินิเกมตกปลา (วัน)',0,60)),
   B('bal','🧺 แผง: ราคากลาง '+bal().stMk+'% ของราคาขายปกติ',()=>balSet('stMk','🧺 ราคากลางที่แผงสุขใจ เป็น % ของราคาขายปกติ (ลูกค้าต่อรองจากราคานี้) — ค่าเดิม 115',50,300)),

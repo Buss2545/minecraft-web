@@ -1,0 +1,12 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;await E("closeM&&closeM()");
+await E("OPT.autoReel=1;S.inv.bait=50;S.day=10;S.arL=0;S.arNext=0;0");
+ok(await E("bal().arMax===20&&bal().skMax===20&&bal().arMs===450"),'defaults match old behaviour');
+await E("bal().arMax=3;0");ok(await E("fUse('ar')===2&&fUse('ar')===1&&fUse('ar')===0&&S.arNext===10+bal().arCd&&!arReady()"),'3 uses per round then cooldown');
+await E("bal().arMax=50;S.arNext=0;S.arL=40;bal().arMax=5;0");ok(await E("fLeft('ar')===5"),'lowering the limit clamps what is left');
+await E("admCat='bal';S.arL=0;S.arNext=99;S.skL=0;S.skNext=99;adminPanel()");await p.waitForTimeout(900);
+const click=t=>E(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('${t}'));if(!b)return false;b.click();return true})()`);
+ok(await click('เติมโควตา'),'refill button exists');ok(await E("S.arNext===0&&S.skNext===0"),'refill clears cooldown');
+await p.waitForTimeout(900);ok(await click('สลับอุปกรณ์อัตโนมัติ:'),'tool switch button');ok(await E("OPT.autoTool===0"),'tool switch off');
+await p.waitForTimeout(900);await E("window.prompt=()=>'7'");ok(await click('ดึงปลาอัตโนมัติ: รอบละ'),'uses button');ok(await E("bal().arMax===7"),'admin sets uses per round');
+await done(g,'fish-auto-admin')})();
