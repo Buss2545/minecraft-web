@@ -7075,6 +7075,8 @@ function renderWorldSnapped(){
    ตัวเอง = P (ไม่ถูกแตะ)  ผู้เล่นอื่น = MP.rp (Map แยกต่างหาก) */
 const DN={on:0,t:0,x0:0,y0:0,by:'',byName:'',crawl:0,bad:0,t0by:0,ask:null,fb:'',skip:0,pend:0}; /* สถานะ "ล้ม" ของเราเอง (ดูระบบอุ้มใน MP) */
 const FALL_MAX=250; /* ย้ายออกมาไว้ข้างนอก: แอปสุขภาพในโทรศัพท์กับตอนโหลดเกมอ้างถึงค่านี้ แต่เดิมประกาศไว้ในระบบมัลติเพลเยอร์ทำให้เกิด error */
+/* จำนวนครั้งที่ล้มก่อนตาย ของตัวละครนี้ (ผู้เล่นปรับเองในตั้งค่า: 1 ถึงค่าเริ่มต้น) */
+const fallMax=()=>Math.max(1,Math.min(FALL_MAX,(S&&S.fallMax|0)||FALL_MAX));
 const MP=(()=>{
  const qs=new URLSearchParams(location.search);
  /* ห้องในเครื่อง (แยกครึ่งจอ ไม่ต้องใช้เน็ต): ?split=N&lroom=รหัส → ซ็อกเก็ตจำลองผ่าน BroadcastChannel ส่งตำแหน่ง/ท่าทางระหว่างช่องในเครื่องเดียวกัน */
@@ -8280,8 +8282,8 @@ function fallCount(cause,carried){
  if(carried&&cause!=='hit')return false;
  const n=S.falls=(S.falls|0)+1;
  try{save()}catch(e){}
- if(n>=FALL_MAX)return true;
- if(n>=FALL_MAX-10||n%50===0)setTimeout(()=>{try{toast('⚠️ ล้มสะสม '+n+'/'+FALL_MAX+' ครั้ง\nครบแล้วตัวละครจะตาย',4600)}catch(e){}},5200);
+ if(n>=fallMax())return true;
+ if(n>=fallMax()-10||n%50===0)setTimeout(()=>{try{toast('⚠️ ล้มสะสม '+n+'/'+fallMax()+' ครั้ง\nครบแล้วตัวละครจะตาย',4600)}catch(e){}},5200);
  return false}
 function inheritKid(){
  const K=S.kid,f=K.g==='f',hs=kidHs(),L0=S.look||{},old=S.name;
@@ -8293,7 +8295,7 @@ function inheritKid(){
  delete S.kid;delete S.kidReq;delete S.kidNm;S.kidWait=0;
  S.name=String(K.n||'ทายาท').slice(0,12);S.gender=K.g==='m'?'m':'f';S.look=lk;S.ownHs=Object.assign({},S.ownHs,{[hs]:1});
  S.vc=null;S.face='';S.outfit='casual';
- S.falls=0;S.gen=(S.gen|0)+1;S.law={n:{},paid:0,k:{},kd:0,last:{}};S.hlog=[];S.hunread=0;S.ill=null;S.buff=null;S.blessed=false;delete S.dnPend;
+ S.falls=0;delete S.fallMax;S.gen=(S.gen|0)+1;S.law={n:{},paid:0,k:{},kd:0,last:{}};S.hlog=[];S.hunread=0;S.ill=null;S.buff=null;S.blessed=false;delete S.dnPend;
  S.hp=maxHp();S.energy=maxEn();S.full=100;S.px=16.5*TS;S.py=20.6*TS;
  S.heirMsg='🌾 '+S.name+' สืบทอดไร่'+(S.farm?' '+S.farm:'')+'ต่อจาก '+old+' (รุ่นที่ '+(S.gen+1)+')\nขอให้ไร่นี้เจริญรุ่งเรืองต่อไป';
  save()}
@@ -8301,7 +8303,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
  if(!pv&&(DYING||!S))return;if(!S)return;if(!pv)DYING=true;
  const K=pv==='kid'?{n:'น้อง'+(S.name||'ตัวอย่าง')}:pv==='solo'?null:((S.kid&&S.kid.n)?S.kid:null),nm=S.name,why=(typeof FNT_WHY!=='undefined'&&FNT_WHY[cause])||'',mate=pv==='kid'||(!pv&&hasMate());
  if(!K&&!pv){try{tubePurge()}catch(e){}SAVE_LOCK=true;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVE+'_sig');sessionStorage.removeItem(('bsj_ac'+SPX))}catch(e){}}
- const lines=['(คุณล้มลงอีกครั้ง… เป็นครั้งที่ '+FALL_MAX+' แล้ว'+(why?' • '+why:'')+')',
+ const lines=['(คุณล้มลงอีกครั้ง… เป็นครั้งที่ '+fallMax()+' แล้ว'+(why?' • '+why:'')+')',
   '(คราวนี้ร่างกายลุกขึ้นไม่ไหวอีกต่อไป ลมหายใจแผ่วลงท่ามกลางสายลมที่พัดผ่านไร่สุขใจ)',
   '(💀 '+nm+' จากโลกนี้ไปอย่างสงบ)'];
  if(K){
@@ -8853,7 +8855,7 @@ function tvMenu(ch){if(ch!=null)tvCh=ch;TVON=1;sfx('tap');
  c.append(h('button',{class:'b alt',style:'margin-top:10px',onclick:closeM},'ปิดทีวี'));show(c)}
 function healthApp(c){
  S.hunread=0;const x=illX(),ill=S.ill,ps=(lab,v,m,col)=>h('div',{class:'statBox',style:'margin-bottom:6px'},lab+'  '+Math.round(v)+' / '+m,bar(v,m,col));
- c.append(ps('❤️ พลังชีวิต',S.hp,maxHp(),'#e5533d'),ps('⚡ พลังงาน',S.energy,maxEn(),'#7ed957'),ps('🍚 ความอิ่ม',S.full||0,100,'#e9a23b'),ps('💀 ล้มสะสม',S.falls||0,FALL_MAX,'#8a6bd1'),...(OPT.wc?[ps('🚽 ปวดฉี่',S.wb||0,100,'#5ab4ff'),ps('💩 ปวดท้องหนัก',S.wk||0,100,'#a9794a')]:[]));
+ c.append(ps('❤️ พลังชีวิต',S.hp,maxHp(),'#e5533d'),ps('⚡ พลังงาน',S.energy,maxEn(),'#7ed957'),ps('🍚 ความอิ่ม',S.full||0,100,'#e9a23b'),ps('💀 ล้มสะสม',S.falls||0,fallMax(),'#8a6bd1'),...(OPT.wc?[ps('🚽 ปวดฉี่',S.wb||0,100,'#5ab4ff'),ps('💩 ปวดท้องหนัก',S.wk||0,100,'#a9794a')]:[]));
  if(ill){const d=DIS[ill.k];c.append(h('div',{class:'pill',style:'white-space:pre-line'},d.ic+' ป่วย: '+d.n+' (เหลือ '+ill.d+' วัน)\nสาเหตุ: '+(DIS_CAUSE[ill.k]||'-')+'\nรักษา: '+(DIS_CURE[ill.k]||d.tip)+'\nผล: พลังงานสูงสุด ×'+d.en+' • เดินช้าลง '+Math.round(d.sp*100)+'%'))}
  else c.append(h('div',{class:'pill'},'🩺 ร่างกายแข็งแรงดี ไม่ป่วย'+(S.illImm>=S.day?' • มีภูมิคุ้มกันชั่วคราว':'')));
  c.append(h('div',{class:'sub',style:'font-weight:700;margin-top:8px'},'📊 ความเสี่ยงสะสมวันนี้'));
@@ -21504,6 +21506,13 @@ function menu(tab){
   body.push(h('div',{class:'row'},h('span',{style:'white-space:pre-line'},'🎓 คู่มือมือใหม่ (ลูกศรนำทาง)\n'+(S.tut&&S.tut.fin?'เรียนจบแล้ว':'เฉพาะมือใหม่ • ปิดได้ทุกเมื่อ')),h('button',{onclick:()=>{S.tut=S.tut||{};const on=!(S.tut.on&&!S.tut.fin);S.tut.on=on?1:0;if(on){S.tut.fin=0;S.tut.q=0}TUTC.t=-9;save();menu('settings')}},(S.tut&&S.tut.on&&!S.tut.fin)?'เปิดอยู่':'ปิดอยู่')));
   const tg=(lab,key,fn)=>h('div',{class:'row'},h('span',{},lab),h('button',{onclick:()=>{OPT[key]=OPT[key]?0:1;persistOpt();fn&&fn();menu('settings')}},OPT[key]?'เปิด':'ปิด'));
   body.push(tg('🚪 ฉากเปิด–ปิดประตูตอนเข้า–ออกอาคาร (หน้าตาตามสิ่งแวดล้อมจริงรอบอาคารบนแผนที่) • ค่าเริ่มต้น: ปิด','door'));
+  body.push((()=>{/* 💀 การตายของตัวละครเรา: ล้มกี่ครั้งถึงตาย (ค่าเริ่มต้น FALL_MAX ลงไปได้ต่ำสุด = ครั้งถัดไป) */
+   const lo=Math.min(FALL_MAX,(S.falls|0)+1),txt=v=>'💀 ตัวละครตายเมื่อล้มครบ '+v+' ครั้ง'+(v===FALL_MAX?' (ค่าเริ่มต้น)':'')+'\nล้มมาแล้ว '+(S.falls|0)+' ครั้ง • ปรับได้ '+lo+'–'+FALL_MAX;
+   const lb=h('span',{style:'flex:1 1 100%;white-space:pre-line'},txt(fallMax())),r=h('input',{type:'range',min:lo,max:FALL_MAX,step:1,style:'flex:1;min-width:140px'});r.value=fallMax();
+   const set=v=>{v=Math.max(lo,Math.min(FALL_MAX,v|0));if(v<fallMax()&&v-(S.falls|0)<=10&&!confirm('ล้มอีก '+(v-(S.falls|0))+' ครั้ง ตัวละครจะตายถาวร\n'+(S.kid&&S.kid.n?'จะเล่นต่อเป็นลูก':'ไม่มีลูกสืบทอด = เกมโอเวอร์ เซฟถูกลบ')+'\nยืนยันไหม?'))v=fallMax();
+    if(v===FALL_MAX)delete S.fallMax;else S.fallMax=v;r.value=v;lb.textContent=txt(v);save()};
+   r.addEventListener('input',()=>{lb.textContent=txt(+r.value)});r.addEventListener('change',()=>set(+r.value));
+   return h('div',{class:'row',style:'flex-wrap:wrap'},lb,r,h('button',{onclick:()=>set(FALL_MAX)},'ค่าเริ่มต้น'))})());
   body.push(h('div',{class:'row',style:'flex-wrap:wrap'},(()=>{const L0='🏠 ซูมในบ้านใหญ่ (บ้านระดับ 3): ',lb=h('span',{},L0+(OPT.iz||150)+'%');const r=h('input',{type:'range',min:100,max:300,step:10,style:'flex:1;min-width:120px'});r.value=OPT.iz||150;r.addEventListener('input',()=>{OPT.iz=+r.value;lb.textContent=L0+OPT.iz+'%';persistOpt();dirty=1});return h('div',{style:'display:flex;width:100%;align-items:center;gap:8px'},lb,r,h('button',{onclick:()=>{OPT.iz=150;persistOpt();dirty=1;menu('settings')}},'รีเซ็ต'))})()));
   if(!SPLITN&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))body.push(h('div',{class:'row'},h('span',{},'👥 เล่น 2 คนบนจอเดียว (แยกครึ่งจอ): ผู้เล่น 2 สร้างตัวละครใหม่ ใช้จอยตัวที่ 2'),h('button',{onclick:()=>{try{save()}catch(e){}location.href='./split.html'}},'เปิด')));
   body.push(h('div',{class:'row'},h('span',{},'🎮 จอยเกม (Xbox/จอยทั่วไป): '+(OPT.gp===0?'ปิดอยู่':'เปิดอยู่')+(GP.on?' • เชื่อมต่อ: '+GP.id:'')),h('button',{onclick:()=>{OPT.gp=OPT.gp===0?1:0;persistOpt();sfx('tap');menu('settings')}},OPT.gp===0?'เปิด':'ปิด'),h('button',{onclick:gpTest},'ทดสอบจอย')));
@@ -22424,7 +22433,7 @@ function begin(fresh){
  else if(S.introMP&&MP.room&&arrivalRide(mpIntro)){}
  else{toast('ยินดีต้อนรับกลับ '+S.name);
   if(S.heirMsg){const hm=S.heirMsg;delete S.heirMsg;try{save()}catch(e){}setTimeout(()=>toast(hm,6500),1600)}
-  if((S.falls|0)>=FALL_MAX)setTimeout(()=>{try{playerDeath('')}catch(e){console.error(e)}},1600);
+  if((S.falls|0)>=fallMax())setTimeout(()=>{try{playerDeath('')}catch(e){console.error(e)}},1600);
   if(S.dnPend){const fm=String(S.dnPend);delete S.dnPend;
    setTimeout(()=>{try{DN.skip=1;faint(fm)}catch(e){console.error(e)}finally{DN.skip=0}},900)}}
 }

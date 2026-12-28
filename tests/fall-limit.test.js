@@ -1,0 +1,14 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;await E("closeM&&closeM()");
+await E("window.__c=0;window.__ans=false;window.confirm=()=>{__c++;return __ans};S.falls=5;delete S.fallMax;menu('settings')");
+await p.waitForTimeout(900);
+const R="[...document.querySelectorAll('input[type=range]')].find(r=>r.parentElement.innerText.includes('ตัวละครตายเมื่อล้มครบ'))";
+const set=v=>E(`(()=>{const r=${R};r.value=${v};r.dispatchEvent(new Event('change'))})()`);
+const a=await E(`(()=>{const r=${R};return r&&{min:r.min,max:r.max,v:r.value}})()`);
+ok(a&&a.min==='6'&&a.max==='250'&&a.v==='250','slider: next fall..default, starts at default '+JSON.stringify(a));
+await set(100);ok(await E("S.fallMax===100&&fallMax()===100&&__c===0"),'set 100, no confirm needed');
+await set(6);ok(await E("S.fallMax===100&&__c===1"),'near-death value needs confirm; cancel keeps old');
+await E("__ans=true");await set(6);ok(await E("S.fallMax===6"),'confirmed lowest value');
+ok(await E("fallCount('hit')===true&&S.falls===6"),'next fall reaches the limit');
+await set(250);ok(await E("!('fallMax' in S)&&fallMax()===250"),'back to default');
+await done(g,'fall-limit')})();
