@@ -1,0 +1,14 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;
+await E("closeM&&closeM()");await E("S.money=600;S.day=12;save()");
+const before=await E("JSON.stringify([endingCompletion().total,S.money,S.houseLv,S.mineMax|0])");
+ok(await E("admFill100()"),'fill runs and keeps a backup');
+ok(await E("endingCompletion().total")===100,'completion is 100%');
+ok(await E("endingPick(endingCompletion()).tier")==='best','best ending tier');
+ok(await E("MUS_SETS.every(s=>{const c=musCnt(s);return c[0]===c[1]})&&BADGES.every(b=>(b.m&&S.gender!=='m')||S.badge[b.id])&&OUT.every(o=>S.owned[o.id])&&S.houseLv===3"),'museum, badges, outfits and house are full');
+await E("playEnding()");await p.waitForTimeout(800);
+ok(!g.errs.length,'ending starts without errors');
+ok(await E("admHas100()"),'backup exists');
+await Promise.all([p.waitForNavigation({timeout:60000}),E("setTimeout(admUndo100,50);1")]);await p.waitForTimeout(2500);
+ok(await p.evaluate(()=>{const k=Object.keys(localStorage).find(k=>/^baan_suan_sukjai_v2/.test(k)&&!/_(sig|opt|pre100)/.test(k));const s=JSON.parse(localStorage.getItem(k));return s.money===600&&(s.mineMax|0)<30&&s.day===12}),'undo restores the earlier save');
+await done(g,'admin-100')})();

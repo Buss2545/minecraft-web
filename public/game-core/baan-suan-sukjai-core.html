@@ -21563,8 +21563,31 @@ function admWarpMine(fl){closeM();if(scene==='w'){S.px=P.x;S.py=P.y}else if(!MIN
 function admBot(act,n){if(!MP.gs.on()){toast('ต้องออนไลน์อยู่ในห้องก่อน',3200);return}if(!MP.isAdmin()){toast('🔒 ต้องเป็นบัญชีแอดมิน');return}if(MP.admRoom(act,'',n))sfx('tap')}
 function adminLogin(){if(MP.isAdmin()){ADMOK=true;sfx('coin');adminPanel()}else{sfx('tap');toast('🔒 ต้องเข้าสู่ระบบด้วยบัญชีแอดมินที่หน้าแรกก่อน แล้วโหลดเกมใหม่',4200)}}
 /* ---------- แอดมิน: ทดสอบระบบใหม่ (ตอนจบหลายแบบ • เควสสุดท้าย • สินเชื่อ • ประกวดทำอาหาร • รางวัลหลังจบ) ---------- */
+/* 💯 แอดมิน: เติมทุกอย่างให้ครบ 100% (เก็บเซฟก่อนกดไว้คืนได้ 1 ชุด) */
+const PRE100=SAVE+'_pre100';
+function admHas100(){try{return !!localStorage.getItem(PRE100)}catch(e){return false}}
+function admFill100(){save();try{if(!admHas100()){localStorage.setItem(PRE100,localStorage.getItem(SAVE));localStorage.setItem(PRE100+'_sig',localStorage.getItem(SAVE+'_sig')||'')}}catch(e){toast('เก็บเซฟสำรองไม่ได้ จึงยังไม่ได้เปลี่ยนอะไร',3600);return false}
+ const max=(o,k,v)=>{o[k]=Math.max(o[k]|0,v)};
+ S.mq=MAINQ.length;
+ RECIPES.forEach(r=>rcpBook()[r.id]=1);S.ys=S.ys||{};S.ys.rec=true;
+ S.fishDex=S.fishDex||{};Object.keys(FISH).forEach(k=>max(S.fishDex,k,1));
+ S.festDone=S.festDone||{};FEST.forEach(x=>S.festDone['adm100_'+x.k]=1);
+ NPCS.forEach(n=>{const st=S.npc[n.id]||(S.npc[n.id]={pts:0});max(st,'pts',800);st.ev4=true;st.ev8=true;if(FINALQ[n.id]){st.fqDone=1;(S.fq=S.fq||{})[n.id]=S.fq[n.id]||S.day}});
+ SKILLS.forEach(k=>max(S.sk,k[0],LVX[LVX.length-1]));
+ S.mineMax=Math.max(S.mineMax|0,MINE_MAX);
+ /* พิพิธภัณฑ์ เหรียญตรา (ไม่จ่ายเงินรางวัลซ้ำ) */
+ S.mus=S.mus||{};S.musR=S.musR||{};MUS_SETS.forEach(s=>{s.it().forEach(k=>S.mus[k]=1);S.musR[s.id]=1});S.musR.all=1;
+ S.badge=S.badge||{};BADGES.forEach(b=>{if(!b.m||S.gender==='m')S.badge[b.id]=1});
+ /* ของปลดล็อก: เครื่องมือ กระเป๋า บ้าน ชุด ทรงผม สีผม เงิน ตอนจบ */
+ S.tools=S.tools||{};TOOLS.forEach(t=>{if(!['seed','hand'].includes(t.id))max(S.tools,t.id,4)});S.bagLv=3;max(S,'houseLv',3);S.hup=null;delete INT.player;
+ OUT.forEach(o=>S.owned[o.id]=1);const oh=hsOwned();HAIRSTY.forEach(x=>oh[x[0]]=1);const oc=hcOwned();HAIR_P.forEach(c=>oc[c]=1);
+ max(S,'money',1000000);S.endOpen=1;S.endsSeen=S.endsSeen||{};Object.keys(ENDTIERS).concat(Object.keys(ENDKINDS)).forEach(k=>S.endsSeen[k]=1);
+ save();hud();updTools();return true}
+function admUndo100(){try{const j=localStorage.getItem(PRE100);if(!j)return;SAVE_LOCK=true;localStorage.setItem(SAVE,j);localStorage.setItem(SAVE+'_sig',localStorage.getItem(PRE100+'_sig')||'');localStorage.removeItem(PRE100);localStorage.removeItem(PRE100+'_sig');location.reload()}catch(e){SAVE_LOCK=false;toast('คืนเซฟไม่สำเร็จ')}}
 function admEndItems(B,done){
  const me=()=>({id:'player',name:S.name||'คุณ'}),pv=o=>{closeM();playEnding(Object.assign({pv:1},o))},mk=[],hv=()=>FEST.find(f=>f.k==='harvest')||{k:'harvest'};
+  mk.push(B('end','💯 ทำให้ครบ 100% แล้วเล่นฉากจบบริบูรณ์',()=>{if(!confirm('จะเติมทุกอย่างในเซฟนี้ให้ครบ 100% (ภารกิจ สูตร ปลา เทศกาล ความสนิท สกิล เหมือง พิพิธภัณฑ์ เหรียญ เครื่องมือ บ้าน ชุด เงิน)\nระบบเก็บเซฟก่อนกดไว้ กด "คืนเซฟก่อน 100%" ได้ภายหลัง'))return;closeM();if(admFill100())playEnding()}));
+ if(admHas100())mk.push(B('end','↩️ คืนเซฟก่อน 100% (โหลดเกมใหม่)',()=>{if(confirm('กลับไปใช้เซฟก่อนกด 100%? ความคืบหน้าหลังจากนั้นจะหายไป'))admUndo100()}));
  mk.push(B('end','🔍 ดูผลตอนจบตอนนี้ (ไม่เล่นฉาก)',()=>{const cp=endingCompletion(),pk=endingPick(cp),T=ENDTIERS[pk.tier];closeM();
   const c=card(T.ic+' '+T.n+' • '+cp.total+'%','จบหลักที่จะได้ตอนนี้\n'+(pk.extras.length?'ฉากเสริม: '+pk.extras.map(k=>ENDKINDS[k].ic+' '+ENDKINDS[k].n).join(' • '):'ฉากเสริม: ไม่มี')+'\nทรัพย์สินสุทธิ ฿'+pk.wealth.toLocaleString('en-US')+' (เกณฑ์เศรษฐี ฿'+ENDCFG.rich.toLocaleString('en-US')+')\nทางตอนจบ: '+(endingOpen()?'เปิดแล้ว':'ปิดอยู่')+'\nตอนจบที่เคยดู '+Object.keys(S.endsSeen||{}).length+' แบบ • เควสสุดท้ายที่ทำแล้ว '+Object.keys(S.fq||{}).length+' / '+Object.keys(FINALQ).length,[{t:'← กลับแอดมิน',fn:()=>{closeM();adminPanel()}}]),sb=c&&c.querySelector&&c.querySelector('.sub');if(sb)sb.style.whiteSpace='pre-line'}));
  Object.keys(ENDTIERS).forEach(k=>mk.push(B('end','▶️ ดูตอนจบ (ตัวอย่าง): '+ENDTIERS[k].ic+' '+ENDTIERS[k].n,()=>pv({tier:k}))));
