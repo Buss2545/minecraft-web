@@ -13,4 +13,6 @@ ok(await E("runCmd('explorer')&&cpTab==='fx'&&!runCmd('zzz')"),'run alias and un
 await E("cpPwr=1;runCmd('lock')");ok(await E("!!M.querySelector('.pclock')"),'lock screen');await E("computerMenu('calc')");ok(await E("!!M.querySelector('.pclock')"),'stays locked');
 await p.waitForTimeout(900);await click('🔓');ok(await E("!M.querySelector('.pclock')&&!!M.querySelector('.pctk')"),'unlock to desktop');
 await E("cpBoot('sleep')");await E("cpBoot('wake')");await p.waitForTimeout(3000);ok(await E("!!M.querySelector('.pclock')"),'locked after waking');
+ok(await E("cpLock=0;cpPwr=1;computerMenu('fx');M.querySelector('.phbody').innerText.includes(Object.keys(STR_GAMES).filter(strOwn).length+' เกมที่ติดตั้ง')&&Object.keys(STR_GAMES).filter(strOwn).length>0"),'game count matches the library');
+ok(await E("(()=>{strGet().bin=[{k:'note',t:'ของบ้าน',d:1}];shopPc=1;shopSwapIn();const a=binGet().length;binPut({k:'file',id:'paint'});shopSwapOut();shopSwapIn();const b=binGet().length;shopSwapOut();shopPc=0;const h=binGet();return a===0&&b===1&&h.length===1&&h[0].t==='ของบ้าน'})()"),'shop computer has its own recycle bin');
 await done(g,'pc-apps')})();
