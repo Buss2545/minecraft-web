@@ -10,7 +10,7 @@ await E("S.nl.push({t:'สอง',d:2});noteApp.i=1;computerMenu('note')");await
 await E("computerMenu('bin')");await p.waitForTimeout(900);await click('↩️');await click('↩️');ok(await E("strGet().xf.join()==='paint'&&S.nl.length===2&&!strGet().bin.length"),'restore both');
 await E("computerMenu('run');const i=M.querySelector('.phbody input');i.value='calc';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");ok(await E("cpTab==='calc'&&!!M.querySelector('.ccalc')"),'run opens calculator');
 ok(await E("runCmd('explorer')&&cpTab==='fx'&&!runCmd('zzz')"),'run alias and unknown');
-await E("runCmd('lock')");ok(await E("!!M.querySelector('.pclock')"),'lock screen');await E("computerMenu('calc')");ok(await E("!!M.querySelector('.pclock')"),'stays locked');
+await E("cpPwr=1;runCmd('lock')");ok(await E("!!M.querySelector('.pclock')"),'lock screen');await E("computerMenu('calc')");ok(await E("!!M.querySelector('.pclock')"),'stays locked');
 await p.waitForTimeout(900);await click('🔓');ok(await E("!M.querySelector('.pclock')&&!!M.querySelector('.pctk')"),'unlock to desktop');
 await E("cpBoot('sleep')");await E("cpBoot('wake')");await p.waitForTimeout(3000);ok(await E("!!M.querySelector('.pclock')"),'locked after waking');
 await done(g,'pc-apps')})();
