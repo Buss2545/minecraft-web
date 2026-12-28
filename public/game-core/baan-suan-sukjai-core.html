@@ -15707,6 +15707,21 @@ function cpNetPanel(){const t=strGet(),on=strNetOn(),ref=()=>computerMenu(),p=h(
  if(t.ni)p.append(h('div',{class:'nf'},'🔧 ช่างติดตั้ง '+STR_NET[t.ni.i][0]+' กำลังมา • คาดว่าถึง '+strAt(t.ni.due)));p.append(h('div',{class:'nf'},'💰 ฿'+S.money.toLocaleString()+' • เปลี่ยนแพ็กเกจ = เริ่มนับ 7 วันใหม่'),h('button',{class:'ni nshop',onclick:()=>{sfx('tap');cpNet=0;computerMenu('hw')}},h('span',{class:'nn'},'🛍️ ไปร้านคอม')));
  return p}
 function cpSearch(){const i=h('input',{class:'pcsearch',type:'text',placeholder:'🔍 พิมพ์เพื่อค้นหาแอป…',autocomplete:'off',maxlength:'30'});['keydown','keyup','keypress'].forEach(ev=>i.addEventListener(ev,e=>{if(ev==='keydown'&&e.key==='Escape')return;e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){const f=[...i.parentNode.querySelectorAll('.pli')].find(x=>x.style.display!=='none');if(f){e.preventDefault();f.click()}}}));i.addEventListener('input',()=>{const q=i.value.trim().toLowerCase();i.parentNode.querySelectorAll('.pli').forEach(x=>{x.style.display=!q||(x.dataset.n||'').toLowerCase().includes(q)?'':'none'})});return i}
+/* 🪟 หน้าเมนูเริ่มตามยุคของแต่ละรุ่น: 7=สองคอลัมน์กระจก • 8=หน้าจอกระเบื้องเต็มจอ • 9=รายการ+กระเบื้องผสม • 10=รายการ+กระเบื้องปักหมุด • 11=แผงลอยกลางจอ ปักหมุด+แนะนำ • SansukOS=รายการล้วน
+   ทุกแบบใช้ปุ่ม .pli[data-n] (ช่องค้นหากรองได้) และเมนูพลังงานชุดเดิม (.prail .ppop) */
+const CP_TILE=['#0a7bd8','#10893e','#c239b3','#d13438','#ca5010','#5b5fc7','#038387','#8764b8'];
+function cpStartEra(p,wrap){const id=osId();if(id==='base')return;const apps=cpApps();
+ const open=k=>()=>{sfx('tap');computerMenu(k)},item=(a,c,n)=>h('button',{class:'pli'+(c?' '+c:''),'data-n':a[2],onclick:open(a[0]),...(c==='tile'?{style:'background:'+CP_TILE[n%CP_TILE.length]}:{})},h('b',{},a[1]),h('span',{},a[2]));
+ const grid=(list,c,cls)=>h('div',{class:cls},...list.map((a,n)=>item(a,c,n))),foot=(...k)=>h('div',{class:'prail sfoot'},...k),user=()=>h('div',{class:'suser'},h('i',{},'👤'),h('span',{},S.name)),head=()=>h('div',{class:'plh'},winLogo(id,16,'w'),' '+S.name+'  •  '+osW().n);
+ if(id==='ten'){p.classList.add('s10');p.append(grid(apps.slice(0,6),'tile','stiles'));return}
+ p.replaceChildren();
+ if(id==='seven'){p.classList.add('s7');const lk=[['dl','ดาวน์โหลด'],['sys','คอมพิวเตอร์ของฉัน'],['set','ตั้งค่า'],['tm','ตัวจัดการงาน'],['cal','ปฏิทิน']];
+  p.append(h('div',{class:'plist'},...apps.map(a=>item(a)),cpSearch()),
+   h('div',{class:'sright'},user(),...lk.filter(x=>apps.some(a=>a[0]===x[0])).map(x=>h('button',{class:'slink',onclick:open(x[0])},x[1])),h('span',{style:'flex:1'}),foot(h('span',{class:'spwt'},'ปิดเครื่อง'),wrap)))}
+ else if(id==='eight'){p.classList.add('s8');p.append(h('div',{class:'shead'},h('b',{},'เริ่ม'),user(),foot(wrap)),h('div',{class:'plist'},cpSearch(),grid(apps,'tile','stiles')))}
+ else if(id==='nine'){p.classList.add('s9');p.append(h('div',{class:'plist'},head(),...apps.map(a=>item(a)),cpSearch()),h('div',{class:'sside'},grid(apps.slice(0,8),'tile','stiles'),foot(wrap)))}
+ else if(id==='eleven'){p.classList.add('s11');const rec=[...cpOpen].reverse().map(k=>apps.find(a=>a[0]===k)).filter(Boolean).slice(0,4);
+  p.append(h('div',{class:'plist'},cpSearch(),h('div',{class:'sh'},'ปักหมุด'),grid(apps,'pin','spins'),h('div',{class:'sh'},'แนะนำ'),rec.length?grid(rec,'rec1','srec'):h('div',{class:'snone'},'เปิดแอปแล้วรายการล่าสุดจะอยู่ตรงนี้')),foot(user(),h('span',{style:'flex:1'}),wrap))}}
 function cpStartPanel(){const p=h('div',{class:'pcstart w10',onclick:e=>{if(cpStart===2&&!e.target.closest('.ppop,.pw')){cpStart=1;computerMenu()}}});
  /* เมนูเริ่มแบบ Windows 10: แถบไอคอนซ้าย (ผู้ใช้/พลังงาน) + รายการแอป • เมนูพลังงานเด้งขึ้นเหนือปุ่มพลังงาน */
  const pop=h('div',{class:'ppop'},h('button',{onclick:()=>{sfx('tap');closeM();toast(cpBg().length?'🚶 ลุกจากโต๊ะแล้ว เครื่องยังเปิดอยู่ งานเบื้องหลังทำต่อให้เอง':'🚶 ลุกจากโต๊ะแล้ว เครื่องยังเปิดอยู่')}},'🚶','ลุกจากโต๊ะ (เปิดเครื่องทิ้งไว้)'),h('button',{onclick:()=>cpBoot('sleep')},cpPwIcon(17,'sl'),'สลีป'),h('button',{onclick:()=>cpPower('off')},cpPwIcon(17),'ปิดเครื่อง'),h('button',{onclick:()=>cpPower('restart')},cpPwIcon(17,'rs'),'รีสตาร์ท')),
@@ -15714,6 +15729,7 @@ function cpStartPanel(){const p=h('div',{class:'pcstart w10',onclick:e=>{if(cpSt
  if(cpStart===2)wrap.append(pop);
  p.append(h('div',{class:'prail'},h('div',{class:'prtop'},h('span',{class:'ham'})),h('div',{class:'prbot'},h('div',{class:'pru',title:S.name},'👤'),wrap)),
   h('div',{class:'plist'},h('div',{class:'plh'},winLogo(osId(),16,'w'),' '+S.name+'  •  '+osW().n),cpSearch(),...cpApps().map(a=>h('button',{class:'pli','data-n':a[2],onclick:()=>{sfx('tap');computerMenu(a[0])}},h('b',{},a[1]),h('span',{},a[2])))));
+ cpStartEra(p,wrap);
  return p}
 (function(){const st=document.createElement('style');st.textContent=`
 .pcwin .pcboot{min-height:260px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:8px;color:#fff;font:600 14px 'Mali',sans-serif}.pcwin .pcboot .lg{font-size:54px;color:#5ab4ff;line-height:1}
@@ -16389,6 +16405,36 @@ const WIN={
  ten:{n:'Windows 10',st:'⊞',gb:25,vir:.8,upd:7,mb:1500,boot:1,price:6500,cpu:0,ram:2,mbl:0,col:'#10161f',d:'ปลอดภัยขึ้น อัปเดตกลางเดือน ต้อง RAM ≥ 8 GB'},
  eleven:{n:'Windows 11',st:'⊞',gb:30,vir:.55,upd:5,mb:2300,boot:1.15,price:9500,cpu:1,ram:2,mbl:1,col:'#2b3a52',d:'ใหม่สุด ปลอดภัยสุด อัปเดตกลางเดือน แต่กินเครื่อง ต้อง CPU ≥ Core i3, RAM ≥ 8 GB และเมนบอร์ดอัปเกรดแล้ว'}};
 const WIN_IDS=['base','seven','eight','nine','ten','eleven'];
+(function(){const st=document.createElement('style');st.textContent=`
+.pcwin .pcstart.w10 .pcsearch{flex:none}
+.pcwin .pcstart.w10 .sfoot{width:auto;flex:none;flex-direction:row;align-items:center;justify-content:flex-end;gap:8px}
+.pcwin .pcstart.w10 .sfoot .ppop{left:auto;right:0}
+.pcstart .suser{display:flex;align-items:center;gap:8px;padding:6px 10px}.pcstart .suser i{font-style:normal;font-size:20px}
+.pcwin .pcstart.w10 .stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;align-content:start;padding:6px}
+.pcwin .pcstart.w10 .pli.tile{flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;height:72px;padding:6px 8px;font-size:11px;line-height:1.2;overflow:hidden;border:1px solid #ffffff1a}
+.pcwin .pcstart.w10 .pli.tile b{width:auto;align-self:center;margin:auto 0;font-size:24px}.pcwin .pcstart.w10 .pli.tile:hover{filter:brightness(1.18)}
+.pcwin .pcstart.w10.s10{width:min(500px,100%)}@media (max-width:520px){.pcwin .pcstart.w10.s10>.stiles{display:none}}.pcstart.w10.s10>.stiles{width:200px;flex:none;overflow-y:auto;grid-template-columns:repeat(2,1fr)}
+.pcwin .pcstart.w10.s7{width:min(430px,100%);background:linear-gradient(#4f86c4f2,#1d4d8cf7);border:1px solid #cfe6ffcc;border-radius:8px 8px 0 0;padding:7px 0 7px 7px}
+.pcwin .pcstart.w10.s7 .plist{background:#fff;color:#14223a;border-radius:4px;display:flex;flex-direction:column;padding:4px}
+.pcwin .pcstart.w10.s7 .pli{color:#14223a;height:36px;flex:none}.pcwin .pcstart.w10.s7 .pli:hover{background:#cfe4fc}
+.pcwin .pcstart.w10.s7 .pcsearch{position:sticky;bottom:-4px;margin:auto 0 0;background:#fff;color:#14223a;border:1px solid #9bb6d6;border-radius:3px}
+.pcstart.w10 .sright{width:150px;flex:none;display:flex;flex-direction:column;padding:0 6px}
+.pcstart.w10 .slink{background:none;border:0;color:#fff;text-align:left;padding:8px 10px;border-radius:4px;font:600 12.5px 'Mali',sans-serif}.pcstart.w10 .slink:hover{background:#ffffff33}
+.pcstart.w10 .spwt{font-size:12px}
+.pcwin .pcstart.w10.s8{width:100%;height:calc(100% - 34px);flex-direction:column;background:#0b3f5cfa;border:0}
+.pcstart.w10.s8 .shead{display:flex;align-items:center;gap:10px;padding:8px 14px}.pcstart.w10.s8 .shead>b{flex:1;font-size:22px;font-weight:400}
+.pcwin .pcstart.w10.s8 .sfoot .ppop{bottom:auto;top:100%}
+.pcwin .pcstart.w10.s8 .plist{padding:0 10px 8px}.pcwin .pcstart.w10.s8 .stiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));padding:6px 0}
+.pcwin .pcstart.w10.s9{width:min(480px,100%);background:#231033f7;border-color:#8a45d6}
+.pcstart.w10.s9 .sside{width:200px;flex:none;display:flex;flex-direction:column}.pcwin .pcstart.w10.s9 .sside .stiles{flex:1;overflow-y:auto;grid-template-columns:repeat(2,1fr)}
+.pcwin .pcstart.w10.s11{left:50%;transform:translateX(-50%);bottom:50px;width:min(470px,96%);height:min(430px,calc(100% - 60px));flex-direction:column;border-radius:12px;border:1px solid #ffffff30;background:#202a44f5;box-shadow:0 10px 32px #000a;margin:0;max-width:none}
+.pcwin .pcstart.w10.s11 .plist{padding:14px 16px 6px}.pcwin .pcstart.w10.s11 .pcsearch{border-radius:18px;border:1px solid #ffffff30;padding:8px 14px}
+.pcstart.w10 .sh{font-size:12px;font-weight:700;margin:10px 2px 6px}.pcstart.w10 .snone{font-size:11.5px;opacity:.65;padding:2px}
+.pcwin .pcstart.w10 .spins{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:2px}
+.pcwin .pcstart.w10 .pli.pin{flex-direction:column;justify-content:center;gap:3px;height:64px;padding:2px;font-size:10.5px;line-height:1.15;text-align:center;border-radius:6px;overflow:hidden}.pcwin .pcstart.w10 .pli.pin b{font-size:24px}
+.pcwin .pcstart.w10 .srec{display:grid;grid-template-columns:1fr 1fr;gap:4px}.pcwin .pcstart.w10 .pli.rec1{border-radius:6px;padding:0 8px}
+.pcwin .pcstart.w10.s11 .sfoot{justify-content:flex-start;padding:4px 14px;background:#0003;border-radius:0 0 12px 12px}
+`;setTimeout(()=>document.head.append(st),0)})();
 function winKeyGen(){const C='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',g=()=>{let r='';for(let i=0;i<5;i++)r+=C[Math.floor(Math.random()*C.length)];return r};return [g(),g(),g(),g(),g()].join('-')}
 const WIN_LIFE=SL*3,osExp=(id)=>{if(shopPc)return false;id=id||osId();const e=strGet().xe;return id!=='base'&&e[id]!==undefined&&S.day>e[id]},osAct=()=>osId()==='base'||(!!strGet().xt&&!osExp());
 const winLeft=id=>{const e=strGet().xe[id];return e===undefined?0:e-S.day},winRenewPrice=id=>Math.round(WIN[id].price*.4/10)*10;
