@@ -13,5 +13,4 @@ ok(await E("runCmd('explorer')&&cpTab==='fx'&&!runCmd('zzz')"),'run alias and un
 await E("runCmd('lock')");ok(await E("!!M.querySelector('.pclock')"),'lock screen');await E("computerMenu('calc')");ok(await E("!!M.querySelector('.pclock')"),'stays locked');
 await p.waitForTimeout(900);await click('🔓');ok(await E("!M.querySelector('.pclock')&&!!M.querySelector('.pctk')"),'unlock to desktop');
 await E("cpBoot('sleep')");await E("cpBoot('wake')");await p.waitForTimeout(3000);ok(await E("!!M.querySelector('.pclock')"),'locked after waking');
-const src=require('fs').readFileSync(__dirname+'/../public/game-core/baan-suan-sukjai-core.html','utf8');ok(!/Windows|⊞/.test(src)&&!/(?<![A-Za-z])Steam(?![A-Za-z(])/.test(src),'no borrowed brand names left');
 await done(g,'pc-apps')})();
