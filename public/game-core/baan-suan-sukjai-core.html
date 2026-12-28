@@ -649,8 +649,8 @@ body.eyeM #game{filter:blur(var(--eyeb))}body.eyeH .sub,body.eyeH .dtxt,body.eye
       <div class="lbl">เพศตัวละคร</div><div class="seg" id="gSeg"><button data-g="f" class="on">👩 หญิง</button><button data-g="m">👨 ชาย</button></div>
       <div class="lbl">🌏 เชื้อชาติ (เปลี่ยนได้ที่กระจกในบ้าน)</div><div class="seg wrap" id="eSeg"><button data-e="mix" class="on">🇹🇭🇯🇵 ไทย-ญี่ปุ่น</button><button data-e="th">🇹🇭 ไทย</button><button data-e="jp">🇯🇵 ญี่ปุ่น</button></div>
       <div class="lbl">🎓 คู่มือมือใหม่ (ลูกศรบอกทางเฉพาะจุดสำคัญ ปิดได้ที่ตั้งค่า)</div><div class="seg" id="tutSeg"><button data-t="1" class="on">✅ สอนวิธีเล่น</button><button data-t="0">❌ ไม่ต้องสอน</button></div>
+      <div class="lbl">💀 ตายถาวร (ล้มสะสมครบแล้วตัวละครตายจริง เปลี่ยนได้ที่ตั้งค่า)</div><div class="seg" id="deathSeg"><button data-d="1" class="on">💀 เปิด</button><button data-d="0">🛡️ ปิด (ไม่ตาย)</button></div>
       <div class="lbl">ชื่อตัวละคร</div><div class="rnd"><input id="nameIn" class="inp" maxlength="10" value="ใจดี" aria-label="ชื่อตัวละคร"><button type="button" class="dice" id="diceName" aria-label="สุ่มชื่อตัวละคร">🎲</button></div>
-      <div class="lbl">ชื่อไร่</div><div class="rnd"><input id="farmIn" class="inp" maxlength="14" value="ไร่สุขใจ" aria-label="ชื่อไร่"><button type="button" class="dice" id="diceFarm" aria-label="สุ่มชื่อไร่">🎲</button></div>
       <div class="lbl">🧭 เส้นทางชีวิต (เลือกแล้วเปลี่ยนไม่ได้)</div><div class="seg" id="pathSeg"><button data-p="farm" class="on">🌾 ชาวไร่</button><button data-p="str">🎮 สตรีมเมอร์</button></div><div class="sub" id="pathDesc" style="min-height:3.6em;margin-top:2px"></div>
       <div class="lbl">🎂 วันเกิดของคุณ</div><div class="rnd"><select id="bdS" class="inp" aria-label="ฤดูที่เกิด"></select><select id="bdD" class="inp" aria-label="วันที่เกิด"></select></div>
     </div>
@@ -8281,6 +8281,7 @@ function fallCount(cause,carried){
  if(!S||DYING||!FALL_CAUSES[cause])return false;
  if(carried&&cause!=='hit')return false;
  const n=S.falls=(S.falls|0)+1;
+ if(S.noDeath)return false;
  try{save()}catch(e){}
  if(n>=fallMax())return true;
  if(n>=fallMax()-10||n%50===0)setTimeout(()=>{try{toast('⚠️ ล้มสะสม '+n+'/'+fallMax()+' ครั้ง\nครบแล้วตัวละครจะตาย',4600)}catch(e){}},5200);
@@ -8297,7 +8298,7 @@ function inheritKid(){
  S.vc=null;S.face='';S.outfit='casual';
  S.falls=0;delete S.fallMax;S.gen=(S.gen|0)+1;S.law={n:{},paid:0,k:{},kd:0,last:{}};S.hlog=[];S.hunread=0;S.ill=null;S.buff=null;S.blessed=false;delete S.dnPend;
  S.hp=maxHp();S.energy=maxEn();S.full=100;S.px=16.5*TS;S.py=20.6*TS;
- S.heirMsg='🌾 '+S.name+' สืบทอดไร่'+(S.farm?' '+S.farm:'')+'ต่อจาก '+old+' (รุ่นที่ '+(S.gen+1)+')\nขอให้ไร่นี้เจริญรุ่งเรืองต่อไป';
+ S.heirMsg='🌾 '+S.name+' สืบทอดไร่ต่อจาก '+old+' (รุ่นที่ '+(S.gen+1)+')\nขอให้ไร่นี้เจริญรุ่งเรืองต่อไป';
  save()}
 function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจากแอดมิน: ไม่ลบเซฟ ไม่สืบทอด ไม่รีโหลด */
  if(!pv&&(DYING||!S))return;if(!S)return;if(!pv)DYING=true;
@@ -8855,7 +8856,7 @@ function tvMenu(ch){if(ch!=null)tvCh=ch;TVON=1;sfx('tap');
  c.append(h('button',{class:'b alt',style:'margin-top:10px',onclick:closeM},'ปิดทีวี'));show(c)}
 function healthApp(c){
  S.hunread=0;const x=illX(),ill=S.ill,ps=(lab,v,m,col)=>h('div',{class:'statBox',style:'margin-bottom:6px'},lab+'  '+Math.round(v)+' / '+m,bar(v,m,col));
- c.append(ps('❤️ พลังชีวิต',S.hp,maxHp(),'#e5533d'),ps('⚡ พลังงาน',S.energy,maxEn(),'#7ed957'),ps('🍚 ความอิ่ม',S.full||0,100,'#e9a23b'),ps('💀 ล้มสะสม',S.falls||0,fallMax(),'#8a6bd1'),...(OPT.wc?[ps('🚽 ปวดฉี่',S.wb||0,100,'#5ab4ff'),ps('💩 ปวดท้องหนัก',S.wk||0,100,'#a9794a')]:[]));
+ c.append(ps('❤️ พลังชีวิต',S.hp,maxHp(),'#e5533d'),ps('⚡ พลังงาน',S.energy,maxEn(),'#7ed957'),ps('🍚 ความอิ่ม',S.full||0,100,'#e9a23b'),ps(S.noDeath?'💀 ล้มสะสม (ปิดตายถาวร)':'💀 ล้มสะสม',S.falls||0,fallMax(),'#8a6bd1'),...(OPT.wc?[ps('🚽 ปวดฉี่',S.wb||0,100,'#5ab4ff'),ps('💩 ปวดท้องหนัก',S.wk||0,100,'#a9794a')]:[]));
  if(ill){const d=DIS[ill.k];c.append(h('div',{class:'pill',style:'white-space:pre-line'},d.ic+' ป่วย: '+d.n+' (เหลือ '+ill.d+' วัน)\nสาเหตุ: '+(DIS_CAUSE[ill.k]||'-')+'\nรักษา: '+(DIS_CURE[ill.k]||d.tip)+'\nผล: พลังงานสูงสุด ×'+d.en+' • เดินช้าลง '+Math.round(d.sp*100)+'%'))}
  else c.append(h('div',{class:'pill'},'🩺 ร่างกายแข็งแรงดี ไม่ป่วย'+(S.illImm>=S.day?' • มีภูมิคุ้มกันชั่วคราว':'')));
  c.append(h('div',{class:'sub',style:'font-weight:700;margin-top:8px'},'📊 ความเสี่ยงสะสมวันนี้'));
@@ -13787,7 +13788,7 @@ function obsDraw(cv,O,t,tick){const c=cv.getContext('2d'),W=cv.width,H=cv.height
   if(O.src.cam)cam(W-86,6,80,60);
  }else if(sc==='talk'){bg('#1b2338','#0e1422');cam(W*.3,H*.12,W*.4,H*.76,1);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('คุยกับผู้ชมสักพัก 💬',W/2,H-6);c.textAlign='left'}
  else if(sc==='brb'){bg('#2a1f3d','#150f22');c.fillStyle='#fff';c.font='bold 26px sans-serif';c.textAlign='center';c.fillText('⏳ เดี๋ยวกลับมา',W/2,H*.48);c.font='12px sans-serif';c.fillStyle='#bbb';c.fillText('BE RIGHT BACK',W/2,H*.48+20);c.textAlign='left'}
- else if(sc==='farm'){bg('#8fd0ff','#cfeaff');c.fillStyle='#7cb342';c.fillRect(0,H*.55,W,H*.45);c.fillStyle='#5a8f2e';for(let i=0;i<6;i++)c.fillRect(0,H*.6+i*9,W,3);c.font='22px sans-serif';for(let i=0;i<8;i++)c.fillText('🌾',8+i*38,H*.72+(i%2)*8);c.fillText('☀️',W-40,26);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText('ไร่'+(S.farm?' '+S.farm:'สุขใจ'),8,16);if(O.src.cam)cam(W-86,H-66,80,60)}
+ else if(sc==='farm'){bg('#8fd0ff','#cfeaff');c.fillStyle='#7cb342';c.fillRect(0,H*.55,W,H*.45);c.fillStyle='#5a8f2e';for(let i=0;i<6;i++)c.fillRect(0,H*.6+i*9,W,3);c.font='22px sans-serif';for(let i=0;i<8;i++)c.fillText('🌾',8+i*38,H*.72+(i%2)*8);c.fillText('☀️',W-40,26);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText('ไร่สุขใจ',8,16);if(O.src.cam)cam(W-86,H-66,80,60)}
  else{bg('#0f2a44','#071522');c.fillStyle='#fff';c.font='bold 24px sans-serif';c.textAlign='center';c.fillText('ขอบคุณที่ชม 🙏',W/2,H*.5);c.font='12px sans-serif';c.fillStyle='#9fc5ff';c.fillText('ฝากกดติดตามด้วยนะ',W/2,H*.5+20);c.textAlign='left'}
  if(O.src.logo){c.fillStyle='#0009';c.fillRect(6,H-22,92,16);c.fillStyle='#ffd54a';c.font='bold 10px sans-serif';c.fillText('📺 '+(typeof tubeName==='function'?tubeName():S.name).slice(0,14),10,H-10)}
  if(O.src.chat&&t.chat&&(sc==='game'||sc==='talk')){const L=String(t.chat).split('\n').slice(-3);c.fillStyle='#0008';c.fillRect(6,H*.52,126,L.length*13+4);c.fillStyle='#fff';c.font='9.5px sans-serif';L.forEach((l,i)=>c.fillText(l.slice(0,28),10,H*.52+12+i*13))}
@@ -16593,7 +16594,7 @@ function socialTab(c,ref){const so=S.social=S.social||{fol:12,lk:{},pd:0},pool=N
  so.posts=so.posts||[];so.lk=so.lk||{};
  if(so.last&&!so.mig){so.mig=1;so.posts.push({d:so.last.d,at:Date.now()-60000,t:so.last.t,net:false})}
  const av=(n,cls)=>h('div',{class:'phav '+(cls||''),style:'background:hsl('+phHue(n.id)+',60%,62%)'},'👤'),folB=h('b',{},so.fol);
- c.append(h('div',{class:'phpf'},h('div',{class:'phav big',style:'background:hsl(335,60%,66%);overflow:hidden'},'🧑‍🌾'),h('div',{class:'phpi'},h('b',{},S.name),h('small',{},'@'+(S.farm||'ไร่สุขใจ'))),h('div',{class:'phst2'},folB,h('small',{},'ผู้ติดตาม'))));
+ c.append(h('div',{class:'phpf'},h('div',{class:'phav big',style:'background:hsl(335,60%,66%);overflow:hidden'},'🧑‍🌾'),h('div',{class:'phpi'},h('b',{},S.name),h('small',{},'@'+S.name)),h('div',{class:'phst2'},folB,h('small',{},'ผู้ติดตาม'))));
  const ids=pool.slice().sort(()=>r()-.5).slice(0,7),sto=h('div',{class:'phsto'});
  ids.forEach(n=>sto.append(h('button',{onclick:()=>{sfx('tap');const e=els[n.id];if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}}},h('div',{class:'rg'},h('div',{style:'background:hsl('+phHue(n.id)+',60%,62%)'},'👤')),h('span',{},n.name.length>6?n.name.slice(0,6)+'…':n.name))));
  c.append(sto);
@@ -21384,7 +21385,7 @@ function menu(tab){
    ks.forEach(k=>{const i=info(k),left=Math.max(1,OVER_DAYS-(S.day-((S.overT&&S.overT[k])!=null?S.overT[k]:S.day)));body.push(h('div',{class:'row'},h('span',{},icx(k,i),i.n+' ×'+ov[k]+'  ⏳ เหลือ '+left+' วัน'),h('button',{onclick:()=>{if(cf===k)return ovDrop(k);_ovC=k;menu('bag')}},cf===k?'⚠️ ยืนยัน':'ทิ้ง')))})}}
  }
  if(tab==='status'){
-  body.push(h('div',{class:'ncard'},facePortrait(lookOf(),3),h('div',{},h('b',{},S.name),h('div',{class:'sub'},S.farm+' • เลเวล '+plv()),h('div',{class:'sub'},'EXP '+(S.exp%180)+' / 180'),h('div',{class:'sub'},traitTxt()),h('div',{class:'sub'},persTxt()))));
+  body.push(h('div',{class:'ncard'},facePortrait(lookOf(),3),h('div',{},h('b',{},S.name),h('div',{class:'sub'},'เลเวล '+plv()),h('div',{class:'sub'},'EXP '+(S.exp%180)+' / 180'),h('div',{class:'sub'},traitTxt()),h('div',{class:'sub'},persTxt()))));
    {const rs=relStatus();body.push(h('div',{class:'pill'},rs[0]+' สถานะความรัก: '+rs[1]));
     if(!S.pm&&S.spouse)body.push(h('div',{class:'sub'},'ปุ่มไร่ร่วม 🌾 ใช้ได้เฉพาะแต่งงานกับผู้เล่นด้วยกัน'))}
   const st=[['❤️ พลังชีวิต',Math.round(S.hp)+' / '+maxHp(),S.hp,maxHp(),'#e5533d'],['⚡ พลังงาน',Math.round(S.energy)+' / '+maxEn(),S.energy,maxEn(),'#7ed957'],['🍚 ความอิ่ม',Math.round(S.full||0)+' / 100',S.full||0,100,'#e9a23b']];
@@ -21507,12 +21508,19 @@ function menu(tab){
   const tg=(lab,key,fn)=>h('div',{class:'row'},h('span',{},lab),h('button',{onclick:()=>{OPT[key]=OPT[key]?0:1;persistOpt();fn&&fn();menu('settings')}},OPT[key]?'เปิด':'ปิด'));
   body.push(tg('🚪 ฉากเปิด–ปิดประตูตอนเข้า–ออกอาคาร (หน้าตาตามสิ่งแวดล้อมจริงรอบอาคารบนแผนที่) • ค่าเริ่มต้น: ปิด','door'));
   body.push((()=>{/* 💀 การตายของตัวละครเรา: ล้มกี่ครั้งถึงตาย (ค่าเริ่มต้น FALL_MAX ลงไปได้ต่ำสุด = ครั้งถัดไป) */
-   const lo=Math.min(FALL_MAX,(S.falls|0)+1),txt=v=>'💀 ตัวละครตายเมื่อล้มครบ '+v+' ครั้ง'+(v===FALL_MAX?' (ค่าเริ่มต้น)':'')+'\nล้มมาแล้ว '+(S.falls|0)+' ครั้ง • ปรับได้ '+lo+'–'+FALL_MAX;
-   const lb=h('span',{style:'flex:1 1 100%;white-space:pre-line'},txt(fallMax())),r=h('input',{type:'range',min:lo,max:FALL_MAX,step:1,style:'flex:1;min-width:140px'});r.value=fallMax();
-   const set=v=>{v=Math.max(lo,Math.min(FALL_MAX,v|0));if(v<fallMax()&&v-(S.falls|0)<=10&&!confirm('ล้มอีก '+(v-(S.falls|0))+' ครั้ง ตัวละครจะตายถาวร\n'+(S.kid&&S.kid.n?'จะเล่นต่อเป็นลูก':'ไม่มีลูกสืบทอด = เกมโอเวอร์ เซฟถูกลบ')+'\nยืนยันไหม?'))v=fallMax();
+   const LO=()=>Math.min(FALL_MAX,(S.falls|0)+1),txt=v=>'💀 ตัวละครตายเมื่อล้มครบ '+v+' ครั้ง'+(v===FALL_MAX?' (ค่าเริ่มต้น)':'')+'\nล้มมาแล้ว '+(S.falls|0)+' ครั้ง • ปรับได้ '+LO()+'–'+FALL_MAX;
+   const lb=h('span',{style:'flex:1 1 100%;white-space:pre-line'},txt(fallMax())),r=h('input',{type:'range',min:LO(),max:FALL_MAX,step:1,style:'flex:1;min-width:140px'});r.value=fallMax();
+   const set=v=>{v=Math.max(LO(),Math.min(FALL_MAX,v|0));if(v<fallMax()&&v-(S.falls|0)<=10&&!confirm('ล้มอีก '+(v-(S.falls|0))+' ครั้ง ตัวละครจะตายถาวร\n'+(S.kid&&S.kid.n?'จะเล่นต่อเป็นลูก':'ไม่มีลูกสืบทอด = เกมโอเวอร์ เซฟถูกลบ')+'\nยืนยันไหม?'))v=fallMax();
     if(v===FALL_MAX)delete S.fallMax;else S.fallMax=v;r.value=v;lb.textContent=txt(v);save()};
    r.addEventListener('input',()=>{lb.textContent=txt(+r.value)});r.addEventListener('change',()=>set(+r.value));
-   return h('div',{class:'row',style:'flex-wrap:wrap'},lb,r,h('button',{onclick:()=>set(FALL_MAX)},'ค่าเริ่มต้น'))})());
+   const df=h('button',{onclick:()=>set(FALL_MAX)},'ค่าเริ่มต้น');
+   const sw=h('button',{onclick:()=>{if(S.noDeath){if((S.falls|0)>=fallMax())delete S.fallMax;const left=fallMax()-(S.falls|0);
+      if(left<=10&&!confirm('เปิดตายถาวร?\n'+(left>0?'ล้มอีก '+left+' ครั้ง ตัวละครจะตายถาวร':'ล้มเกินกำหนดแล้ว จะเริ่มนับการล้มใหม่จาก 0')+'\nยืนยันไหม?'))return;
+      if(left<=0)S.falls=0;delete S.noDeath}else S.noDeath=1;save();show()}});
+   function show(){const off=!!S.noDeath;r.min=LO();r.value=fallMax();r.disabled=off;df.disabled=off;sw.textContent=off?'ตายถาวร: ปิด':'ตายถาวร: เปิด';
+    lb.textContent=off?'🛡️ ปิดตายถาวรอยู่ ล้มกี่ครั้งตัวละครก็ไม่ตาย\nล้มมาแล้ว '+(S.falls|0)+' ครั้ง':txt(fallMax())}
+   show();
+   return h('div',{class:'row',style:'flex-wrap:wrap'},lb,r,sw,df)})());
   body.push(h('div',{class:'row',style:'flex-wrap:wrap'},(()=>{const L0='🏠 ซูมในบ้านใหญ่ (บ้านระดับ 3): ',lb=h('span',{},L0+(OPT.iz||150)+'%');const r=h('input',{type:'range',min:100,max:300,step:10,style:'flex:1;min-width:120px'});r.value=OPT.iz||150;r.addEventListener('input',()=>{OPT.iz=+r.value;lb.textContent=L0+OPT.iz+'%';persistOpt();dirty=1});return h('div',{style:'display:flex;width:100%;align-items:center;gap:8px'},lb,r,h('button',{onclick:()=>{OPT.iz=150;persistOpt();dirty=1;menu('settings')}},'รีเซ็ต'))})()));
   if(!SPLITN&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))body.push(h('div',{class:'row'},h('span',{},'👥 เล่น 2 คนบนจอเดียว (แยกครึ่งจอ): ผู้เล่น 2 สร้างตัวละครใหม่ ใช้จอยตัวที่ 2'),h('button',{onclick:()=>{try{save()}catch(e){}location.href='./split.html'}},'เปิด')));
   body.push(h('div',{class:'row'},h('span',{},'🎮 จอยเกม (Xbox/จอยทั่วไป): '+(OPT.gp===0?'ปิดอยู่':'เปิดอยู่')+(GP.on?' • เชื่อมต่อ: '+GP.id:'')),h('button',{onclick:()=>{OPT.gp=OPT.gp===0?1:0;persistOpt();sfx('tap');menu('settings')}},OPT.gp===0?'เปิด':'ปิด'),h('button',{onclick:gpTest},'ทดสอบจอย')));
@@ -22357,10 +22365,10 @@ swatches('#swHair',HAIR_P,'hair');swatches('#swShirt',SHIRT_P,'shirt');swatches(
 $('#hsSeg').replaceChildren(...HAIRSTY.map(([k,n])=>h('button',{'data-k':k,class:look.hs===k?'on':'',style:'display:flex;flex-direction:column;align-items:center;min-width:64px',onclick:function(){look.hs=k;[...$('#hsSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.k===k));prev()}},hairPrev(k,48,Object.assign({g:gen,skin:look.skin,shirt:look.shirt,pants:look.pants,hair:look.hair},{pl:1})),h('span',{style:'font-size:12px'},n))));
 const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fn(b);[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));prev()});
 seg('#eSeg',b=>{eth0=b.dataset.e;try{const ni=$('#nameIn');if(ni&&(!ni.value.trim()||rnAllNames().includes(ni.value.trim()))){ni.value=rndName();prev()}}catch(_){}try{const v=allVoiceByName(vcSel.n);if(v&&!ethLangs(eth0).includes(isJa(v)?'ja':'th'))vcSel.n='';buildVo()}catch(_){}});
-let tutSel=1;seg('#pathSeg',b=>{pathSel=b.dataset.p;$('#pathDesc').textContent=PATH_DESC[pathSel]});$('#pathDesc').textContent=PATH_DESC.farm;
+let tutSel=1,deathSel=1;seg('#pathSeg',b=>{pathSel=b.dataset.p;$('#pathDesc').textContent=PATH_DESC[pathSel]});$('#pathDesc').textContent=PATH_DESC.farm;
 seg('#gSeg',b=>{gen=b.dataset.g;look.hs=gen==='f'?'long':'short';[...$('#hsSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.k===look.hs))});
 $('#glSeg').replaceChildren(...GLS.map(([k,n])=>h('button',{'data-k':k,class:(look.acc||'')===k?'on':'',onclick:function(){look.acc=k;[...$('#glSeg').children].forEach(x=>x.classList.toggle('on',x.dataset.k===k));prev()}},n)));
-seg('#hatSeg',b=>{look.hat=+b.dataset.h});seg('#tutSeg',b=>{tutSel=+b.dataset.t});seg('#fitSeg',b=>{startFit=b.dataset.f});
+seg('#hatSeg',b=>{look.hat=+b.dataset.h});seg('#tutSeg',b=>{tutSel=+b.dataset.t});seg('#deathSeg',b=>{deathSel=+b.dataset.d});seg('#fitSeg',b=>{startFit=b.dataset.f});
 const PN_D=['ถุงทอง','ข้าวเหนียว','มะม่วง','ทองแดง','หมอก','ลูกชิ้น','บุญมี','เจ้าด่าง','ขนฟู','ทองหยอด','ถั่วดำ','โชคดี'],PN_C=['ส้มจี๊ด','สวาท','มะลิ','ขนมครก','เหมียวน้อย','ไข่ต้ม','นวล','ปุยฝ้าย','จุ๊บแจง','พุดซ้อน','ทับทิม','คุกกี้'];
 let petEdited=false;const petDef=()=>petSel==='cat'?'ส้มจี๊ด':'ถุงทอง',petPool=()=>petSel==='cat'?PN_C:PN_D;
 seg('#petSeg',b=>{petSel=b.dataset.p;if(!petEdited)$('#petIn').value=petDef()});
@@ -22433,16 +22441,14 @@ function begin(fresh){
  else if(S.introMP&&MP.room&&arrivalRide(mpIntro)){}
  else{toast('ยินดีต้อนรับกลับ '+S.name);
   if(S.heirMsg){const hm=S.heirMsg;delete S.heirMsg;try{save()}catch(e){}setTimeout(()=>toast(hm,6500),1600)}
-  if((S.falls|0)>=fallMax())setTimeout(()=>{try{playerDeath('')}catch(e){console.error(e)}},1600);
+  if(!S.noDeath&&(S.falls|0)>=fallMax())setTimeout(()=>{try{playerDeath('')}catch(e){console.error(e)}},1600);
   if(S.dnPend){const fm=String(S.dnPend);delete S.dnPend;
    setTimeout(()=>{try{DN.skip=1;faint(fm)}catch(e){console.error(e)}finally{DN.skip=0}},900)}}
 }
-/* ---------- สุ่มชื่อตัวละคร / ชื่อไร่ ---------- */
+/* ---------- สุ่มชื่อตัวละคร ---------- */
 const RN_F=['ฟ้าใส','ดาวเรือง','ลำดวน','แพรวา','ขวัญข้าว','ใบบัว','มะปราง','น้ำตาล','พิมพ์ใจ','รวงทอง','ส้มโอ','ไข่มุก','ฝ้าย','ชมพู่','ปลายฝน','พลอย','แก้วตา','หยาดฟ้า','ทับทิม','อรุณรุ่ง','กุหลาบ','นางฟ้า','จันทร์เพ็ญ','ข้าวปุ้น'];
 const RN_M=['ตะวัน','พายุ','ภูผา','ปลายนา','ข้าวเม่า','ธารา','เมฆา','ไผ่','สายลม','ต้นข้าว','ทองดี','บุญมา','ฟ้าคราม','กันต์','ก้อนเมฆ','ภูเขา','คมสัน','ทะเลทอง','ขุนทอง','ธีรภัทร','ศิลา','น้ำใส','ลมโชย','สายฟ้า'];
 const RN_U=['ใจดี','ขวัญใจ','ชื่นใจ','สุขใจ','มีสุข','สายรุ้ง','ดวงดี','ใบไม้','ปุยนุ่น','ข้าวโพด','แตงโม','ลูกพีช','มะลิลา','ตะวันฉาย','ทุ่งทอง','เมฆขาว'];
-const RF_A=['ไร่','สวน','บ้านสวน','ฟาร์ม','ไร่นา','สวนสุข'];
-const RF_B=['สุขใจ','ทองดี','ฟ้าใส','ลมโชย','รวงทอง','ดอกไม้','ตะวันฉาย','ชายทุ่ง','ปลายนา','มะลิลา','สายน้ำ','เมฆขาว','ใบเขียว','ข้าวหอม','ธารทิพย์','ขวัญดิน','ลำดวน','พระจันทร์','ดาวเรือง','ฝนพรำ','สายหมอก','ริมคลอง','ใต้ร่มมะม่วง','รักษ์ดิน'];
 const rnPick=(arr,max,cur,bad)=>{const ok=arr.filter(x=>x.length<=max&&x!==cur&&!(bad&&bad.includes(x)));return ok[Math.floor(Math.random()*ok.length)]||cur};
 /* ชื่อญี่ปุ่น (เขียนเป็นไทย) — ใช้เมื่อเลือกเชื้อชาติ ญี่ปุ่น / ลูกครึ่งไทย-ญี่ปุ่น • ไทยล้วนยังสุ่มชื่อไทยเหมือนเดิม */
 const RNJ_F=['ซากุระ','ฮานะ','ยูอิ','ไอ','มิยูกิ','ริน','มิโอะ','เมกุมิ','ฮารุกะ','ชิโอริ','ซายูริ','นานะ','อากาเนะ','คาโอริ','มาโอะ','เอมิ','เรย์นะ','คาเรน','ยูมิ','ซึกิ','ฮินาตะ','มิกุ','ชิโนบุ','โนโซมิ','อายาเนะ','โมโมะ','ยูกิโนะ','มิซากิ'];
@@ -22451,7 +22457,6 @@ const RNJ_U=['อากิระ','ฮารุ','เรน','ยูกิ','ฮ
 const rnIsJp=()=>{const e=typeof eth0!=='undefined'?eth0:'mix';return e!=='th'};
 function rndName(){const bad=(typeof NPCS!=='undefined'?NPCS.map(n=>n.name):[]),cur=$('#nameIn').value.trim();return rnIsJp()?rnPick((gen==='f'?RNJ_F:RNJ_M).concat(RNJ_U),10,cur,bad):rnPick((gen==='f'?RN_F:RN_M).concat(RN_U),10,cur,bad)}
 const rnAllNames=()=>[RN_F,RN_M,RN_U,RNJ_F,RNJ_M,RNJ_U].reduce((a,x)=>a.concat(x),[]);
-function rndFarm(){const cur=$('#farmIn').value.trim(),max=14;for(let i=0;i<40;i++){const s=RF_A[Math.floor(Math.random()*RF_A.length)]+RF_B[Math.floor(Math.random()*RF_B.length)];if(s.length<=max&&s!==cur)return s}return 'ไร่สุขใจ'}
 let trSel='diligent',peSel='warm';
 (()=>{const seg=$('#trSeg'),desc=$('#trDesc'),bs=[],pick=(k,b)=>{trSel=k;try{pvGest('tr')}catch(_){}bs.forEach(x=>x.classList.remove('on'));b.classList.add('on');desc.textContent=TRAITS[k].ic+' '+TRAITS[k].n+': '+TRAITS[k].d;try{sfx('tap')}catch(_){}};
  TRG.forEach(([gk,gn])=>{const ks=Object.keys(TRAITS).filter(k=>TRAITS[k].c===gk);if(!ks.length)return;const row=h('div',{class:'seg wrap'});ks.forEach(k=>{const t=TRAITS[k],b=h('button',{type:'button',class:k===trSel?'on':'',onclick:e=>{e.preventDefault();pick(k,b)}},t.ic+' '+t.n);bs.push(b);row.append(b)});seg.append(h('div',{class:'lbl'},gn),row)});
@@ -22462,9 +22467,8 @@ let trSel='diligent',peSel='warm';
 
 (()=>{const s=$('#bdS'),d=$('#bdD');SEASONS.forEach((n,i)=>s.append(h('option',{value:i},SIC[i]+' '+n)));for(let i=1;i<=SL;i++)d.append(h('option',{value:i},'วันที่ '+i))})();
 $('#diceName').addEventListener('click',e=>{e.preventDefault();$('#nameIn').value=rndName();prev();sfx&&sfx('tap')});
-$('#diceFarm').addEventListener('click',e=>{e.preventDefault();$('#farmIn').value=rndFarm();sfx&&sfx('tap')});
 rndLook(true); // สุ่มครั้งแรกตอนเปิดหน้า: ต้องอยู่หลังประกาศ RN_F/RN_M/rnPick ไม่งั้นเจอ TDZ error
-$('#startBtn').addEventListener('click',e=>{e.preventDefault();ac();newGame({name:$('#nameIn').value.trim()||'ใจดี',farm:$('#farmIn').value.trim()||'ไร่สุขใจ',gender:gen,look:{...look},pet:petSel});(S.petW||S.pet).n=Array.from($('#petIn').value.replace(/[<>]/g,'').trim()).slice(0,10).join('')||petDef();S.pbday=[+$('#bdS').value,+$('#bdD').value];S.trait=trSel;S.pers=peSel;S.vc={...vcSel};S.outfit=startFit;S.eth=eth0;S.path=pathSel;S.tut={on:tutSel?1:0};if(pathSel==='str')try{strStart()}catch(e){}S.arrNew=1;save();begin(true)});
+$('#startBtn').addEventListener('click',e=>{e.preventDefault();ac();newGame({name:$('#nameIn').value.trim()||'ใจดี',gender:gen,look:{...look},pet:petSel});(S.petW||S.pet).n=Array.from($('#petIn').value.replace(/[<>]/g,'').trim()).slice(0,10).join('')||petDef();S.pbday=[+$('#bdS').value,+$('#bdD').value];S.trait=trSel;S.pers=peSel;S.vc={...vcSel};S.outfit=startFit;S.eth=eth0;S.path=pathSel;S.tut={on:tutSel?1:0};if(!deathSel)S.noDeath=1;if(pathSel==='str')try{strStart()}catch(e){}S.arrNew=1;save();begin(true)});
 if(hasSave()){$('#contBtn').style.display='block';$('#contBtn').addEventListener('click',e=>{e.preventDefault();ac();if(loadSave())begin(false);else toast(loadErr||'ไม่พบข้อมูลบันทึก หรือเซฟเสียหาย')})}
 /* เปิดมาจาก "เข้าห้องออนไลน์ กับเพื่อน": ปุ่มเล่นต่อ/เริ่มใหม่ บอกเลขห้องที่เลือกไว้ แทนคำว่า "เล่นต่อจากที่บันทึก" */
 (()=>{try{const q=new URLSearchParams(location.search),r=(q.get('room')||q.get('roomId')||q.get('r')||'').trim().slice(0,64);if(!r||q.get('split')||q.get('lroom'))return;
