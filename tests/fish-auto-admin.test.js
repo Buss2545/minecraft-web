@@ -9,4 +9,5 @@ const click=t=>E(`(()=>{const b=[...document.querySelectorAll('button')].find(b=
 ok(await click('เติมโควตา'),'refill button exists');ok(await E("S.arNext===0&&S.skNext===0"),'refill clears cooldown');
 await p.waitForTimeout(900);ok(await click('สลับอุปกรณ์อัตโนมัติ:'),'tool switch button');ok(await E("OPT.autoTool===0"),'tool switch off');
 await p.waitForTimeout(900);await E("window.prompt=()=>'7'");ok(await click('ดึงปลาอัตโนมัติ: รอบละ'),'uses button');ok(await E("bal().arMax===7"),'admin sets uses per round');
+await p.waitForTimeout(900);await E("OPT.skipFish=0");ok(await click('ข้ามมินิเกมตกปลา: ปิด'),'skip switch button');ok(await E("OPT.skipFish===1"),'skip on');
 await done(g,'fish-auto-admin')})();
