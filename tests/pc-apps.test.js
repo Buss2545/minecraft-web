@@ -1,0 +1,17 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;await E("closeM&&closeM()");await E("window.confirm=()=>true;const t=strGet();t.hw=1;cpPwr=1;cpSlp=0;cpOpen=[];cpTab='';cpMin=true;S.nl=[{t:'จดไว้',d:1}];t.xf=['paint'];t.bin=[];0");
+const click=s=>E(`(()=>{const b=[...M.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('${s}'));if(!b)return false;b.click();return true})()`);
+for(const id of ['fx','bin','calc','run'])ok(await E(`cpApps().filter(a=>a[0]==='${id}').length===1`),'app '+id+' once');
+await E("computerMenu('fx')");ok(await E("M.querySelector('.phbody').innerText.includes('ดิสก์ (C:)')"),'file manager shows the drive');
+await E("computerMenu('dl')");await p.waitForTimeout(900);ok(await E("!!M.querySelector('[title=\\'ลบไฟล์\\']')"),'delete button on installer');await E("M.querySelector('[title=\\'ลบไฟล์\\']').click()");
+ok(await E("strGet().xf.length===0&&strGet().bin.length===1"),'installer goes to bin');
+await E("computerMenu('note')");await p.waitForTimeout(900);ok(await E("S.nl.length===1"),'one note');
+await E("S.nl.push({t:'สอง',d:2});noteApp.i=1;computerMenu('note')");await p.waitForTimeout(900);await click('🗑️ ลบโน้ตนี้');ok(await E("strGet().bin.length===2&&S.nl.length===1"),'note goes to bin');
+await E("computerMenu('bin')");await p.waitForTimeout(900);await click('↩️');await click('↩️');ok(await E("strGet().xf.join()==='paint'&&S.nl.length===2&&!strGet().bin.length"),'restore both');
+await E("computerMenu('run');const i=M.querySelector('.phbody input');i.value='calc';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");ok(await E("cpTab==='calc'&&!!M.querySelector('.ccalc')"),'run opens calculator');
+ok(await E("runCmd('explorer')&&cpTab==='fx'&&!runCmd('zzz')"),'run alias and unknown');
+await E("runCmd('lock')");ok(await E("!!M.querySelector('.pclock')"),'lock screen');await E("computerMenu('calc')");ok(await E("!!M.querySelector('.pclock')"),'stays locked');
+await p.waitForTimeout(900);await click('🔓');ok(await E("!M.querySelector('.pclock')&&!!M.querySelector('.pctk')"),'unlock to desktop');
+await E("cpBoot('sleep')");await E("cpBoot('wake')");await p.waitForTimeout(3000);ok(await E("!!M.querySelector('.pclock')"),'locked after waking');
+const src=require('fs').readFileSync(__dirname+'/../public/game-core/baan-suan-sukjai-core.html','utf8');ok(!/Windows|⊞/.test(src)&&!/(?<![A-Za-z])Steam(?![A-Za-z(])/.test(src),'no borrowed brand names left');
+await done(g,'pc-apps')})();
