@@ -2351,6 +2351,8 @@ function seasonWear(o,fit){if(o.pl||o.shirt==='#e8861a'||o.pants==='#d9701a'||o.
 /* สีท่อนล่างจริงที่ person() วาด (ชุดพิเศษ/ชุดตามฤดูทับกางเกง) */
 function botColor(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit&&OUTD[fit]&&OUTD[fit].top?OUTD[fit]:null,
  b0=fit==='bikini'?o.skin:fit==='kimono'?(o.g==='f'?'#c93d65':'#243a63'):(fo?(fo.mb&&o.g!=='f'?fo.mb:fo.bot):o.pants),s=seasonWear(o,fit);return s&&s.bot||b0}
+function topColor(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit&&OUTD[fit]&&OUTD[fit].top?OUTD[fit]:null,
+ t0=fit==='bikini'?o.skin:fit==='kimono'?(o.g==='f'?'#e0527a':'#2f4a7a'):(fo?(fo.mt&&o.g!=='f'?fo.mt:fo.top):o.shirt),s=seasonWear(o,fit);return s&&s.top||t0}
 function person(c,x,y,o,dir,fr,u){
  u=u||2;const L=x-6*u;let T=y-20*u+(o.sit?u:0);const RC=[];
  const B=(cx,cy,w,h,col)=>{RC.push([L+cx*u,T+cy*u,w*u,h*u,col])};
@@ -17050,8 +17052,14 @@ function kidTogether(nm,peerR,asker){
   B+'พร้อมสิ ฉันรอคำถามนี้มานานแล้ว',A+'งั้นเรามาเริ่มต้นครอบครัวของเราด้วยกันนะ',
   '(ทั้งสองยิ้มทั้งน้ำตา มือประสานกันแน่น)','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],PMACT,'indoor','hearts',{title:'👶 พร้อมมีลูกด้วยกัน • '+nm});
  sc.steps.forEach((q,i)=>{if(i>=4)q.fx='hearts'});
+ kidActs(sc.steps,'pmspouse');
  playScene(sc,fin)}
 /* คัทซีนผู้เล่น+NPC คู่สมรส: ถามความพร้อมมีลูก (ต้องแต่งครบ 7 วัน และสนิท 10 ดวงใจ ไม่งั้น NPC ขอเวลาก่อน) */
+/* ท่าทางคัตซีนมีลูก: นั่งเคียงกันบนม้านั่ง → ถาม (หัวใจเต้น) → ตอบรับ → จับมือกัน → นึกถึงลูกน้อย */
+function kidActs(steps,id,o){o=o||{ask:2,yes:4,hold:6};const near=[{id:'player',x:.44,dir:'r',from:.44,yo:-.11},{id,x:.56,dir:'l',from:.56,yo:-.11}],
+ both=(a,b)=>({player:Object.assign({sit:1},a),[id]:Object.assign({sit:1},b||a)});
+ steps.forEach((s,i)=>{s.act=i===0?both({}):i===o.ask?both({emo:'💓'},{}):i>o.ask&&i<o.yes?both({},{emo:'💭'}):i===o.yes?both({},{emo:'💗'}):i===steps.length-1?both({hands:1,emo:'🍼'},{hands:1,emo:'🍼'}):i>=o.hold?both({hands:1}):i>o.yes?both({},{}):undefined;
+  if(i===0){s.cast=near.map(a=>Object.assign({},a));s.zoom=1.15}else if(i>=o.hold)s.zoom=1.4;else s.zoom=1.25})}
 function kidNpc(n){
  if(!S||!S.spouse||S.spouse!==n.id||S.kid||S.kidWait)return;
  const wait=S.day-S.wedDay,hr=hearts(n.id);
@@ -17062,6 +17070,7 @@ function kidNpc(n){
   '(ทั้งคู่เงียบไปครู่หนึ่ง มองตากัน หัวใจเต้นแรง)','N:พร้อมสิ ฉันรอคำถามนี้มานานแล้ว','N:{p} มาเริ่มต้นครอบครัวของเราด้วยกันนะ',
   '(ทั้งสองยิ้มทั้งน้ำตา มือประสานกันแน่น)','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],n,'indoor','hearts',{title:'👶 พร้อมมีลูกด้วยกัน • '+n.name});
  sc.steps.forEach((q,i)=>{if(i>=4)q.fx='hearts'});
+ kidActs(sc.steps,n.id);
  playScene(sc,fin)}
 function kidAsk(n){say(n,['{p} ฉันอยากให้บ้านเรามีเสียงเด็กๆ จัง','เรามาเตรียมต้อนรับสมาชิกใหม่ของครอบครัวกันนะ 🍼','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],()=>{S.kidWait=S.day+7;sfx('level');toast('จะได้ต้อนรับสมาชิกใหม่วันที่ '+dateStr(S.kidWait)+' 🍼',4200);save()})}
 /* อีเวนต์มีลูก: เกิดเองตามเงื่อนไข (แต่งแล้ว 7 วัน หัวใจ 10 ไม่มีลูก) สุ่มโอกาสรายวัน ไม่ต้องกดเมนู */
@@ -17078,6 +17087,7 @@ function kidEvent(prev,tries){tries=tries||0;if(!S)return;const n=S.spouse&&NPC[
   'N:{p} มีเรื่องอยากบอกนะ ฉันคิดมานานแล้วล่ะ…','N:ฉันอยากให้บ้านเรามีเสียงเด็กๆ จัง',
   'P:ฉันก็คิดเหมือนกัน เรามาเตรียมต้อนรับสมาชิกใหม่ของครอบครัวกันนะ 🍼',
   '(ทั้งสองยิ้มให้กัน มือประสานกันแน่น หัวใจเต้นแรงด้วยความสุข)','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],n,'indoor','hearts',{title:T});
+ kidActs(sc.steps,n.id,{ask:1,yes:3,hold:4});
  playScene(sc,end)}
 /* ===== ลูก: ตั้งชื่อ / สุ่มชื่อ • คู่ผู้เล่น: คนแรกที่ตั้งชื่อชนะ อีกคนใช้ชื่อเดียวกัน (แก้ไม่ได้) ===== */
 const KN={busy:0,tries:0,card:null,sent:null,tm:0};
@@ -19587,7 +19597,12 @@ function cutActor(c,a,x,y,dir,fr,u,t){const A=(!a.moving&&a.act)||{},side=dir===
   R(-5,-2,5,2,leg);R(-7,-2,2,2,shoe);/* ขาหลังวางเข่าลงพื้น */
   c.save();c.beginPath();c.rect(x-u*12,y-u*40,u*24,u*40-u*3.2);c.clip();person(c,x,y+drop,a.look,dir,0,u);c.restore();/* ลำตัวย่อลง */
   R(-1,-4,5,2,leg);R(2.5,-4,2,4,leg);R(2.5,-1,3,1.2,shoe);/* ขาหน้าตั้งเข่า */
+ }else if(A.sit){const leg=botColor(a.look)||'#3a4a6a',R=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(side>0?x+dx*u:x-(dx+w)*u),Math.round(y+dy*u),Math.ceil(w*u),Math.ceil(h*u))};
+  R(-7,-11,2,11,'#6b4423');R(-7,-5,13,1.6,'#8a5a34');R(-6,-3.5,1.4,3.5,'#6b4423');R(3.5,-3.5,1.4,3.5,'#6b4423');/* ม้านั่ง */
+  c.save();c.beginPath();c.rect(x-u*12,y-u*40,u*24,u*40-u*5);c.clip();person(c,x,y+u*1.6,a.look,dir,0,u);c.restore();R(-3,-6.4,9,2.6,leg);R(3.6,-5,2.4,4.4,leg);R(3.6,-1,3.2,1.2,'#3a2416');/* ต้นขา-หน้าแข้ง */
  }else person(c,x,y,a.look,dir,fr,u);
+ if(A.hands){const hy=y-u*7.6,R=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(side>0?x+dx*u:x-(dx+w)*u),Math.round(hy+dy*u),Math.ceil(w*u),Math.ceil(h*u))},sl=topColor(a.look)||'#888888';
+  R(1.5,-.4,5.4,2,'#2b1a14');R(1.5,-.1,5,1.4,sl);R(6.3,-.2,2.4,1.8,a.look.skin||'#f0c49a');}
  if(A.box){const bx=x+side*u*7.5,by=y-u*7.5;c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(bx-side*u*3-u*1.2),Math.round(by+u*.6),u*2.4,u*1.6);c.fillStyle='#a3202c';c.fillRect(Math.round(bx-u*2),Math.round(by),u*4,u*2.2);c.fillStyle='#d8404c';c.fillRect(Math.round(bx-u*2),Math.round(by-u*2.4),u*4,u*.8);cutRing(c,bx,by-u*.4,u,t)}
  if(A.ring)cutRing(c,x+side*u*5,y-u*7,u*.7,t);
  if(A.wai){const hx=x+side*u*4.6,hy=y-u*9;c.fillStyle='#2b1a14';c.fillRect(Math.round(hx-u*1.5),Math.round(hy-u*3),u*3,u*4.8);c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(hx-u),Math.round(hy-u*2.5),u*2,u*3.8);c.fillStyle='#2b1a14';c.fillRect(Math.round(hx-u*.15),Math.round(hy-u*2.5),Math.max(1,u*.3),u*3.2)}
