@@ -1,0 +1,13 @@
+const {boot,done,ok}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;await E("closeM&&closeM()");await E("const t=strGet();t.hw=1;cpPwr=1;cpSlp=0;cpLock=0;cpOpen=[];cpTab='';cpMin=true;S.mail=[];S.mailDay=0;0");
+ok(await E("mailTick(),S.mail.length===1&&(mailTick(),S.mail.length===1)"),'one mail per day');
+ok(await E("(()=>{for(let i=0;i<40;i++){S.day++;mailTick()}return S.mail.length===12&&S.mail.every(x=>x.who&&iname(x.item)&&(x.k==='gift'||x.pay>0))})()"),'capped list with valid items');
+await E("S.mail=[{who:'ลุง',k:'order',item:'crop:kang',n:3,pay:99,d:S.day,done:0,r:0}];delete S.inv['crop:kang'];computerMenu('mail')");await p.waitForTimeout(900);
+ok(await E("!mailAct(0)&&!S.mail[0].done"),'cannot send without the goods');
+await E("S.inv['crop:kang']=4;window.__m=S.money;M.querySelector('.phbody .row button').click()");ok(await E("S.mail[0].done===1&&S.inv['crop:kang']===1&&S.money===__m+99"),'send order: goods out, money in');
+ok(await E("!mailAct(0)"),'cannot be paid twice');
+ok(await E("S.mail=[{who:'ลุง',k:'order',item:'crop:kang',n:1,pay:9,d:S.day-6,done:0,r:0}],!mailAct(0)"),'expired order');
+ok(await E("(()=>{S.mail=[{who:'ลุง',k:'gift',item:'bait',n:3,d:2},{who:'<x>',k:'zz',item:'bait'}];const n=normState(JSON.parse(JSON.stringify(S)));return n.mail.length===1&&n.mail[0].item==='bait'})()"),'mail survives loading a save');
+ok(await E("cpApps().some(a=>a[0]==='mail')"),'mail app listed');
+ok(await E("(()=>{const r=Math.random;Math.random=()=>.5;S.inv.bait=20;const w=lv=>{S.tools.rod=lv;castRod({x:1,y:1},'pond');const v=S.fishing.wait;S.fishing=null;return v};const a=w(0),b=w(4);Math.random=r;return b<a-1&&b>=.8})()"),'better rod: fish bite sooner');
+await done(g,'mail-rod')})();
