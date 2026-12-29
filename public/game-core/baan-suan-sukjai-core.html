@@ -2348,6 +2348,9 @@ function seasonWear(o,fit){if(o.pl||o.shirt==='#e8861a'||o.pants==='#d9701a'||o.
  if(k==='cold'){const SC=['#e8749b','#f2c14e','#e8e8e8','#5fb0d9','#c0392b','#7cc27a'];return{k,top:shade(base,.72),bot:null,sc:SC[(hv>>>3)%SC.length],hw:hat?null:'beanie'}}
  if(k==='hot')return{k,top:uni?null:shade(base,1.28),bot:(uni||!o.pants)?null:shade(o.pants,1.15),hw:(!hat&&(hv&1))?'straw':null};
  return{k:'rain',top:shade(base,.8),bot:null,hw:(!hat&&(hv&3)<2)?'ngop':null}}
+/* สีท่อนล่างจริงที่ person() วาด (ชุดพิเศษ/ชุดตามฤดูทับกางเกง) */
+function botColor(o){const fit=(o.fit==='bikini'&&o.g!=='f')?'casual':o.fit,fo=fit&&OUTD[fit]&&OUTD[fit].top?OUTD[fit]:null,
+ b0=fit==='bikini'?o.skin:fit==='kimono'?(o.g==='f'?'#c93d65':'#243a63'):(fo?(fo.mb&&o.g!=='f'?fo.mb:fo.bot):o.pants),s=seasonWear(o,fit);return s&&s.bot||b0}
 function person(c,x,y,o,dir,fr,u){
  u=u||2;const L=x-6*u;let T=y-20*u+(o.sit?u:0);const RC=[];
  const B=(cx,cy,w,h,col)=>{RC.push([L+cx*u,T+cy*u,w*u,h*u,col])};
@@ -19061,6 +19064,7 @@ function playScene(sc,done){
    if(!o){o={id:a.id,x:(a.from!==undefined?a.from:a.x)*w,tx:a.x*w,dir:a.dir||'d',sc:a.sc||1,yo:a.yo||0,look:actorLook(a.id,a.fit),moving:false};actors.push(o)}
    else{o.tx=a.x*w;if(a.dir)o.dir=a.dir}
   });
+  if(cur.act)for(const k in cur.act){const o=actors.find(q=>q.id===k);if(o)o.act=cur.act[k]}
   ttl.textContent=cur.title||'';ttl.style.opacity=cur.title?1:0;
   if(cur.title)cap.replaceChildren();else renderCap();
   if(cur.sfx)sfx(cur.sfx);
@@ -19092,7 +19096,7 @@ function playScene(sc,done){
    const d=a.tx-a.x;a.moving=Math.abs(d)>4;const mv=d*Math.min(1,dt*2.2);a.x+=mv;a.wd=(a.wd||0)+Math.abs(mv);
    const dir=a.moving?(d<0?'l':'r'):a.dir,u=u0*a.sc,y=gy+(hh-gy)*.3+a.yo*hh;
    const talk=cur&&cur.who===a.id&&cur.text&&!cur.title,by=talk?-Math.abs(Math.sin(t*9))*3:0;
-   person(c,a.x,y+by,a.look,dir,wfd(a.moving,a.wd,u),u);
+   cutActor(c,a,a.x,y+(a.act&&a.act.kneel?0:by),dir,wfd(a.moving,a.wd,u),u,t);
   });
   if(fx){const rate={hearts:2.5,petals:5,sparkle:6,confetti:14,splash:9,snow:8}[fx]||0;if(parts.length<(lite?22:70)&&Math.random()<rate*(lite?.5:1)*dt)parts.push(np(fx))}
   for(let j=parts.length-1;j>=0;j--){const p=parts[j];p.x+=p.vx*dt+(p.ph!==undefined?Math.sin(t*2+p.ph)*.5:0);p.y+=p.vy*dt;p.life-=dt;
@@ -19561,11 +19565,35 @@ function npcMenu(n){
  gfBtn(n,it);it.push({t:'ปิด',alt:1,fn:closeM});
  card('','',it,head);
 }
+/* 💍 ฉากขอแต่งงาน (ฉากต้นแบบแบบมีท่าทางจริง): เดินเข้าหา → คุกเข่ายื่นแหวน → อีกฝ่ายตกใจ → ดีใจกระโดด → ลุกมายืนชิดกัน
+   act ของแต่ละช็อต = ท่าของตัวละครตั้งแต่ช็อตนั้นไป: kneel คุกเข่า • box กล่องแหวนในมือ • emo สัญลักษณ์เหนือหัว • hop กระโดดดีใจ • ring สวมแหวนแล้ว */
+function proposeScene(n){const id=n.id,
+ st=(who,text,act,o)=>Object.assign({bg:'sunset',fx:'petals',who,text,act},o||{});
+ return{title:'💍 ขอแต่งงาน • '+n.name,steps:[
+  st(null,'(คุณเดินเข้าไปหา'+n.name+'ท่ามกลางแสงยามเย็น หัวใจเต้นแรง)',null,{cast:[{id:'player',x:.4,dir:'r',from:-.14,yo:-.11},{id,x:.62,dir:'l',yo:-.11}],d:3200}),
+  st(null,'(คุณคุกเข่า ยื่นแหวนหมั้นให้)',{player:{kneel:1,box:1}},{zoom:1.35,d:3200,sfx:'tap'}),
+  st(id,'…เอ๊ะ นี่มัน…',{[id]:{emo:'❗'}},{zoom:1.35}),
+  st(id,'…ตกลง! ตกลงเลย!',{[id]:{hop:1,emo:'💗'}},{zoom:1.35,fx:'hearts',sfx:'heart'}),
+  st(id,'วันนี้เป็นวันที่มีความสุขที่สุดในชีวิตเลย {p}',{player:{},[id]:{ring:1,emo:'💗'}},{zoom:1.2,fx:'hearts',cast:[{id:'player',x:.455,dir:'r'},{id,x:.545,dir:'l'}]}),
+  st(id,'อีกสองวัน เรามาจัดงานแต่งที่วัดสุขใจด้วยกันนะ 💍',{[id]:{ring:1}},{fx:'confetti'})]}}
+/* วาดตัวละครตามท่าในคัตซีน (x,y = จุดเท้า • u = ขนาดพิกเซล • side = หันไปขวา 1 / ซ้าย -1) */
+function cutRing(c,x,y,u,t){c.save();c.strokeStyle='#ffd23f';c.lineWidth=Math.max(1.5,u*.6);c.beginPath();c.arc(x,y,u*1.1,0,7);c.stroke();c.fillStyle='#bfefff';c.fillRect(x-u*.45,y-u*1.9,u*.9,u*.9);
+ c.fillStyle='rgba(255,255,255,'+(.5+.5*Math.sin(t*7))+')';c.fillRect(x+u*.9,y-u*2.3,u*.5,u*1.5);c.fillRect(x+u*.4,y-u*1.8,u*1.5,u*.5);c.restore()}
+function cutActor(c,a,x,y,dir,fr,u,t){const A=(!a.moving&&a.act)||{},side=dir==='l'?-1:1;
+ if(A.hop)y-=Math.abs(Math.sin(t*7))*u*3;
+ if(A.kneel){const drop=u*3.4,leg=botColor(a.look)||'#3a4a6a',shoe='#3a2416',R=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(side>0?x+dx*u:x-(dx+w)*u),Math.round(y+dy*u),Math.ceil(w*u),Math.ceil(h*u))};
+  R(-5,-2,5,2,leg);R(-7,-2,2,2,shoe);/* ขาหลังวางเข่าลงพื้น */
+  c.save();c.beginPath();c.rect(x-u*12,y-u*40,u*24,u*40-u*3.2);c.clip();person(c,x,y+drop,a.look,dir,0,u);c.restore();/* ลำตัวย่อลง */
+  R(-1,-4,5,2,leg);R(2.5,-4,2,4,leg);R(2.5,-1,3,1.2,shoe);/* ขาหน้าตั้งเข่า */
+ }else person(c,x,y,a.look,dir,fr,u);
+ if(A.box){const bx=x+side*u*7.5,by=y-u*7.5;c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(bx-side*u*3-u*1.2),Math.round(by+u*.6),u*2.4,u*1.6);c.fillStyle='#a3202c';c.fillRect(Math.round(bx-u*2),Math.round(by),u*4,u*2.2);c.fillStyle='#d8404c';c.fillRect(Math.round(bx-u*2),Math.round(by-u*2.4),u*4,u*.8);cutRing(c,bx,by-u*.4,u,t)}
+ if(A.ring)cutRing(c,x+side*u*5,y-u*7,u*.7,t);
+ if(A.emo){c.save();c.font=Math.round(u*6)+'px sans-serif';c.textAlign='center';c.fillText(A.emo,x,y-u*25-Math.abs(Math.sin(t*4))*u);c.restore()}}
 function propose(n){
  if(hearts(n.id)<10)return say(n,['ฉันรัก{p}นะ… แต่ขอเวลาอีกนิดนะ (ต้องสนิท 10 ดวงใจ)']);
  if(S.engaged)return say(n,['เรามีคู่หมั้นอยู่แล้วนะ…']);
  addInv('ring',-1);S.engaged=n.id;S.dating=null;S.wedDay=S.day+2;
- playScene(mkSteps(['(คุณคุกเข่า ยื่นแหวนหมั้นให้ท่ามกลางแสงยามเย็น)','N:…ตกลง! ตกลงเลย!','N:วันนี้เป็นวันที่มีความสุขที่สุดในชีวิตเลย {p}','N:อีกสองวัน เรามาจัดงานแต่งที่วัดสุขใจด้วยกันนะ 💍'],n,'sunset','petals',{title:'💍 ขอแต่งงาน • '+n.name}),()=>{
+ playScene(proposeScene(n),()=>{
   toast('หมั้นแล้ว! งานแต่งวันที่ '+dateStr(S.wedDay)+' (เริ่ม 9:00 น.)',4500);sfx('level');save();
  });
 }
