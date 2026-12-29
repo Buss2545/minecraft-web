@@ -15,4 +15,11 @@ await p.waitForTimeout(900);await click('🔓');ok(await E("!M.querySelector('.p
 await E("cpBoot('sleep')");await E("cpBoot('wake')");await p.waitForTimeout(3000);ok(await E("!!M.querySelector('.pclock')"),'locked after waking');
 ok(await E("cpLock=0;cpPwr=1;computerMenu('fx');M.querySelector('.phbody').innerText.includes(Object.keys(STR_GAMES).filter(strOwn).length+' เกมที่ติดตั้ง')&&Object.keys(STR_GAMES).filter(strOwn).length>0"),'game count matches the library');
 ok(await E("(()=>{strGet().bin=[{k:'note',t:'ของบ้าน',d:1}];shopPc=1;shopSwapIn();const a=binGet().length;binPut({k:'file',id:'paint'});shopSwapOut();shopSwapIn();const b=binGet().length;shopSwapOut();shopPc=0;const h=binGet();return a===0&&b===1&&h.length===1&&h[0].t==='ของบ้าน'})()"),'shop computer has its own recycle bin');
+await E("cpLock=0;cpPwr=1;const t=strGet();t.hw=1;t.xa=['paint','music'];t.bin=[];t.nf=[];swUn('paint');computerMenu('bin')");await p.waitForTimeout(900);
+ok(await E("strGet().xa.join()==='music'&&strGet().bin[0].k==='app'"),'uninstalled program goes to bin');await click('↩️');ok(await E("strGet().xa.includes('paint')&&!strGet().bin.length"),'restore reinstalls');
+ok(await E("(()=>{const t=strGet();t.bin=[{k:'note',t:'a\\nb',d:3},{k:'app',id:'paint'},{k:'file',id:'music'},{k:'x'},{k:'app',id:'<b>'}];t.nf=[{m:'hi',d:1}];const n=normState(JSON.parse(JSON.stringify(S))).str;return n.bin.length===3&&n.bin[0].t==='a\\nb'&&n.nf.length===1})()"),'bin and notifications survive loading a save');
+await E("strGet().bin=[];cpTab='';computerMenu()");await p.waitForTimeout(900);await E("strGet().nf=[];cpNotify('ทดสอบแจ้งเตือน')");
+ok(await E("!!M.querySelector('.pcnote')&&M.querySelector('.cpbell b').textContent==='1'"),'popup and unread count');
+await E("M.querySelector('.cpbell').click()");ok(await E("!!M.querySelector('.pcnp')&&cpUnread()===0"),'panel marks read');
+await p.screenshot({path:'/tmp/nf.png'});
 await done(g,'pc-apps')})();
