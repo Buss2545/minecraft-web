@@ -5741,7 +5741,12 @@ function fpRender3D(){
   if(rain){try{f3rain(px,py,fx,fy,tm,tileInfo)}catch(e){}}
   if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,P.sit?py-.44:py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,seat:P.sit?.365:0,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me'),...f3selfEat()});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
-   else if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}}  RSEG.forEach(([x,z,i0,i1])=>{if(Math.hypot(x-px,z-py)>11)return;const copy=()=>f3copy(i0,i1);refl(x,z,copy);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;copy();f3shadow(s0,tileInfo)}});f3remotes(tm,labs,px,py,(x,z,fn)=>{fn();refl(x,z,fn);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;fn();f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
+   else{if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}
+    /* ยืนริมฝั่ง: เงาแบบกระจกจะตกใต้เท้า (บนบก) มองไม่เห็น จึงทอดเงาลงผิวน้ำข้างหน้าแบบ 2D */
+    for(let d=.1;d<=1.3;d+=.1){const ax=px+F[0]*d,az=py+F[1]*d,wy=wtile(Math.floor(ax),Math.floor(az));if(wy==null)continue;
+     const cs=[],tx0=Math.floor(ax),tz0=Math.floor(az);for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++)if(wtile(tx0+dx,tz0+dz)===wy)cs.push([tx0+dx,tz0+dz]);
+     const lift=wy+(WAVE&&wy<0?.076:.006),s0=F3.n;mk();
+     f3lay(s0,[px,py],F,[ax,az],lift,[px,EYE,py],vs=>{const out=[];cs.forEach(c=>{const pl=f3clipRect(vs,c[0],c[0]+1,c[1],c[1]+1);if(pl.length>=3)out.push(pl)});return out},fade,(u,w)=>Math.sin(tm*3.1+w*4.3+u)*.02);break}}}  RSEG.forEach(([x,z,i0,i1])=>{if(Math.hypot(x-px,z-py)>11)return;const copy=()=>f3copy(i0,i1);refl(x,z,copy);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;copy();f3shadow(s0,tileInfo)}});f3remotes(tm,labs,px,py,(x,z,fn)=>{fn();refl(x,z,fn);if(SHD&&wtile(Math.floor(x),Math.floor(z))==null){const s0=F3.n;fn();f3shadow(s0,tileInfo)}})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  /* 🎣 ทุ่น + วงน้ำกระเพื่อม + สายเบ็ดห้อยจากปลายคัน (ตอน S.fishing) */
  try{if(S.fishing&&scene==='w'&&!P.sw){const ff=S.fishing,bx=ff.x+.5,bz=ff.y+.5,bite=!!ff.bite,wy=-.04+(bite?-.07-Math.abs(Math.sin(tm*18))*.04:Math.sin(tm*2.3)*.012),rc=hc('#d6f1ff'),nr=bite?3:2;
   for(let k=0;k<nr;k++){const ph=(tm*(bite?1.4:.45)+k/nr)%1;if(ph>.92)continue;const r=.12+ph*(bite?.65:.45),y=-.062,w=.018;f3ab(bx-r,y,bz-r,bx+r,y+.004,bz-r+w,rc);f3ab(bx-r,y,bz+r-w,bx+r,y+.004,bz+r,rc);f3ab(bx-r,y,bz-r,bx-r+w,y+.004,bz+r,rc);f3ab(bx+r-w,y,bz-r,bx+r,y+.004,bz+r,rc)}
@@ -11022,7 +11027,10 @@ function nDrawIn(n,o,x,y,hop){
  const r=n._ir||(n._ir={loc:'in:'+o.id,at:true,moving:false,inside:null});r.loc='in:'+o.id;r.x=x;r.y=y;
  return nRun(n,r,A,hop)}
 
-function updateNPCs(dt){try{yuSync()}catch(e){}try{gfWork(dt)}catch(e){}npcUnstick(dt);NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside&&r.loc&&(r.loc.startsWith('alms_')||r.loc==='wpq')&&!r.moving)r.dir='u'});const o0=NPCS.map(n=>{const r=S.npcR[n.id];return[r.x,r.y]});updateNPCs0(dt);for(const k in HOLD_N){const r=S.npcR[k],hd=HOLD_N[k];if(r){r.x=hd.x;r.y=hd.y;r.dir=hd.dir;r.moving=hd.mv;r.inside=null;r.path=[]}}femMonkGuard(NPCS.map(n=>S.npcR[n.id]),NPCS.map(isFem),o0,dt);femYield(NPCS.map(n=>S.npcR[n.id]),NPCS.map(isFem),dt);NPCS.forEach((n,i)=>{const r=S.npcR[n.id];if(r.inside)return;const dd=Math.hypot(r.x-o0[i][0],r.y-o0[i][1]);if(dd<40)r.wd=(r.wd||0)+dd})}
+function updateNPCs(dt){try{yuSync()}catch(e){}try{gfWork(dt)}catch(e){}npcUnstick(dt);NPCS.forEach(n=>{const r=S.npcR[n.id];if(r&&!r.inside&&r.loc&&(r.loc.startsWith('alms_')||r.loc==='wpq')&&!r.moving)r.dir='u'});const o0=NPCS.map(n=>{const r=S.npcR[n.id];return[r.x,r.y]});updateNPCs0(dt);for(const k in HOLD_N){const r=S.npcR[k],hd=HOLD_N[k];if(r){r.x=hd.x;r.y=hd.y;r.dir=hd.dir;r.moving=hd.mv;r.inside=null;r.path=[]}}femMonkGuard(NPCS.map(n=>S.npcR[n.id]),NPCS.map(isFem),o0,dt);femYield(NPCS.map(n=>S.npcR[n.id]),NPCS.map(isFem),dt);npcSpace(o0);NPCS.forEach((n,i)=>{const r=S.npcR[n.id];if(r.inside)return;const dd=Math.hypot(r.x-o0[i][0],r.y-o0[i][1]);if(dd<40)r.wd=(r.wd||0)+dd})}
+/* 🚶 คนที่เดินทางเดียวกันไม่ซ้อนเป็นร่างเดียว (เช่นออกจากร้านพร้อมกัน): คนหลังรอให้คนหน้าห่างก่อนค่อยเดินตาม — เฉพาะทิศเดียวกัน จึงไม่ติดกันตอนเดินสวน */
+function npcSpace(o0){if(!S||ceremony())return;const L=[];NPCS.forEach((n,i)=>{const r=S.npcR[n.id];if(!r||r.inside||!r.moving||HOLD_N[n.id]||(r.loc&&(r.loc.startsWith('alms_')||r.loc==='wpq')))return;
+ if(L.some(q=>q.dir===r.dir&&Math.hypot(q.x-r.x,q.y-r.y)<TS*.7)){r.x=o0[i][0];r.y=o0[i][1];r.moving=false}else L.push(r)})}
 function npcWorldPos(n){const r=S.npcR[n.id];return r&&!r.inside?{x:r.x,y:r.y}:null}
 /* ข้อความกิจวัตรของ NPC: ให้ตรงกับที่ตัวละครทำอยู่จริงตามตารางเวลา (สถานที่ + เวลา + ฝน + พิธีเคารพธงชาติ) */
 const NACT={
