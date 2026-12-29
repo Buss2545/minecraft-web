@@ -6012,6 +6012,17 @@ function fpSklOverlay(cw,ch){
  if(!on.length)return;g.save();
  on.forEach(([v,rgb],i)=>{const al=Math.min(1,v)*(.38+.08*Math.sin(time*6+i))/(1+i*.35),gr=g.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.38,cw/2,ch/2,Math.hypot(cw,ch)*.56);gr.addColorStop(0,'rgba('+rgb+',0)');gr.addColorStop(1,'rgba('+rgb+','+al+')');g.fillStyle=gr;g.fillRect(0,0,cw,ch)});
  g.restore()}
+/* ☀️ แดดส่องจากหน้าต่างผนังหลัง ลงเป็นช่องบนพื้น (เช้า/เย็นเอียง สีอุ่นกว่า) ฝน/ค่ำจางลง */
+function f3sunPatch(furn,W,Hh,floor,day,hr){const low=Math.min(1,Math.abs(hr-12.5)/6),skew=Math.max(-.9,Math.min(.9,(hr-12.5)*.16)),len=1+low*.9,k=.42*day,
+  sun=low>.55?[255,196,120]:[255,240,190],col=[0,1,2].map(i=>(floor[i]*(1-k)+sun[i]*k)/255),z0=1.22,z1=Math.min(Hh-.1,z0+len);
+ furn.forEach(q=>{if(q.t!=='window'||q.y>1)return;const w=(q.w||1),x0=q.x+.14,x1=q.x+w-.14,m=(x0+x1)/2,cl=v=>Math.max(.03,Math.min(W-.03,v));
+  [[x0,m-.03],[m+.03,x1]].forEach(([a,b])=>f3q([cl(a),.006,z0],[cl(b),.006,z0],[cl(b+skew),.006,z1],[cl(a+skew),.006,z1],col))})}
+/* 👁️ กะพริบตามุมมองบุคคลที่ 1: เปลือกตาบน-ล่างหุบสั้นๆ จังหวะเดียวกับตัวเราในกระจก (ปิดได้ในตั้งค่า) */
+function fpLidAmt(now){const s='me';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;const ph=(now+Math.abs(h%3400))%3400;return ph<160?Math.sin(ph/160*Math.PI):0}
+function fpBlink(cw,ch){if(OPT.fpblink===0)return;const a=fpLidAmt(performance.now());if(a<=.02)return;
+ const lid=(edge,dir)=>{const d=ch*.52*a,gr=g.createLinearGradient(0,edge,0,edge+dir*d);gr.addColorStop(0,'rgba(12,6,4,.96)');gr.addColorStop(.7,'rgba(20,9,6,.9)');gr.addColorStop(1,'rgba(20,9,6,0)');
+  g.fillStyle=gr;g.beginPath();g.moveTo(0,edge);g.lineTo(cw,edge);g.lineTo(cw,edge+dir*d*.7);g.quadraticCurveTo(cw/2,edge+dir*d*1.3,0,edge+dir*d*.7);g.closePath();g.fill()};
+ lid(0,1);lid(ch,-1)}
 function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain,tm,labs}=c,SLc=f3sleepCam(),EYE=EYE0+(SLc?SLc.dy:0),cw=cv.width,ch=cv.height,gl=FPG.gl,L=FPG.loc,asp=NW/NH,fov=1.22,f=1/Math.tan(fov/2),NEAR=.1,FAR=56,a=(FAR+NEAR)/(FAR-NEAR),b=-2*FAR*NEAR/(FAR-NEAR),PT=Math.max(-1.45,Math.min(1.45,(FPT.pit||0)+(SLc?SLc.dp:0))),cP=Math.cos(PT),sP=Math.sin(PT),F3v=[fx*cP,sP,fy*cP],U3v=[-fx*sP,cP,-fy*sP];
  gl.viewport(0,0,NW,NH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  gl.uniform3f(L.uCam,px,EYE,py);gl.uniform3f(L.uF,F3v[0],F3v[1],F3v[2]);gl.uniform3f(L.uR,-fy,0,fx);gl.uniform3f(L.uU,U3v[0],U3v[1],U3v[2]);gl.uniform4f(L.uPr,f/asp,f,a,b);
@@ -6036,6 +6047,7 @@ function f3present(c){const {NW,NH,px,py,fx,fy,EYE:EYE0,tint,amb,sun,fog,fd,rain
  F3SL.length=0;
  labs.forEach(l=>{const dx=l[0]-px,dz=l[2]-py,dy=l[1]-EYE,zv=dx*F3v[0]+dy*F3v[1]+dz*F3v[2];if(zv<.4||zv>(l[4]||7))return;const xv=-dx*fy+dz*fx,yv=dx*U3v[0]+dy*U3v[1]+dz*U3v[2],sx=(.5+.5*xv*f/asp/zv)*cw,sy=(.5-.5*yv*f/zv)*ch;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.65)';g.fillStyle='#fff';g.strokeText(l[3],sx,sy);g.fillText(l[3],sx,sy)});
  if(FPG.swm){try{fpSwimOverlay(cw,ch)}catch(e){}}else if(P.sw&&P.sw.id==='eat'){try{fpEatOverlay(cw,ch)}catch(e){}}else if(SLc){}else if(BIKE){try{fpBikeOverlay(cw,ch)}catch(e){}}else if(!FPG.hand3)fpHand(cw,ch);try{fpSklOverlay(cw,ch)}catch(e){}if(SLc){try{fpSleepOverlay(cw,ch,SLc)}catch(e){}}else{g.fillStyle='rgba(255,255,255,.9)';g.fillRect(cw/2-1,ch/2-6,2,12);g.fillRect(cw/2-6,ch/2-1,12,2)}
+ if(!SLc)try{fpBlink(cw,ch)}catch(e){}
  P.dir=Math.abs(fx)>Math.abs(fy)?(fx>0?'r':'l'):(fy>0?'d':'u');g.setTransform(DPR,0,0,DPR,0,0);return true}
 /* ===== 🏠 3D ภายในบ้าน/ร้าน/วัด/เมือง และ ⛏️ ถ้ำ: ใช้ตัวเรนเดอร์เดียวกับข้างนอก ===== */
 /* 🌦️ สภาพอากาศบุคคลที่ 1 (ข้างนอก): ฝนหนาขึ้นสามชั้น+ละอองบนเลนส์+วงกระเพื่อมพื้น • หิมะตกพลิ้วตามลม • ลม/ความร้อน/หมอก/เย็น ใช้ชุดเอฟเฟกต์เดียวกับภาพ 2D */
@@ -6765,6 +6777,7 @@ function fpRenderInt3D(){
  const HT=o.id==='hometown',htG=HT&&[f3rgb('#6fa353'),f3rgb('#699d4f')],htS=HT&&[f3rgb('#e7e0cf'),f3rgb('#dfd8c6')],CT=o.id==='city',ctG=CT&&[f3rgb('#5d9a45'),f3rgb('#58943f')],ctR=CT&&f3rgb('#4a4d55'),ctP=CT&&[f3rgb('#e7e0cf'),f3rgb('#dcd5c1')];
  for(let y=out?0:1;y<Hh;y++)for(let x=0;x<W;x++){let c=(x+y)&1?fa1:fa2;if(HT){const plz=x>=26&&x<=37&&y>=17&&y<=28,path=(x>=29&&x<=34&&y<=Hh-4)||(y>=22&&y<=25);if(y>=Hh-3)c=f3rgb('#4a4d55');else if(plz)c=htS[(x+y)&1];else if(!path)c=htG[(x+y)&1]}if(CT){/* พื้นเมืองเหมือน 2D: สนามหญ้าสองข้าง ถนนด้านล่าง ลานกลางเมือง */if(x<2||x>=W-2)c=ctG[(x+y)&1];else if(y>=Hh-3)c=ctR;else if(x>=12&&x<24&&y>=9&&y<18)c=ctP[(x+y)&1]}if(nkF>.01){let bo=0;for(const q of LGT){const d=Math.hypot(q[0]-x-.5,q[1]-y-.5);if(d<q[2])bo+=Math.pow(1-d/q[2],1.4)}bo=Math.min(1,bo);const sh=1-dk2*.46*(1-bo),wr=bo*nkF*.62;c=[Math.min(255,c[0]*sh*(1-wr)+bulbRGB[0]*wr*.82)/255,Math.min(255,c[1]*sh*(1-wr)+bulbRGB[1]*wr*.82)/255,Math.min(255,c[2]*sh*(1-wr)+bulbRGB[2]*wr*.82)/255]}else c=hc(c);
   f3q([x,0,y],[x+1,0,y],[x+1,0,y+1],[x,0,y+1],c)}
+ if(!out&&dkI<.75)try{f3sunPatch(o.all||o.furn||[],W,Hh,f3rgb(fl1),1-dkI,hrI)}catch(e){FPG.pe=(FPG.pe||0)+1}
  if(!out&&dkI>.02)LGT.forEach(q=>{if(q[4]){const bc=[bulbRGB[0]/255*2,bulbRGB[1]/255*1.9,bulbRGB[2]/255*1.5];f3cyl(.22,.22,.22,.22,.025,0,CH-.05,0,hc('#c8c8c8'),[q[0],0,q[1],0,0],10);f3ell(.14,.1,.14,0,CH-.12,0,bc,[q[0],0,q[1],0,0],8,5)}});
  if(!out){
   f3q([0,0,1],[W,0,1],[W,CH,1],[0,CH,1],wall);f3q([0,0,1],[W,0,1],[W,.9,1.001],[0,.9,1.001],dado);f3ab(0,.88,.98,W,.95,1.04,trim);
@@ -6826,7 +6839,7 @@ function fpRenderInt3D(){
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  let tint=out?[1,1,1]:[1,1-dkI*.1,1-dkI*.3];if(out){let c=mixc([255,255,255],[255,208,150],clamp(SK2.st.warm,0,1)*.45);c=mixc(c,[110,128,190],SK2.n*.7);if(SK2.rain)c=mixc(c,[200,208,220],.25);tint=[c[0]/255,c[1]/255,c[2]/255]}
  const amb=out?.66-SK2.n*.38:.8-dkI*.27,sun=out?.46-SK2.n*.34:.3-dkI*.14,fg=out?[SK2.hz[0]/255,SK2.hz[1]/255,SK2.hz[2]/255]:[.055,.043,.03];
- {const sw=(function(){try{return inWater()}catch(e){return false}})();FPG.swm=sw;if(out)f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE:sw?.55+Math.sin(time*(P.moving?5.5:2))*.035:.95+(JMP.z||0)/TS,tint,amb,sun,fog:fg,fd:out?[7,21]:[14,34],rain:out?SK2.rain:0,tm,labs,Ld:out?f3Ld():undefined})}}
+ {const sw=(function(){try{return inWater()}catch(e){return false}})();FPG.swm=sw;if(out)f3cloudLayer(px,py,tm);return f3present({NW,NH,px,py,fx,fy,EYE:sw?.55+Math.sin(time*(P.moving?5.5:2))*.035:.95+(JMP.z||0)/TS,tint,amb,sun,fog:fg,fd:out?[7,21]:[14,34],rain:out?SK2.rain:0,tm,labs,Ld:out?f3Ld():undefined,glow:!out&&dkI>.05?LGT.filter(q=>q[3]>1.9).map(q=>({x:q[0],z:q[1],r:q[2]*.55,k:dkI*.22,h:q[4]?CH-.14:q[3]})):undefined})}}
 /* ⛏️ ถ้ำ 3D: มอนสเตอร์ กองไฟ และหิน ตามภาพ 2D ต้นฉบับ (หน่วย: 1 ช่อง = 32px) */
 function f3strip(X,pts,w,col){/* เส้นหนา (ขา/หนาม) เป็นแถบเหลี่ยมตามจุด [x,y,z] ในพิกัดตัวละคร */
  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];[[w,0,0],[0,0,w]].forEach(o=>{const q=[X(a[0]-o[0],a[1]-o[1],a[2]-o[2],1),X(a[0]+o[0],a[1]+o[1],a[2]+o[2],1),X(b[0]+o[0],b[1]+o[1],b[2]+o[2],1),X(b[0]-o[0],b[1]-o[1],b[2]-o[2],1)];f3q(q[0],q[1],q[2],q[3],col)})}}
@@ -21584,6 +21597,8 @@ function menu(tab){
   body.push(h('div',{class:'row'},h('span',{style:'white-space:pre-line'},'🎓 คู่มือมือใหม่ (ลูกศรนำทาง)\n'+(S.tut&&S.tut.fin?'เรียนจบแล้ว':'เฉพาะมือใหม่ • ปิดได้ทุกเมื่อ')),h('button',{onclick:()=>{S.tut=S.tut||{};const on=!(S.tut.on&&!S.tut.fin);S.tut.on=on?1:0;if(on){S.tut.fin=0;S.tut.q=0}TUTC.t=-9;save();menu('settings')}},(S.tut&&S.tut.on&&!S.tut.fin)?'เปิดอยู่':'ปิดอยู่')));
   const tg=(lab,key,fn)=>h('div',{class:'row'},h('span',{},lab),h('button',{onclick:()=>{OPT[key]=OPT[key]?0:1;persistOpt();fn&&fn();menu('settings')}},OPT[key]?'เปิด':'ปิด'));
   body.push(tg('🚪 ฉากเปิด–ปิดประตูตอนเข้า–ออกอาคาร (หน้าตาตามสิ่งแวดล้อมจริงรอบอาคารบนแผนที่) • ค่าเริ่มต้น: ปิด','door'));
+  body.push((()=>{const lb=()=>'👁️ กะพริบตาในมุมมองบุคคลที่ 1: '+(OPT.fpblink===0?'ปิด':'เปิด'),sp=h('span',{},lb());
+   return h('div',{class:'row'},sp,h('button',{onclick:e=>{OPT.fpblink=OPT.fpblink===0?1:0;persistOpt();sp.textContent=lb();sfx('tap')}},'เปิด/ปิด'))})());
   body.push((()=>{/* 💀 การตายของตัวละครเรา: ล้มกี่ครั้งถึงตาย (ค่าเริ่มต้น FALL_MAX ลงไปได้ต่ำสุด = ครั้งถัดไป) */
    const LO=()=>Math.min(FALL_MAX,(S.falls|0)+1),txt=v=>'💀 ตัวละครตายเมื่อล้มครบ '+v+' ครั้ง'+(v===FALL_MAX?' (ค่าเริ่มต้น)':'')+'\nล้มมาแล้ว '+(S.falls|0)+' ครั้ง • ปรับได้ '+LO()+'–'+FALL_MAX;
    const lb=h('span',{style:'flex:1 1 100%;white-space:pre-line'},txt(fallMax())),r=h('input',{type:'range',min:LO(),max:FALL_MAX,step:1,style:'flex:1;min-width:140px'});r.value=fallMax();
