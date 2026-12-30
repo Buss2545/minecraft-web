@@ -8097,18 +8097,14 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
    if(asker)addInv('bouquet',-1);
    S.pm={uid,name:nm,st:'dating',wd:0};
    sfx('level');buzz(100);save();hud();
-   card('💗 เป็นแฟนกันแล้ว!','คุณกับ '+nm+' เป็นแฟนกันแล้ว\nอยากแต่งงานเมื่อไหร่ ใช้แหวนหมั้นขอแต่งได้เลย',[{t:'ปิด',fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line'}
+   closeM();pmPlay('date',asker,nm,peerR&&peerR.look,()=>card('💗 เป็นแฟนกันแล้ว!','คุณกับ '+nm+' เป็นแฟนกันแล้ว\nอยากแต่งงานเมื่อไหร่ ใช้แหวนหมั้นขอแต่งได้เลย',[{t:'ปิด',fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line')}
   else{
    if(!(S.pm&&S.pm.uid===uid&&S.pm.st==='dating'))return;
    if(asker)addInv('ring',-1);
    S.pm.st='married';S.pm.wd=S.day;S.money+=fm(1000);S.cut.wedding=1;
    sfx('level');buzz(100);save();hud();
    const fin=()=>{PMACT=null;card('💍 แต่งงานแล้ว!','คุณกับ '+nm+' เป็นคู่ชีวิตกันแล้ว\nได้ซองเงินแต่ง ฿'+fm(1000)+' จากชาวบ้าน\nทุกเช้าคู่ชีวิตจะช่วยรดน้ำให้สูงสุด 6 แปลง',[{t:'ต่อไป: เลือกบ้านคู่',fn:()=>homeChoice(nm)}]).querySelector('.sub').style.whiteSpace='pre-line'};
-   if(CS.on)return fin();
-   PMACT={id:'pmspouse',name:nm,look:Object.assign({},(peerR&&peerR.look)||cleanLook(null),{fit:'thai'})};
-   const sc=mkSteps(WL,PMACT,'temple','petals',{title:'💍 พิธีมงคลสมรส • '+nm,cast:[{id:'player',x:.38,dir:'r',from:-.14,fit:'thai'},{id:'pmspouse',x:.62,dir:'l',from:1.14,fit:'thai'},{id:'chai',x:.1,dir:'r',sc:.65,yo:-.05},{id:'tian',x:.25,dir:'r',sc:.65,yo:-.06},{id:'daeng',x:.9,dir:'l',sc:.65,yo:-.05},{id:'laddaa',x:.75,dir:'l',sc:.65,yo:-.06}]});
-   sc.steps.forEach((s,q)=>{if(q>=9&&q<12)s.fx='confetti';if(q===WL.length-1){s.bg='night';s.fx='hearts'}});
-   playScene(sc,fin)}}
+   closeM();pmPlay('wed',asker,nm,peerR&&peerR.look,fin)}}
  /* ---------- นาฬิกากลางของห้อง: ซิงก์เฉพาะเวลาในวัน (วัน/ฤดูของแต่ละคนยังนับตามเซฟตัวเอง) ---------- */
  function setClock(m){const e=+m.epoch,n=+m.now,rt=+m.rate,st=+m.start,ln=+m.len;if(![e,n,rt,st,ln].every(isFinite)||rt<=0||ln<=0)return;const wasNo=!M.ck;M.ck={epoch:e,off:n-Date.now(),rate:rt,start:st,len:ln,rid:String(m.rid||'').slice(0,16)};if(m.rst)M.dof=null;if(m.bd!=null&&isFinite(+m.bd)&&M.dof==null&&S){const el=Math.max(0,((Date.now()+M.ck.off)-e)/1000*rt),k=Math.floor(el/ln);M.dof=+m.bd+k-S.day;roomDayOff=M.dof}
  if(wasNo||m.rst)try{if(S&&!S.rainTom){const r=snowDay()?false:wxRain(dayN());if(r!==S.rain)S.rain=r}}catch(e){}}
@@ -19742,6 +19738,8 @@ function adminScenes(){
  const back=()=>adminScenes(),B=(l,fn)=>h('button',{class:'b alt',onclick:()=>{closeM();fn()}},l),show=sc=>{if(!sc)return toast('ยังไม่มีฉากนี้ให้ดู');playScene(sc,back)};
  const me=()=>({id:'player',name:S.name||'คุณ'}),rows=[];let note='ดูเป็นตัวอย่าง ไม่ได้รางวัล';
  if(admCutTab==='love'){note='♥ = ฉากตามระดับหัวใจ • แฟน / ขอแต่ง / งานแต่ง / ลูก = ฉากของคนที่จีบได้';
+  const pm=(l,k,a)=>h('button',{onclick:()=>{closeM();pmPlay(k,a,'เพื่อน',lookOf(),back)}},l);
+  rows.push(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{},h('b',{},'คู่ที่เป็นผู้เล่น')),pm('เป็นแฟน (เราขอ)','date',true),pm('เป็นแฟน (เพื่อนขอ)','date',false),pm('แต่งงาน (เราขอ)','wed',true),pm('แต่งงาน (เพื่อนขอ)','wed',false)));
   NPCS.concat(SK).forEach(n=>{const lv=[3,5,7,10].filter(l=>heartData(n,l));if(!lv.length&&!n.rom)return;
    const b=(l,fn)=>h('button',{onclick:()=>{closeM();fn()}},l);
    rows.push(h('div',{class:'row',style:'flex-wrap:wrap'},npcPortrait(n,2),h('span',{},h('b',{},n.name)),
@@ -20207,6 +20205,25 @@ function giftPick(n){const st=S.npc[n.id];
   say(n,[L[tt]].concat(n.t==='monk'&&S.gender==='f'?['(ท่านให้วางของบนผ้ารับประเคน ไม่รับจากมือโดยตรง ตามพระวินัย)']:[]),()=>{toast(['ความสนิทลดลง','ความสนิท + เล็กน้อย','ความสนิท + ดี','ความสนิท + มาก ♥'][tt]);save()})}},h('b',{},i.ic),i.n,h('div',{},'×'+S.inv[k])))});
  c.append(grid,h('button',{class:'b alt',onclick:closeM,style:'margin-top:8px'},'ยกเลิก'));show(c);
 }
+/* 💑 คัตซีนคู่ที่เป็นผู้เล่นทั้งคู่: kind = date (เป็นแฟน) | wed (ขอแต่งงาน ต่อด้วยงานแต่ง) • asker = เครื่องนี้เป็นฝ่ายขอ
+   ฝ่ายถูกขอเห็นฉากกลับด้าน: เพื่อนเป็นคนเดินเข้ามายื่นดอกไม้/คุกเข่า */
+function pmScenes(kind,asker,nm,look){
+ PMACT={id:'pmspouse',name:nm,look:Object.assign({},look||cleanLook(null),{fit:'thai'})};
+ const q={id:'pmspouse',name:nm},ask=(kind==='date'?confessScene:proposeScene)(q),sw=k=>k==='player'?'pmspouse':k==='pmspouse'?'player':k;
+ if(kind==='wed')ask.steps[5].text='เรามาจัดงานแต่งที่วัดสุขใจกันเลยนะ 💍';
+ if(!asker){const nar=kind==='date'?['('+nm+' เดินเข้ามาหาคุณ ถือช่อดอกไม้ไว้แน่น)','('+nm+' ยื่นช่อดอกไม้ให้ คุณตาเบิกกว้าง)']:['('+nm+' เดินเข้ามาหาคุณท่ามกลางแสงยามเย็น หัวใจคุณเต้นแรง)','('+nm+' คุกเข่า ยื่นแหวนหมั้นให้)'];
+  ask.steps=ask.steps.map((s,i)=>Object.assign({},s,{who:s.who&&sw(s.who),text:i<2?nar[i]:s.text.replace(/\{p\}/g,nm),
+   cast:s.cast&&s.cast.map(c=>Object.assign({},c,{id:sw(c.id)})),act:s.act&&Object.fromEntries(Object.entries(s.act).map(([k,v])=>[sw(k),v]))}))}
+ if(kind==='date')return[ask];
+ const cast=[{id:'player',x:.38,dir:'r',from:-.14,fit:'thai'},{id:'pmspouse',x:.62,dir:'l',from:1.14,fit:'thai'},{id:'chai',x:.1,dir:'r',sc:.65,yo:-.1},{id:'tian',x:.25,dir:'r',sc:.65,yo:-.11},{id:'daeng',x:.9,dir:'l',sc:.65,yo:-.1},{id:'laddaa',x:.75,dir:'l',sc:.65,yo:-.11}];
+ cast[0].yo=cast[1].yo=-.07;
+ const wed=mkSteps(WL,PMACT,'temple','petals',{title:'💍 พิธีมงคลสมรส • '+nm,cast});
+ wed.steps.forEach((s,i)=>{if(i>=9&&i<12)s.fx='confetti';if(i===WL.length-1){s.bg='night';s.fx='hearts'}});
+ weddingActs(wed.steps,'pmspouse');
+ return[ask,wed]}
+function pmPlay(kind,asker,nm,look,after){
+ if(CS.on)return after();
+ const list=pmScenes(kind,asker,nm,look),next=()=>{const sc=list.shift();if(!sc){PMACT=null;return after()}playScene(sc,next)};next()}
 /* 💐 ฉากสารภาพรัก: เดินเข้าหา → ยื่นช่อดอกไม้ → อีกฝ่ายตาโต → รับช่อไปถือ กระโดดดีใจ → ยืนชิดกัน */
 function confessScene(n){const id=n.id,
  st=(who,text,act,o)=>Object.assign({bg:'sunset',fx:'petals',who,text,act},o||{});
