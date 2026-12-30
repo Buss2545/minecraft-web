@@ -19227,7 +19227,22 @@ function heartData(n,lv){
  if(lv===5){const d=H5[n.id];if(!d)return null;const b=H5BG[n.id]||['day','sparkle'];return{bg:b[0],fx:b[1],lines:d.slice(0,-2),mon:d[d.length-2],msg:d[d.length-1]}}
  const x=HS[n.id]&&HS[n.id][lv];return x?{bg:x[0],fx:x[1],lines:x[2]}:null;
 }
-function heartScene(n,lv){const d=heartData(n,lv);return mkSteps(d.lines,n,d.bg,d.fx,{title:'♥'.repeat(lv)+'  '+lv+' หัวใจ • '+n.name})}
+/* ท่าทางฉากหัวใจตามคำบรรยายในวงเล็บ: นั่ง/ยื่นของ/จับมือ/ไหว้/หัวเราะ • พระ: นั่งห่าง ไม่แตะตัว ไม่ยื่นของถึงมือ • จับมือเฉพาะคนที่จีบได้ */
+const GIFT_IC=[[/พวงมาลัย|มะลิ|ดอก/,'🌼'],[/ชา|น้ำเย็น|น้ำเก๊กฮวย|ขวดน้ำ/,'🍵'],[/หนังสือ/,'📖'],[/กระป๋อง/,'🥫'],[/เคียว/,'🌾'],[/ข้าวเหนียว|แกง|ปิ่นโต|ขนม/,'🍱'],[/เก้าอี้/,'🪑'],[/กุญแจ/,'🗝️'],[/เหรียญ/,'🏅'],[/ใบโพธิ์/,'🍃'],[/ผ้าห่ม/,'🧣'],[/ผ้าใบ/,'🖼️'],[/กล่อง/,'📦'],[/หัวใจ/,'💌'],[/สมุด|ภาพ/,'📒']];
+function heartActs(steps,n){const monk=n.t==='monk',id=n.id;let sit=false,hands=false,gap=0;
+ steps.forEach((s,i)=>{const t=!s.who&&s.text||'',p={},q={};
+  if(t){if(/นั่ง|พายเรือ|พิงไหล่/.test(t))sit=true;else if(/ยืน|เดิน|วิ่ง|ลุก/.test(t))sit=false;
+   hands=!monk&&!!n.rom&&/กุมมือ|จับมือ|มือประสาน/.test(t);if(hands)sit=true;
+   if(!monk&&/ยื่น|มอบ|ส่ง[^ ]{0,12}ให้|ยัด|แบ่งให้|ใส่ปิ่นโตให้|สวมพวงมาลัย|ทัดหู|คลุมผ้า|ถือกล่อง|หยิบ.{0,40}มาให้|วางหนังสือ|พลิกสมุด|หันผืนผ้าใบ|ในกล่องมี/.test(t))q.gift=(GIFT_IC.find(g=>g[0].test(t))||[0,'🎁'])[1];
+   if(/พนมมือ|ไหว้|สวด|พรมน้ำมนต์|เจิม|อวยพร|ผูกสายสิญจน์|สายสิญจน์เส้น/.test(t)){p.wai=1;if(monk)q.wai=1}
+   if(/หัวเราะ|ปรบมือ|ไฮไฟว์/.test(t)){q.hop=1;q.emo='😆'}else if(/ยิ้ม/.test(t))q.emo='😊';else if(/ดาว|จันทร์/.test(t)){p.emo='✨'}else if(/หลบตา|หลบสายตา|เกาท้ายทอย|กระแอม/.test(t))q.emo='😳'
+   if(!monk&&/รดน้ำ/.test(t))q.water=1;if(/วิ่ง/.test(t))q.hop=1}
+  if(sit){p.sit=1;q.sit=1}if(hands){p.hands=1;q.hands=1}
+  s.act={player:p,[id]:q};
+  const g=monk?0:sit?1:0;if(i===0){const x=monk?.33:.38;s.cast=[{id:'player',x,dir:'r',from:-.14,yo:-.11},{id,x:1-x,dir:'l',from:1.14,yo:-.11}]}
+  if(g!==gap&&i>0){gap=g;s.cast=[{id:'player',x:g?.44:.38,dir:'r'},{id,x:g?.56:.62,dir:'l'}]}else if(g!==gap){gap=g}});
+ if(steps[0]&&gap&&steps[0].cast){steps[0].cast[0].x=.44;steps[0].cast[1].x=.56}}
+function heartScene(n,lv){const d=heartData(n,lv),sc=mkSteps(d.lines,n,d.bg,d.fx,{title:'♥'.repeat(lv)+'  '+lv+' หัวใจ • '+n.name});heartActs(sc.steps,n);return sc}
 function playHeart(n,lv){
  const d=heartData(n,lv);S.cut['h'+lv+'_'+n.id]=1;
  playScene(heartScene(n,lv),()=>{
@@ -19605,6 +19620,7 @@ function cutActor(c,a,x,y,dir,fr,u,t){const A=(!a.moving&&a.act)||{},side=dir===
   R(1.5,-.4,5.4,2,'#2b1a14');R(1.5,-.1,5,1.4,sl);R(6.3,-.2,2.4,1.8,a.look.skin||'#f0c49a');}
  if(A.box){const bx=x+side*u*7.5,by=y-u*7.5;c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(bx-side*u*3-u*1.2),Math.round(by+u*.6),u*2.4,u*1.6);c.fillStyle='#a3202c';c.fillRect(Math.round(bx-u*2),Math.round(by),u*4,u*2.2);c.fillStyle='#d8404c';c.fillRect(Math.round(bx-u*2),Math.round(by-u*2.4),u*4,u*.8);cutRing(c,bx,by-u*.4,u,t)}
  if(A.ring)cutRing(c,x+side*u*5,y-u*7,u*.7,t);
+ if(A.gift){const gx=x+side*u*6.5,gy=y-u*8;c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(gx-u*1.2),Math.round(gy),u*2.4,u*1.5);c.save();c.font=Math.round(u*4.5)+'px sans-serif';c.textAlign='center';c.fillStyle='#000';c.fillText(A.gift,gx,gy);c.restore()}
  if(A.wai){const hx=x+side*u*4.6,hy=y-u*9;c.fillStyle='#2b1a14';c.fillRect(Math.round(hx-u*1.5),Math.round(hy-u*3),u*3,u*4.8);c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(hx-u),Math.round(hy-u*2.5),u*2,u*3.8);c.fillStyle='#2b1a14';c.fillRect(Math.round(hx-u*.15),Math.round(hy-u*2.5),Math.max(1,u*.3),u*3.2)}
  if(A.water){const hx=x+side*u*5.5,top=y-u*20;c.fillStyle='#e9d9a8';c.beginPath();c.ellipse(hx,top,u*2.4,u*1.4,side*.6,0,7);c.fill();c.fillStyle='#8fd8ff';for(let i=0;i<5;i++){const k=(t*1.8+i/5)%1;c.fillRect(Math.round(hx-u*.4+Math.sin(i*2.6)*u*.6),Math.round(top+u+k*u*7),Math.ceil(u*.8),Math.ceil(u*1.3))}}
  if(A.bq){const out=A.bq===2,bx=x+side*u*(out?8:4.5),by=y-u*(out?9:7.5);cutBouquet(c,bx,by,u,side);c.fillStyle=a.look.skin||'#f0c49a';c.fillRect(Math.round(bx-u*1.2),Math.round(by+u*.4),u*2.4,u*1.6)}
