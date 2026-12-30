@@ -19024,10 +19024,29 @@ function drawBG(c,w,hh,k,t,gy){
  }
  if(k==='rain'){c.strokeStyle='rgba(210,230,255,.6)';c.lineWidth=1.3;c.beginPath();for(let i=0;i<110;i++){const x=(i*97+t*70)%w,y=(i*53+t*500)%hh;c.moveTo(x,y);c.lineTo(x-4,y+14)}c.stroke();c.fillStyle='rgba(30,45,70,.18)';c.fillRect(0,0,w,hh)}
 }
+/* ท่าทางอัตโนมัติของฉากเก่า (เนื้อเรื่อง/เทศกาล/ภารกิจ) ที่ไม่ได้กำหนดท่าไว้เอง: อ่านจากคำบรรยายและคำพูด • ยกตัวละครให้พ้นกล่องข้อความ
+   คืนค่าเป็นสำเนา ไม่แก้ข้อมูลฉากต้นฉบับ • พระไม่กระโดดและไม่ไหว้ฆราวาส */
+function storyActs(list){if(list.some(s=>s.act))return list;
+ const monk=id=>{const n=NPC[id]||SK.find(k=>k.id===id);return!!n&&n.t==='monk'},on=new Set();let sit=false;
+ return list.map(s=>{const o=Object.assign({},s);if(o.cast){o.cast=o.cast.map(a=>a.yo===undefined?Object.assign({},a,{yo:-.11}):a);o.cast.forEach(a=>on.add(a.id))}
+  if(o.text)o.text=o.text.replace(/ค่ะ\/ครับ|ครับ\/ค่ะ/g,S&&S.gender==='f'?'ค่ะ':'ครับ');
+  const act={},t=o.text||'',who=o.who;on.forEach(id=>act[id]={});const all=fn=>on.forEach(id=>fn(act[id],id));
+  if(!who){
+   if(/นั่งล้อมวง|นั่งกัน|นั่งลง|ทุกคนนั่ง|นั่งข้าง|ล้อมวง/.test(t))sit=true;else if(/ยืน|ลุก|เดิน|วิ่ง/.test(t))sit=false;
+   if(/พนมมือ|สวด|ไหว้|ตักบาตร|ดำหัว|อธิษฐาน/.test(t))all((a,id)=>{if(!monk(id)||/สวด/.test(t))a.wai=1});
+   else if(/ปรบมือ|โห่ร้อง|เฮลั่น|หัวเราะ|ฉลอง|เต้นรำ|รำวง|ดีใจ|สาดน้ำ/.test(t))all((a,id)=>{if(!monk(id)){a.hop=1;a.emo='😆'}});
+   else if(/พลุ|โคมลอย|ดวงดาว|ดาวตก/.test(t))all((a,id)=>{if(id==='player')a.emo='✨'});
+   else if(/ยิ้ม/.test(t))all(a=>{a.emo='😊'})}
+  else if(on.has(who)){const a=act[who];
+   if(/สวัสดี|ขอบคุณ|ขอบใจ|สาธุ|ขอพร|อนุโมทนา/.test(t)){if(!monk(who))a.wai=1;else a.emo='😊'}
+   else if(/ฮ่า|555|เย้|ไชโย|ดีใจ/.test(t)){if(!monk(who))a.hop=1;a.emo='😆'}
+   else if(/เสียใจ|ขอโทษ|เศร้า|คิดถึง/.test(t))a.emo=/คิดถึง/.test(t)?'💭':'😢';
+   else if(/♥|รัก/.test(t))a.emo='💗';else if(/!\s*$/.test(t))a.emo='❗';else if(/\?\s*$|(ไหม|เหรอ|หรือเปล่า)(คะ|ครับ)?\s*$/.test(t))a.emo='❓'}
+  if(sit)all(a=>{a.sit=1});o.act=act;return o})}
 function playScene(sc,done){
  if(CS.on)return;
  CS.on=true;setPause(true);resetJoy();stopSpeak();
- const steps=sc.steps.slice();
+ const steps=storyActs(sc.steps).slice();
  if(sc.title)steps.unshift({title:sc.title,bg:steps[0].bg,fx:steps[0].fx,d:2600});
  const cvs=h('canvas',{}),cap=h('div',{class:'ccap'}),ttl=h('div',{class:'ctitle'}),skip=h('button',{class:'cskip'},'ข้าม ⏭');
  const ov=h('div',{class:'cine'},cvs,ttl,cap,skip);/* สไตล์ rideTrip: ผ้าใบเต็มจอ ไม่มีแถบดำบน-ล่าง ค่อยๆ เฟดจากดำ */
