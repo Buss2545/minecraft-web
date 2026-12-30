@@ -1,7 +1,7 @@
 const {boot,done,ok}=require('./lib');
 (async()=>{const g=await boot(),{E,p}=g;await E("closeM&&closeM()");await E("const t=strGet();t.hw=1;cpPwr=1;cpSlp=0;cpLock=0;cpOpen=[];cpTab='';cpMin=true;S.mail=[];S.mailDay=0;0");
 ok(await E("mailTick(),S.mail.length===1&&(mailTick(),S.mail.length===1)"),'one mail per day');
-ok(await E("(()=>{for(let i=0;i<40;i++){S.day++;mailTick()}return S.mail.length===12&&S.mail.every(x=>x.who&&iname(x.item)&&(x.k==='gift'||x.pay>0))})()"),'capped list with valid items');
+ok(await E("(()=>{for(let i=0;i<40;i++){S.day++;mailTick()}return S.mail.length===12&&S.mail.every(x=>x.who&&iname(x.item)&&(x.k==='gift'||(x.pay===0&&x.rn>0&&!!iname(x.rw))))})()"),'capped list with valid items');
 await E("S.mail=[{who:'ลุง',k:'order',item:'crop:kang',n:3,pay:99,d:S.day,done:0,r:0}];delete S.inv['crop:kang'];computerMenu('mail')");await p.waitForTimeout(900);
 ok(await E("!mailAct(0)&&!S.mail[0].done"),'cannot send without the goods');
 await E("S.inv['crop:kang']=4;window.__m=S.money;M.querySelector('.phbody .row button').click()");ok(await E("S.mail[0].done===1&&S.inv['crop:kang']===1&&S.money===__m+99"),'send order: goods out, money in');
