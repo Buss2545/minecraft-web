@@ -17066,12 +17066,14 @@ function kidNpc(n){
  if(wait<7||hr<10)return say(n,['{p}… ฉันดีใจที่เธอถามนะ','แต่ขอเวลาอีกหน่อย '+(wait<7?'เราเพิ่งแต่งงานกันเอง (อีก '+(7-wait)+' วัน)':'ขอให้เราสนิทกันมากกว่านี้อีกนิด (ต้อง 10 ดวงใจ)')+'นะ']);
  const fin=()=>{S.kidWait=S.day+7;sfx('level');toast('🍼 ทั้งคู่พร้อมแล้ว! จะได้ต้อนรับสมาชิกใหม่วันที่ '+dateStr(S.kidWait),4800);try{save()}catch(e){}hud()};
  if(CS.on)return fin();
+ playScene(kidScene(n),fin)}
+function kidScene(n){
  const sc=mkSteps(['(ค่ำคืนหนึ่ง ลมเย็นพัดผ่านชานบ้าน คุณกับ'+n.name+'นั่งข้างกันเงียบๆ)','P:ฉันมีอะไรอยากถามหน่อยนะ…','P:เราพร้อมจะมีสมาชิกใหม่ในครอบครัวกันหรือยัง? 🍼',
   '(ทั้งคู่เงียบไปครู่หนึ่ง มองตากัน หัวใจเต้นแรง)','N:พร้อมสิ ฉันรอคำถามนี้มานานแล้ว','N:{p} มาเริ่มต้นครอบครัวของเราด้วยกันนะ',
   '(ทั้งสองยิ้มทั้งน้ำตา มือประสานกันแน่น)','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],n,'indoor','hearts',{title:'👶 พร้อมมีลูกด้วยกัน • '+n.name});
  sc.steps.forEach((q,i)=>{if(i>=4)q.fx='hearts'});
  kidActs(sc.steps,n.id);
- playScene(sc,fin)}
+ return sc}
 function kidAsk(n){say(n,['{p} ฉันอยากให้บ้านเรามีเสียงเด็กๆ จัง','เรามาเตรียมต้อนรับสมาชิกใหม่ของครอบครัวกันนะ 🍼','(อีก 7 วัน เตรียมใจรอพบสมาชิกใหม่!)'],()=>{S.kidWait=S.day+7;sfx('level');toast('จะได้ต้อนรับสมาชิกใหม่วันที่ '+dateStr(S.kidWait)+' 🍼',4200);save()})}
 /* อีเวนต์มีลูก: เกิดเองตามเงื่อนไข (แต่งแล้ว 7 วัน หัวใจ 10 ไม่มีลูก) สุ่มโอกาสรายวัน ไม่ต้องกดเมนู */
 function kidEvent(prev,tries){tries=tries||0;if(!S)return;const n=S.spouse&&NPC[S.spouse],pm=!n&&S.pm&&S.pm.st==='married';if(!n&&!pm)return;
@@ -19713,16 +19715,27 @@ function adminQuests(){
   h('button',{class:'b alt',style:'margin-top:4px',onclick:()=>{let n=0;S.side.slice().forEach(q=>{S.money+=rwd(q.rw);try{addPts(q.npc,60)}catch(e){}n++});S.side=[];sfx('coin');toast(n?'💌 จบเควสรอง '+n+' ข้อ (ไม่เสียของ) + รับรางวัลแล้ว':'ไม่มีเควสรอง');save();hud()}},'💌 จบเควสรองทั้งหมด (ไม่เสียของ) + รับรางวัล'),
   h('button',{class:'b alt',style:'margin-top:8px',onclick:closeM},'ปิด'));
  show(c);upd()}
+let admCutTab='love';
+const ADM_CUT=[['love','💞','ความรัก'],['story','📖','เนื้อเรื่อง'],['fest','🎆','เทศกาล'],['life','👪','ชีวิต'],['end','🏁','ฉากจบ']];
 function adminScenes(){
- const rows=[];
- NPCS.concat(SK).forEach(n=>{
-  const lv=[3,5,7,10].filter(l=>heartData(n,l));if(!lv.length)return;
-  rows.push(h('div',{class:'row',style:'flex-wrap:wrap'},npcPortrait(n,2),h('span',{},h('b',{},n.name)),
-   ...lv.map(l=>h('button',{onclick:()=>{closeM();playScene(heartScene(n,l),()=>toast('จบตัวอย่างคัตซีน'))}},'♥'+l)),
-   n.rom?h('button',{onclick:()=>{closeM();weddingScene(n,true)}},'💍'):null));
- });
- rows.push(h('div',{class:'sub'},'🎆 คัตซีนเทศกาล (นัตสึมัตสึริกับปีใหม่มีพลุ + ซูมกล้อง)'));FEST.forEach(f=>{if(FESTX[f.k]&&FESTX[f.k].cut)rows.push(h('div',{class:'row'},h('span',{},f.ic+' '+f.n),h('button',{onclick:()=>cutReplay(f.k)},'▶ ดู')))});
- sheet('🎬 ดูคัตซีน (ตัวอย่าง ไม่ได้รางวัล)',[],null,null,[h('div',{class:'sub'},'♥ตัวเลข = ซีนตามระดับหัวใจ • 💍 = งานแต่งกับคนนั้น'),...rows,h('button',{class:'b alt',onclick:adminPanel},'← กลับ')]);
+ const back=()=>adminScenes(),B=(l,fn)=>h('button',{class:'b alt',onclick:()=>{closeM();fn()}},l),show=sc=>{if(!sc)return toast('ยังไม่มีฉากนี้ให้ดู');playScene(sc,back)};
+ const me=()=>({id:'player',name:S.name||'คุณ'}),rows=[];let note='ดูเป็นตัวอย่าง ไม่ได้รางวัล';
+ if(admCutTab==='love'){note='♥ = ฉากตามระดับหัวใจ • แฟน / ขอแต่ง / งานแต่ง / ลูก = ฉากของคนที่จีบได้';
+  NPCS.concat(SK).forEach(n=>{const lv=[3,5,7,10].filter(l=>heartData(n,l));if(!lv.length&&!n.rom)return;
+   const b=(l,fn)=>h('button',{onclick:()=>{closeM();fn()}},l);
+   rows.push(h('div',{class:'row',style:'flex-wrap:wrap'},npcPortrait(n,2),h('span',{},h('b',{},n.name)),
+    ...lv.map(l=>b('♥'+l,()=>show(heartScene(n,l)))),
+    ...(n.rom?[b('แฟน',()=>show(confessScene(n))),b('ขอแต่ง',()=>show(proposeScene(n))),b('งานแต่ง',()=>weddingScene(n,true)),b('ลูก',()=>show(kidScene(n)))]:[])))})}
+ else if(admCutTab==='story')rows.push(B('เปิดเกม',introCut),B('เมืองต้นทาง',()=>show(HT_SCENE)),B('Intro ภาค 2 (ตะเกียงสุขใจ)',()=>p2Intro(true)),B('Intro ภาค 3 (ดาวสุขใจ)',()=>p3Intro(true,back)),
+   B('ภารกิจหลัก ภาค 1-2 (เลือกข้อ)',adminMQScenes),B('คุณยาย ครบ 2 ปี',()=>grannyDream(true)),B('ถูกจับเข้าคุก (ไม่ลบเซฟ)',()=>lawJail(LAWS[1],true)));
+ else if(admCutTab==='fest')FEST.forEach(f=>{if(FESTX[f.k]&&FESTX[f.k].cut)rows.push(B(f.ic+' '+f.n,()=>cutReplay(f.k)))});
+ else if(admCutTab==='life')rows.push(B('คลอดลูก (ไม่ต้องรอวันคลอด)',()=>{if(!birthScene(()=>{toast('จบฉากคลอดลูก');back()}))toast('ตอนนี้เล่นฉากคลอดไม่ได้')}),
+   B('ตาย: ไม่มีลูก → เกมโอเวอร์ (ไม่ลบเซฟ)',()=>playerDeath('','solo')),B('ตาย: มีลูกและคู่ชีวิต → สืบทอดไร่ (ไม่ลบเซฟ)',()=>playerDeath('','kid')));
+ else{rows.push(B('เครดิตแรงบันดาลใจ (ฉาก 100%)',()=>{if(!rideCredits(back))toast('ตอนนี้เล่นฉากนี้ไม่ได้')}));
+   Object.keys(ENDTIERS).forEach(k=>rows.push(B('ตอนจบ: '+ENDTIERS[k].ic+' '+ENDTIERS[k].n,()=>playEnding({pv:1,tier:k}))));
+   Object.keys(ENDKINDS).forEach(k=>rows.push(B('ฉากเสริม: '+ENDKINDS[k].ic+' '+ENDKINDS[k].n,()=>show(endingExtraScene(k,endingPick(endingCompletion()),me())))));
+   rows.push(B('ชาวบ้านส่งท้าย (ต้องทำเควสสุดท้ายแล้ว)',()=>{const sc=endingVillagerScene(me());if(!sc){toast('ยังไม่มีเควสสุดท้ายที่ทำเสร็จ');return back()}show(sc)}))}
+ sheet('🎬 คลังคัตซีน',ADM_CUT,admCutTab,k=>{admCutTab=k;adminScenes()},[h('div',{class:'sub'},note),...rows,h('button',{class:'b alt',onclick:adminPanel},'← กลับ')]);
 }
 
 /* ---------- แอดมิน: ดูคัตซีนภารกิจหลักภาค 1 (ตัวอย่าง ไม่ให้รางวัล ไม่แตะเซฟ) ---------- */
@@ -21845,9 +21858,6 @@ function admEndItems(B,done){
  if(admHas100())mk.push(B('end','↩️ คืนเซฟก่อน 100% (โหลดเกมใหม่)',()=>{if(confirm('กลับไปใช้เซฟก่อนกด 100%? ความคืบหน้าหลังจากนั้นจะหายไป'))admUndo100()}));
  mk.push(B('end','🔍 ดูผลตอนจบตอนนี้ (ไม่เล่นฉาก)',()=>{const cp=endingCompletion(),pk=endingPick(cp),T=ENDTIERS[pk.tier];closeM();
   const c=card(T.ic+' '+T.n+' • '+cp.total+'%','จบหลักที่จะได้ตอนนี้\n'+(pk.extras.length?'ฉากเสริม: '+pk.extras.map(k=>ENDKINDS[k].ic+' '+ENDKINDS[k].n).join(' • '):'ฉากเสริม: ไม่มี')+'\nทรัพย์สินสุทธิ ฿'+pk.wealth.toLocaleString('en-US')+' (เกณฑ์เศรษฐี ฿'+ENDCFG.rich.toLocaleString('en-US')+')\nทางตอนจบ: '+(endingOpen()?'เปิดแล้ว':'ปิดอยู่')+'\nตอนจบที่เคยดู '+Object.keys(S.endsSeen||{}).length+' แบบ • เควสสุดท้ายที่ทำแล้ว '+Object.keys(S.fq||{}).length+' / '+Object.keys(FINALQ).length,[{t:'← กลับแอดมิน',fn:()=>{closeM();adminPanel()}}]),sb=c&&c.querySelector&&c.querySelector('.sub');if(sb)sb.style.whiteSpace='pre-line'}));
- Object.keys(ENDTIERS).forEach(k=>mk.push(B('end','▶️ ดูตอนจบ (ตัวอย่าง): '+ENDTIERS[k].ic+' '+ENDTIERS[k].n,()=>pv({tier:k}))));
- Object.keys(ENDKINDS).forEach(k=>mk.push(B('end','▶️ ดูฉากเสริม (ตัวอย่าง): '+ENDKINDS[k].ic+' '+ENDKINDS[k].n,()=>{closeM();playScene(endingExtraScene(k,endingPick(endingCompletion()),me()),()=>adminPanel())})));
- mk.push(B('end','▶️ ดูฉากชาวบ้านส่งท้าย (ตามเควสสุดท้ายที่ทำแล้ว)',()=>{const sc=endingVillagerScene(me());if(!sc)return toast('ยังไม่มีเควสสุดท้ายที่ทำเสร็จ (ใช้ปุ่ม "ทำเควสสุดท้ายเสร็จทันที" ก่อน)');closeM();playScene(sc,()=>adminPanel())}));
  mk.push(B('end','🚪 ทางตอนจบ: '+(S.endOpen?'เปิดอยู่ (กดเพื่อปิด)':'ปิดอยู่ (กดเพื่อเปิดในเซฟนี้)'),()=>{S.endOpen=S.endOpen?0:1;save();closeM();adminPanel();toast(S.endOpen?'🚪 เปิดทางตอนจบแล้ว (สุดทุ่งซ้าย แถว y=14–20)':'🚪 ปิดทางตอนจบแล้ว')}));
  mk.push(B('end','🎁 ปลดล็อกตอนจบทั้ง 10 แบบ (ทดสอบเมนูรางวัลลุงชัย)',()=>{S.endSeen=1;S.endsSeen=S.endsSeen||{};Object.keys(ENDTIERS).concat(Object.keys(ENDKINDS)).forEach(k=>S.endsSeen[k]=1);done('ปลดตอนจบครบ 10 แบบ — คุยกับลุงชัยเพื่อรับรางวัล')}));
  mk.push(B('end','♻️ รีเซ็ตสถานะตอนจบ/ตำแหน่ง/รางวัลที่รับแล้ว',()=>{if(!confirm('รีเซ็ตตอนจบที่เคยดู ตำแหน่ง และรางวัลที่รับแล้ว?\n(ของตกแต่งที่ได้ไปแล้วจะไม่ถูกลบ)'))return;['endSeen','endPct','endTier','endKind','endExtras','endsSeen','endClaim','titles'].forEach(k=>delete S[k]);done('รีเซ็ตสถานะตอนจบแล้ว')}));
@@ -21935,7 +21945,7 @@ function adminPanel(){const done=m=>{save();hud();updTools();toast('✅ '+m)},B=
    B('me','💥 ตั้งเลเวลสกิลคริติคอล (0-5)...',()=>num('คริติคอล Lv. (0-5)',v=>{S.cbs=S.cbs||{fast:0,combo:0,crit:0};S.cbs.crit=Math.max(0,Math.min(5,v|0));done('ตั้งคริติคอล Lv.'+S.cbs.crit)})),
    B('me','♻️ รีเซ็ตสกิลต่อสู้ (ให้เรียนจากต้นกล้าใหม่)',()=>{S.cbs={fast:0,combo:0,crit:0};delete S.cut.cbLearn;delete S.cut.merMet;done('รีเซ็ตสกิลต่อสู้แล้ว')}),
    B('cut','🎮 ดูคัตซีนต้นกล้าสอนสกิล (ได้สกิล Lv.1 จริง)',()=>{closeM();cbLearnCheck(true)}),
-   B('cut','🤰 ดูฉากคลอดลูก (ไม่ต้องรอวันคลอด)',()=>{closeM();if(!birthScene(()=>toast('จบฉากคลอดลูก')))toast('เปิดฉากไม่ได้ตอนนี้')}),
+   
    B('test','🌧️ ดูแอ่งน้ำฝน (เปิดฝน + แอ่งเต็มทันที • ต้องอยู่ข้างนอก)',()=>{if(scene!=='w')return toast('ต้องอยู่ข้างนอกก่อน');S.rain=true;PUD.lv=1;closeM();toast('🌧️ เปิดฝนแล้ว ลองเดินเหยียบแอ่งน้ำดู',3200)}),
    B('test','☀️ หยุดฝน',()=>{S.rain=false;done('หยุดฝนแล้ว (แอ่งน้ำจะค่อยๆ แห้ง)')}),
    B('me','🌩️ ปลดล็อกสกิลกดใหม่ 8 อย่าง (ฟ้าผ่า/ไฟล้อมกาย/พายุน้ำแข็ง/ปลุกพลังดาบ/ฟื้นฟู/แผ่นดินไหว/พายุหมุน/ฝนดาวตก)',()=>{S.cbs=S.cbs||{fast:0,combo:0,crit:0};S.cbs.bolt=1;S.cbs.ring=1;S.cbs.frost=1;S.cbs.pw=1;S.cbs.regen=1;S.cbs.quake=1;S.cbs.gale=1;S.cbs.meteor=1;done('ได้สกิลใหม่แล้ว เลือกใส่ปุ่มที่เมนู ☰ → ⚡ สกิล')}),
@@ -21971,17 +21981,12 @@ function adminPanel(){const done=m=>{save();hud();updTools();toast('✅ '+m)},B=
   B('npc','💞 หัวใจทุกคน = 10',()=>{NPCS.forEach(n=>S.npc[n.id].pts=800);ysD().pts=800;done('ความสนิทเต็มทุกคน (รวมยายสี)')}),
   B('npc','💞 หัวใจทุกคน = 5 (ดูคัตซีน)',()=>{NPCS.forEach(n=>S.npc[n.id].pts=Math.max(S.npc[n.id].pts,400));ysD().pts=Math.max(ysD().pts,400);done('ตั้ง 5 หัวใจแล้ว (รวมยายสี)')}),
   B('end','📜 ภารกิจ: เลือกข้อ / ผ่านรัวๆ / จบเควสทั้งหมด...',()=>{closeM();adminQuests()}),
-  B('cut','🎬 ดูคัตซีนหัวใจ / งานแต่ง (ตัวอย่าง)',adminScenes),B('cut','🎬 ดูคัตซีนภารกิจหลัก ภาค 1 (ตัวอย่าง)',adminMQScenes),B('cut','⚖️ ดูคัตซีนถูกจับเข้าคุก (ตัวอย่าง ไม่ลบเซฟ)',()=>{closeM();lawJail(LAWS[1],true)}),B('cut','💭 ดูคัตซีนคุณยาย ครบ 2 ปี (ตัวอย่าง)',()=>{closeM();grannyDream(true)}),B('cut','💭 รีเซ็ตคัตซีนคุณยาย (ให้เล่นจริงอีกครั้ง)',()=>{delete S.cut.gran2;S.gran=0;done('รีเซ็ตแล้ว')}),B('cut','🔁 รีเซ็ตคัตซีนหัวใจทุกคน (ให้เล่นใหม่)',()=>{NPCS.concat(SK).forEach(n=>[3,5,7,10].forEach(l=>delete S.cut['h'+l+'_'+n.id]));closeM();done('รีเซ็ตแล้ว ฉากจะเล่นเมื่อหัวใจถึงระดับ')}),B('test','🎲 สุ่มอีเวนต์เล็กๆ ทันที',()=>{closeM();runEvent(EVENTS[Math.floor(Math.random()*EVENTS.length)])}),B('rel','💍 ข้ามไปวันแต่งงาน (ถ้าหมั้นอยู่)',()=>{if(!S.engaged)return toast('ยังไม่ได้หมั้นกับใคร');S.wedDay=S.day;S.min=Math.max(S.min,540);closeM();done('วันแต่งงานมาถึงแล้ว')}),
+  B('cut','🎬 คลังคัตซีน (ดูได้ทุกฉาก)',adminScenes),B('cut','💭 รีเซ็ตคัตซีนคุณยาย (ให้เล่นจริงอีกครั้ง)',()=>{delete S.cut.gran2;S.gran=0;done('รีเซ็ตแล้ว')}),B('cut','🔁 รีเซ็ตคัตซีนหัวใจทุกคน (ให้เล่นใหม่)',()=>{NPCS.concat(SK).forEach(n=>[3,5,7,10].forEach(l=>delete S.cut['h'+l+'_'+n.id]));closeM();done('รีเซ็ตแล้ว ฉากจะเล่นเมื่อหัวใจถึงระดับ')}),B('test','🎲 สุ่มอีเวนต์เล็กๆ ทันที',()=>{closeM();runEvent(EVENTS[Math.floor(Math.random()*EVENTS.length)])}),B('rel','💍 ข้ามไปวันแต่งงาน (ถ้าหมั้นอยู่)',()=>{if(!S.engaged)return toast('ยังไม่ได้หมั้นกับใคร');S.wedDay=S.day;S.min=Math.max(S.min,540);closeM();done('วันแต่งงานมาถึงแล้ว')}),
   B('test','🥚 เรียกภูตจิ๋วมาข้างหน้า (ทดสอบ)',()=>{closeM();S.min=Math.max(S.min,17.5*60);if(S.ev)S.ev.done=1;const d=DV[P.dir];S.spr={day:S.day,x:P.x+d[0]*26,y:P.y+d[1]*26,done:false};toast('ภูตจิ๋วโผล่แล้ว!')}),
    B('me','🟣 ได้ผ้าขาวม้าสีม่วง (ทดสอบ)',()=>{addInv('purplecloth',1);done('ได้ผ้าขาวม้าสีม่วงแล้ว')}),
-   B('cut','💀 ดูฉากตาย: ไม่มีลูก → เกมโอเวอร์ (ตัวอย่าง ไม่ลบเซฟ)',()=>{closeM();playerDeath('','solo')}),B('cut','💀 ดูฉากตาย: มีลูก+คู่ชีวิต → สืบทอดไร่ (ตัวอย่าง ไม่ลบเซฟ)',()=>{closeM();playerDeath('','kid')}),
    B('cut','☠️💥 ตายจริง + ลบเซฟ (ไม่มีลูกสืบทอด เริ่มเกมใหม่)',adminDieWipe),
    B('cut','☠️ ตายจริง (ไม่ฟื้น) → เล่นเป็นลูกต่อ'+((S.kid&&S.kid.n)?' ('+S.kid.n+')':' (ยังไม่มีลูก จะสร้างให้)'),adminDie),
-   B('cut','🎬 เล่นคัตซีนเปิดเกมซ้ำ',()=>{closeM();introCut()}),
-   B('cut','🎬 เล่นคัตซีนเมืองต้นทาง',()=>{closeM();playScene(HT_SCENE,()=>{})}),
-   B('cut','🎬 เล่นคัตซีน Intro ภาค 2 (ตะเกียงสุขใจ)',()=>{closeM();p2Intro(true)}),
-   B('cut','🎬 เล่นคัตซีน Intro ภาค 3 (ดาวสุขใจ)',()=>{closeM();p3Intro(true)}),
-  B('test','📍 วาร์ปไปลานกลางหมู่บ้าน',()=>{toScene('w');P.x=30*TS;P.y=10.6*TS;closeM();done('วาร์ปแล้ว')}),
+   B('test','📍 วาร์ปไปลานกลางหมู่บ้าน',()=>{toScene('w');P.x=30*TS;P.y=10.6*TS;closeM();done('วาร์ปแล้ว')}),
   B('test','📍 วาร์ปกลับบ้าน',()=>{toScene('w');P.x=16.5*TS;P.y=20.6*TS;closeM();done('วาร์ปแล้ว')}),
    B('rel','💔 ลบสถานะแต่งงาน/แฟนกับผู้เล่น'+(S.pm?' ('+S.pm.name+')':' (ไม่มี)'),()=>{if(!S.pm)return toast('ตอนนี้ไม่มีสถานะแฟน/แต่งงานกับผู้เล่น');if(!confirm('ลบสถานะ '+(S.pm.st==='married'?'แต่งงาน':'แฟน')+' กับ '+S.pm.name+' ?\n(มีผลเฉพาะเซฟนี้ อีกฝ่ายต้องลบฝั่งตัวเองด้วย)'))return;S.pm=null;if(!hasMate())S.kidWait=0;closeM();adminPanel();done('ลบสถานะกับผู้เล่นแล้ว')}),
    B('rel','💔 ลบสถานะแต่งงาน/หมั้น/แฟนกับ NPC',()=>{if(!S.spouse&&!S.engaged&&!S.dating)return toast('ตอนนี้ไม่มีสถานะกับ NPC');if(!confirm('ลบสถานะแต่งงาน/หมั้น/แฟนกับ NPC ทั้งหมด?'))return;S.spouse=null;S.engaged=null;S.dating=null;S.wedDay=0;if(!hasMate())S.kidWait=0;closeM();adminPanel();done('ลบสถานะกับ NPC แล้ว')})].concat(admEndItems(B,done));
