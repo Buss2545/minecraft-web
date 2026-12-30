@@ -16877,9 +16877,32 @@ function lawTick(){if(!S||scene!=='w')return;const h=S.min/60;lawDecay();
 const BANK_RATE=.002,BANK_CAP=100000,LOAN_RATE=.005,LOAN_MAX=30000;/* 💳 สินเชื่อ: ดอกเบี้ยเงินกู้ 0.5%/วัน (ทบต้น) • วงเงินรวมไม่เกิน LOAN_MAX • ไม่มีกำหนดชำระ ไม่มีโทษยึดทรัพย์ */
 /* 📲 เงินสดไม่พอ → โอนจ่ายจากบัญชีธนาคารส่วนที่ขาด (ปิดได้ในแอปธนาคาร: S.bank.auto=0) • ค่าปรับ/การถูกยึดเงินหักเฉพาะเงินสดเหมือนเดิม */
 function funds(){if(!S)return 0;const b=S.bank;return S.money+(b&&b.auto!==0?Math.max(0,Math.floor(+b.bal||0)):0)}
-function spend(n){const short=Math.ceil(n-S.money);
+function spend(n){{const o=ecoShopOwner();if(o&&n>0)ecoAdd(o,n)}const short=Math.ceil(n-S.money);
  if(short>0&&S.bank&&S.bank.auto!==0){const b=bankGet(),t=Math.min(short,b.bal);if(t>0){b.bal-=t;S.money+=t;const s='฿'+t.toLocaleString('en-US');b.log.unshift('วันที่ '+S.day+' • โอนจ่าย -'+s);if(b.log.length>30)b.log.length=30;setTimeout(()=>toast('📲 เงินสดไม่พอ โอนจ่ายจากบัญชี '+s),350)}}
  S.money-=n}
+/* ===== 💰 เศรษฐกิจหมู่บ้าน: ชาวบ้านมีกระเป๋าเงินของตัวเอง =====
+   [เงินตั้งต้น, รายได้ต่อวันจากอาชีพ] • ทุกวันมีรายได้ กินใช้ และจับจ่ายกันเอง • ซื้อของร้านเขา = เงินเข้ากระเป๋าเขา • ขายของให้ร้าน = ร้านต้องมีเงินพอ */
+const ECO_W={daeng:[15000,4000],chai:[12000,900],gafiew:[10000,900],baitoey:[9000,900],laddaa:[6000,700],mali:[8000,1500],khaohom:[4500,600],praew:[4000,500],kla:[3500,500],thee:[3000,450],tachat:[2500,300],namfon:[2200,300],phum:[1800,350],tian:[1500,150],tonkla:[600,100]};
+const ECO_SHOP={grocery:'daeng',clothes:'laddaa',flower:'mali'};
+const ecoW=id=>ECO_W[id]||[2000,300];
+function ecoSt(){let e=S.eco;if(!e||typeof e!=='object'||!e.m||typeof e.m!=='object')e=S.eco={m:{},d:S.day,you:0,npc:0};
+ NPCS.forEach(n=>{const v=e.m[n.id];e.m[n.id]=(typeof v==='number'&&v>=0&&v<1e9)?Math.floor(v):ecoW(n.id)[0]});
+ if(!(e.d>=0)||e.d>S.day)e.d=S.day;if(!(e.you>-1e12))e.you=0;if(!(e.npc>=0))e.npc=0;
+ if(S.day-e.d>30)e.d=S.day-30;
+ while(e.d<S.day){e.d++;ecoDay(e)}
+ return e}
+function ecoDay(e){const ids=NPCS.map(n=>n.id),wt=ids.map(i=>i==='daeng'?5:(i==='mali'||i==='laddaa'||i==='praew'||i==='baitoey'||i==='khaohom')?2:1),tot=wt.reduce((a,b)=>a+b,0);
+ e.you=0;e.npc=0;
+ ids.forEach(id=>{const [base,wage]=ecoW(id);e.m[id]+=wage;e.m[id]=Math.max(0,e.m[id]-Math.round(wage*.5+Math.max(0,e.m[id]-base)*.15))});
+ ids.forEach(id=>{const amt=Math.floor(e.m[id]*.08);if(amt<1)return;let r=Math.random()*tot,i=0;while(i<ids.length-1&&(r-=wt[i])>0)i++;const to=ids[i]===id?ids[(i+1)%ids.length]:ids[i];e.m[id]-=amt;e.m[to]+=amt;e.npc+=amt})}
+const ecoHas=id=>ecoSt().m[id]||0;
+function ecoAdd(id,n){const e=ecoSt();if(!(id in e.m))return 0;const d=Math.max(-e.m[id],Math.floor(+n||0));e.m[id]+=d;e.you-=d;return d}
+/* ร้านของชาวบ้านที่กำลังเปิดอยู่ (ดูจากการ์ดร้านบนจอ) */
+const ecoShopOwner=()=>{const c=document.querySelector('#modal .card[data-shop]');return c?ECO_SHOP[c.dataset.shop.split(':')[0]]||null:null};
+/* ขายให้ร้าน: คืนจำนวนชิ้นที่ร้านมีเงินพอรับซื้อ และจ่ายเงินจากกระเป๋าเจ้าของร้าน */
+function ecoSell(price,q){const id=ecoShopOwner();if(!id||!(price>0))return q;const can=Math.min(q,Math.floor(ecoHas(id)/price)),nm=(NPCS.find(n=>n.id===id)||{}).name;
+ if(can<q)toast('💸 '+nm+'มีเงินรับซื้อไม่พอ'+(can>0?' รับได้แค่ '+can+' ชิ้น':'แล้ว')+'\nพรุ่งนี้มีเงินเพิ่ม หรือใส่กล่องส่งของแทนได้',4200);
+ if(can>0)ecoAdd(id,-can*price);return can}
 function bankGet(){const b=S.bank=S.bank||{bal:0,d:S.day,tot:0,log:[]};if(!Array.isArray(b.log))b.log=[];b.bal=Math.max(0,Math.floor(+b.bal||0));b.debt=Math.max(0,Math.floor(+b.debt||0));
  let n=Math.min(365,Math.max(0,(S.day|0)-(b.d|0)));let g=0,gd=0;while(n-->0&&(b.bal>0||b.debt>0)){if(b.bal>0){const i=Math.floor(Math.min(b.bal,BANK_CAP)*BANK_RATE);b.bal+=i;g+=i}if(b.debt>0){const di=Math.max(1,Math.floor(b.debt*LOAN_RATE));b.debt+=di;gd+=di}}
  b.d=S.day|0;if(g>0){b.tot=(b.tot|0)+g;b.log.unshift('วันที่ '+S.day+' • ดอกเบี้ยเข้า +฿'+g.toLocaleString('en-US'));b.log.length=Math.min(b.log.length,8)}if(gd>0){b.log.unshift('วันที่ '+S.day+' • ดอกเบี้ยเงินกู้ +฿'+gd.toLocaleString('en-US'));b.log.length=Math.min(b.log.length,8)}return b}
@@ -16948,6 +16971,10 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
    h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),s.to?h('div',{class:'bksr'},h('span',{},'ผู้รับ'),h('b',{},s.to)):null,
    h('div',{class:'bksr'},h('span',{},s.k==='loan'||s.k==='pay'?'หนี้คงเหลือ':'ยอดคงเหลือ'),h('b',{},f(s.left))),h('button',{class:'bkbtn',onclick:()=>go('home')},'เสร็จสิ้น')));
   return}
+ if(bkV==='eco'){const e=ecoSt(),ls=NPCS.map(n=>({n,v:e.m[n.id]})).sort((x,y)=>y.v-x.v),mx=Math.max(1,ls[0].v),sum=ls.reduce((s,x)=>s+x.v,0);
+  root.append(head('เงินในหมู่บ้าน',true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:#12a05a'},h('div',{},h('small',{},'ชาวบ้านถือเงินรวม'),h('b',{},f(sum)),h('small',{},'วันนี้จับจ่ายกันเอง '+f(e.npc)+' • '+(e.you<0?'คุณจ่ายให้ชาวบ้าน '+f(-e.you):'คุณได้จากชาวบ้าน '+f(e.you))))),
+   h('div',{class:'bksec',style:'margin:0'},...ls.map(x=>h('div',{class:'bkeco',style:'padding:8px 0;border-bottom:1px solid #e4eae8'},h('div',{class:'bkcr'},h('span',{},h('b',{},x.n.name),h('small',{class:'bkdim',style:'margin-left:6px'},x.n.job)),h('b',{},f(x.v))),h('div',{class:'bkbar',style:'margin:6px 0 0'},h('i',{style:'background:#12a05a;width:'+Math.round(x.v/mx*100)+'%'})))))));
+  return}
  /* ----- หน้าเลือกผู้รับ / รอปลายทางตอบรับ ----- */
  if(bkV==='xferTo'){const ps=MP.bank.peers();
   root.append(head('โอนให้เพื่อน',true),h('div',{class:'bkfm'},...(ps.length?ps.map(p=>h('button',{class:'bkbtn bkpeer',style:'background:#0b7bd0',onclick:()=>{bkTo=p;go('xfer')}},'👤 '+p.name)):[h('div',{class:'bkfi',style:'border-left-color:#0b7bd0'},h('div',{},h('b',{},'ยังไม่มีเพื่อนออนไลน์'),h('small',{},'ต้องอยู่ห้องเดียวกันถึงจะโอนได้')))]),h('button',{class:'bkbtn',style:'background:#667',onclick:()=>{sfx('tap');ref()}},'🔄 ดูรายชื่อใหม่')));
@@ -16972,6 +16999,7 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
    h('div',{class:'bkbal'},bkHide?'฿ ••••••':f(b.bal)),h('div',{class:'bkcr'},h('span',{class:'bkacc'},acct),h('span',{class:'bkname'},(S.name||'ผู้ใช้').toUpperCase())),
    h('div',{class:'bkint'},'✨ ดอกเบี้ย '+(BANK_RATE*100).toFixed(1)+'%/วัน • วันนี้ ≈ +'+f(perDay)+' • สะสมแล้ว '+f(b.tot||0))),
   h('button',{class:'bkbtn bkxfer',style:'background:#0b7bd0;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('xferTo')},'💸 โอนให้เพื่อน'),
+  h('button',{class:'bkbtn bkecob',style:'background:#12805a;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('eco')},'📊 เงินในหมู่บ้าน'),
   h('button',{class:'bkauto'+(b.auto!==0?' on':''),style:'width:calc(100% - 32px);margin:4px 16px;padding:10px;border-radius:12px;font-weight:700;border:0;background:#fff;color:#1d2b28',onclick:()=>{const bb=bankGet();bb.auto=bb.auto===0?1:0;sfx('tap');save();ref()}},'📲 โอนจ่ายเมื่อเงินสดไม่พอ: '+(b.auto!==0?'เปิด ✅':'ปิด')),
   h('div',{class:'bkacts'},act('dep','⬇️','ฝากเงิน','#12a05a'),act('wd','⬆️','ถอนเงิน','#e07b00'),act('loan','💳','ขอสินเชื่อ','#5b4fe0'),act('pay','✅','ชำระหนี้','#d6342c')),
   h('div',{class:'bksec'},h('div',{class:'bksh'},'💳 สินเชื่อ'),
@@ -19550,7 +19578,7 @@ function startJob(n){
 }
 function finishJob(n,J,ch,k){
  k=k||1;const c0=S.jobs[n.id]||0,pay=Math.round(jobPay(n.id)*k);
- S.money+=pay;S.jobs[n.id]=c0+1;addXP('job',16);addPts(n.id,12);qEvent('job');
+ S.money+=pay;ecoAdd(n.id,-pay);S.jobs[n.id]=c0+1;addXP('job',16);addPts(n.id,12);qEvent('job');
  const ex=applyFx(ch[2]||{},n.id),up=jobRank(c0)[0]!==jobRank(c0+1)[0];
  sfx('coin');if(up)setTimeout(()=>sfx('level'),300);save();
  card('✅ จบกะแล้ว',fmt(ch[1])+'\n\n💰 ค่าจ้าง +฿'+pay+(ex?'\n'+ex:'')+(up?'\n🎖️ เลื่อนตำแหน่งเป็น "'+jobRank(c0+1)[0]+'"!':''),[{t:'ตกลง',fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line';
@@ -19646,10 +19674,10 @@ function npcMenu(n){
   if(n.id==='chai'&&S.pm&&S.pm.st==='married'&&S.pm.uid)it.push({t:S.pm.sep?'🏠 บ้านคู่: ตอนนี้ "แยกบ้าน" (แตะเพื่อกลับไปอยู่บ้านร่วมกัน)':'🏠 บ้านคู่: ตอนนี้ "อยู่บ้านร่วมกัน" (แตะเพื่อขอแยกบ้าน)',fn:()=>{closeM();if(!(typeof MP!=='undefined'&&MP.homeReq&&MP.homeReq(S.pm.sep?0:1)))toast('ต้องอยู่ในห้องออนไลน์กับคู่ของคุณ ถึงจะตกลงเรื่องบ้านได้')}});
   if(n.id==='chai'&&divorceMates().length)it.push({t:'💔 ขอหย่า (ทะเบียนสมรส)',fn:()=>divorceMenu(n)});
   gfBtn(n,it);it.push({t:'ปิด',alt:1,fn:closeM});
-  const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
+  const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},'👛 มีเงิน ฿'+ecoHas(n.id).toLocaleString('en-US')),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
   return card('','',it,head);
  }
- const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr)+(S.spouse===n.id?' 💍':S.engaged===n.id?' 💞':S.dating===n.id?' 💗':''))));
+ const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},'👛 มีเงิน ฿'+ecoHas(n.id).toLocaleString('en-US')),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr)+(S.spouse===n.id?' 💍':S.engaged===n.id?' 💞':S.dating===n.id?' 💗':''))));
  const it=[{t:'💬 คุยเล่น',fn:()=>talk(n)},{t:'🎁 ให้ของขวัญ'+(st.gifted?' (วันนี้ให้แล้ว)':''),fn:()=>giftPick(n)}];
  if(jobBtn)it.push(jobBtn);
  if(n.id==='yuri')it.push(...lsMenuItems('yuri'));
@@ -20550,7 +20578,7 @@ function ordEnsure(){if(!S)return;S.ord=S.ord||[];if(S.ordDay!==S.day)ordRoll()}
 function ordBadge(){try{ordEnsure();const k=S.ord.filter(o=>ordHave(o)>=o.n).length;return k?' ('+k+' ส่งได้เลย!)':S.ord.length?' ('+S.ord.length+')':''}catch(e){return ''}}
 function ordDeliver(o){
  const n=NPC[o.npc];if(ordHave(o)<o.n){sfx('err');return toast('ของยังไม่ครบ')}
- ordTake(o);const rw=rwd(o.rw);S.money+=rw;addPts(o.npc,o.pt);o.done=1;S.ord=S.ord.filter(x=>x!==o);S.stat.order=(S.stat.order||0)+1;
+ ordTake(o);const rw=rwd(o.rw);S.money+=rw;ecoAdd(o.npc,-rw);addPts(o.npc,o.pt);o.done=1;S.ord=S.ord.filter(x=>x!==o);S.stat.order=(S.stat.order||0)+1;
  try{qEvent('order',1,o.npc)}catch(e){}sfx('level');hud();save();
  say(n,[n.name+': ขอบคุณมากเลย {p}! ได้ของครบอย่างที่ต้องการพอดี','(ส่งใบสั่งสำเร็จ ได้รับ ฿'+rw+' และความสนิทเพิ่มขึ้น ♥)']);
 }
@@ -20802,10 +20830,11 @@ function shopSell(c,refresh){
  if(!ks.length){c.append(h('div',{class:'sub'},'ยังไม่มีของให้ขาย'));return}
  const tot=ks.reduce((a,k)=>a+info(k).sell*S.inv[k],0),inf=h('div',{class:'mcInfo'},'แตะของเพื่อขาย • ถ้าขายทุกอย่างได้ ≈ ฿'+tot.toLocaleString('en-US'));
  c.append(h('div',{class:'tabs sm'},...[[1,'ขาย ×1'],[10,'×10'],[9999,'ทั้งหมด']].map(([q,t])=>h('button',{class:sellQ===q?'on':'',onclick:()=>{sellQ=q;refresh()}},t))));
+ {const o=c.dataset.shop&&ECO_SHOP[c.dataset.shop.split(':')[0]];if(o)c.append(h('div',{class:'sub'},'👛 ร้านมีเงินรับซื้อ ฿'+ecoHas(o).toLocaleString('en-US')))}
  const gr=h('div',{class:'mcg o5'});
- ks.forEach(k=>{const i=info(k),n=S.inv[k];gr.append(mcSlot(slIc(k),n,{tag:'฿'+i.sell,tip:i.n+' ×'+n+' • ฿'+i.sell+'/ชิ้น (ขาย '+Math.min(n,sellQ)+' ชิ้น = ฿'+(i.sell*Math.min(n,sellQ))+')',info:inf,click:()=>{const q=Math.min(n,sellQ);S.money+=i.sell*q;addInv(k,-q);sfx('coin');refresh()}}))});
+ ks.forEach(k=>{const i=info(k),n=S.inv[k];gr.append(mcSlot(slIc(k),n,{tag:'฿'+i.sell,tip:i.n+' ×'+n+' • ฿'+i.sell+'/ชิ้น (ขาย '+Math.min(n,sellQ)+' ชิ้น = ฿'+(i.sell*Math.min(n,sellQ))+')',info:inf,click:()=>{const q=ecoSell(i.sell,Math.min(n,sellQ));if(!q)return;S.money+=i.sell*q;addInv(k,-q);sfx('coin');refresh()}}))});
  mcPad(gr,ks.length,15,5);c.append(gr,inf);
- c.append(h('button',{class:'b alt',style:'text-align:center',onclick:()=>{if(!confirm('ขายของทั้งหมดในกระเป๋าที่ขายได้ ≈ ฿'+tot.toLocaleString('en-US')+' ?'))return;ks.forEach(k=>{const n=S.inv[k];S.money+=info(k).sell*n;addInv(k,-n)});sfx('coin');refresh()}},'💰 ขายทั้งหมด ≈ ฿'+tot.toLocaleString('en-US')))
+ c.append(h('button',{class:'b alt',style:'text-align:center',onclick:()=>{if(!confirm('ขายของทั้งหมดในกระเป๋าที่ขายได้ ≈ ฿'+tot.toLocaleString('en-US')+' ?'))return;for(const k of ks){const pr=info(k).sell,q=ecoSell(pr,S.inv[k]);if(q){S.money+=pr*q;addInv(k,-q)}}sfx('coin');refresh()}},'💰 ขายทั้งหมด ≈ ฿'+tot.toLocaleString('en-US')))
 }
 /* ===== 💇 ฉากตัดผมที่ร้านป้าลัดดา (โครงเดียวกับ rideTrip: ผ้าใบเต็มจอ แตะข้ามได้) ===== */
 let HCUT=null;

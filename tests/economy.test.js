@@ -1,0 +1,20 @@
+// เศรษฐกิจหมู่บ้าน: ชาวบ้านมีเงินไม่เท่ากัน • ซื้อ/ขายกับร้านแล้วเงินย้ายมือ • ข้ามวันแล้วหมุนเวียน
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;
+ const m=await E("JSON.stringify(ecoSt().m)").then(JSON.parse);
+ ok(Object.keys(m).length>=15&&new Set(Object.values(m)).size>8,'ชาวบ้านมีกระเป๋าเงิน จำนวนไม่เท่ากัน');
+ const r1=JSON.parse(await E("(()=>{S.money=5000;shop('grocery','buy');const a=ecoHas('daeng');spend(100);const b=ecoHas('daeng');closeM();spend(100);return JSON.stringify([b-a,ecoHas('daeng')-b,S.money])})()"));
+ ok(r1[0]===100&&r1[1]===0&&r1[2]===4800,'ซื้อที่ร้านชำ เงินเข้าป้าแดง • จ่ายนอกร้านไม่เข้า');
+ const r2=JSON.parse(await E("(()=>{const k=Object.keys(CROPS)[0];const key='crop:'+k;addInv(key,50);const pr=info(key).sell;ecoSt().m.daeng=pr*3+1;shop('grocery','sell');const m0=S.money,h0=have(key);const q=ecoSell(pr,50);return JSON.stringify([q,ecoHas('daeng'),h0,pr])})()"));
+ ok(r2[0]===3&&r2[1]===1,'ร้านเงินไม่พอ รับซื้อได้เท่าที่มี');
+ await E("shop('grocery','sell')");await p.waitForTimeout(200);
+ ok(/ร้านมีเงินรับซื้อ ฿1\b/.test(await g.modal()),'หน้าขายบอกเงินของร้าน');
+ const r3=JSON.parse(await E("(()=>{closeM();S.day+=1;const a=ecoSt();const one=a.npc,d=a.m.daeng;S.day+=60;const b=ecoSt();const v=Object.values(b.m);return JSON.stringify([one,d,Math.min(...v),Math.max(...v)])})()"));
+ ok(r3[0]>0&&r3[1]>1000,'ข้ามวันแล้วชาวบ้านจับจ่ายกันเอง ร้านมีเงินใหม่');
+ ok(r3[2]>=0&&r3[3]<200000,'ผ่านหลายสิบวัน เงินไม่ติดลบ ไม่พองจนเกินจริง ('+r3[2]+'–'+r3[3]+')');
+ ok(await E("(()=>{const d=normState(JSON.parse(JSON.stringify(S)));return !!(d.eco&&d.eco.m.daeng>=0)})()"),'บันทึกเกมเก็บเงินชาวบ้านไว้');
+ await E("(()=>{bkV='eco';const c=h('div',{}),go=()=>{c.replaceChildren();bankApp(c,go)};go();show(c)})()");await p.waitForTimeout(200);
+ ok(/เงินในหมู่บ้าน/.test(await g.modal())&&/ป้าแดง/.test(await g.modal()),'แอปธนาคารดูเงินในหมู่บ้านได้');
+ if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'/eco.png'});
+ await done(g,'economy');
+})();
