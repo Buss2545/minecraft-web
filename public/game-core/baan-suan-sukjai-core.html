@@ -1990,13 +1990,13 @@ function islPlank(L,X,Y){const on=islActive(L);g.save();g.fillStyle='#00000030';
  g.fillStyle=on?'#4f9d4a':'#e0a12e';g.fillRect(X+3,Y+2,15,9);g.fillStyle='#ffffff55';g.fillRect(X+3,Y+2,15,1);
  g.font='700 8px Mali,sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(L.id,X+10.5,Y+9.5);g.textAlign='left';g.restore()}
 function islRent(L,d,pr){
- if(S.money<pr){sfx('err');return toast('เงินไม่พอ (ต้องใช้ ฿'+pr+')')}
+ if(funds()<pr){sfx('err');return toast('เงินไม่พอ (ต้องใช้ ฿'+pr+')')}
  const G=islS(),q=G.l[L.id],base=(q&&q.u>=S.day)?q.u:S.day-1;
  if(base+d-S.day+1>ISL_MAXD){sfx('err');return toast('เช่าล่วงหน้าได้สูงสุด '+ISL_MAXD+' วัน')}
- S.money-=pr;G.l[L.id]={u:base+d};sfx('coin');try{hud();save()}catch(e){}
+ spend(pr);G.l[L.id]={u:base+d};sfx('coin');try{hud();save()}catch(e){}
  toast('🏝️ เช่า'+L.n+'เรียบร้อย • ใช้ได้อีก '+islLeft(L)+' วัน\nขุดดิน ปลูก รดน้ำได้ในกรอบเส้นประสีแดง',4200);islLotMenu(L)}
 function islLotMenu(L){const left=islLeft(L);
- const items=ISL_RENT.map(([d,pr])=>({t:(left?'ต่อสัญญา ':'เช่า ')+d+' วัน  ฿'+pr,dis:S.money<pr||left+d>ISL_MAXD,fn:()=>islRent(L,d,pr)}));
+ const items=ISL_RENT.map(([d,pr])=>({t:(left?'ต่อสัญญา ':'เช่า ')+d+' วัน  ฿'+pr,dis:funds()<pr||left+d>ISL_MAXD,fn:()=>islRent(L,d,pr)}));
  items.push({t:'⬅ กลับ',alt:true,fn:islMenu});
  card('🏝️ '+L.n+' (3×4 ช่อง)',left?'เช่าอยู่ • เหลือ '+left+' วัน (นับรวมวันนี้)':'ว่าง • ยังไม่มีผู้เช่า',items)}
 function islMenu(){
@@ -5356,6 +5356,7 @@ function f3person(x,z,yaw,o,op){const C=f3cols(o),t=op.t||0,sit=!!op.sit,mv=!!op
   else if(tid==='rod'){P(11,15.4,.8,.8,10,'#6b4a2a',Object.assign({z:4.2},pp));P(11,15.4,.8,1.4,1.4,'#ddd',Object.assign({z:9.4},pp))}
   else if(tid==='can'){P(11,17.4,3.6,3,3.4,'#4a8ab8',Object.assign({z:1.2},pp));P(11,16.6,3.6,.8,3.4,'#6aa8d4',Object.assign({z:1.2},pp));P(11,16.6,.9,.9,3,'#4a8ab8',Object.assign({z:3.6},pp))}
   else if(tid==='seed'){P(11,17.2,3,3,2.6,'#c9a15a',Object.assign({z:.6},pp));P(11,15.8,2.2,.8,2,'#a8823c',Object.assign({z:.6},pp))}
+  else if(tid==='phone'){P(11,17.6,2.4,4.2,.7,'#1c2230',Object.assign({z:1.3},pp));P(11,17.6,2,3.6,.3,'#7fd4ff',Object.assign({z:.85},pp))}
   else if(tid==='hand'){P(11,17.4,.8,2.6,.8,hd,pp);P(11,19,.8,.8,3.2,'#c4ccd4',Object.assign({z:1.2},pp));P(11,18,.8,1.4,.8,'#c4ccd4',Object.assign({z:2.8},pp))}
   else{P(11,17,1,7,1,hd,pp);
    if(tid==='hoe')P(11,19.9,1.2,1.2,4.6,tc,Object.assign({z:2},pp));
@@ -5744,7 +5745,7 @@ function fpRender3D(){
     f3reflect(s0,[px,EYE,py],'y',lift,clip,fade,p=>Math.sin(tm*3.1+p[2]*4.3+p[1]*2.2)*(.014+Math.max(0,wy-p[1])*.006)+Math.sin(tm*1.7+p[0]*3)*.006)})};
   const SHD=!OPT.saver&&OPT.gfx!==0&&!rain&&(FPG.sunD&&FPG.sunD.moon||f3cover()<.85)&&FPG.sunD&&(FPG.sunD.moon?n>=.45:n<.78),tileInfo=(tx,ty)=>{const w=wtile(tx,ty);if(w!=null)return[w+.035,.1,.32,.46];if(fpRoadX(tx,ty))return[.035,.45,.38,.26];if(tx<WX0||tx>WX1||ty<WY0||ty>WY1)return[.02,.2,.32,.16];const c=fpFloorTile(tx,ty,pal),t=c[3];return[(S.soil[tx+','+ty]?.07:t===3?.04:t===4?.01:t===1?.05:0)+.035,c[0]*.5/255,c[1]*.5/255,c[2]*.5/255]};
   if(rain){try{f3rain(px,py,fx,fy,tm,tileInfo)}catch(e){}}
-  if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,P.sit?py-.44:py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,seat:P.sit?.365:0,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me'),...f3selfEat()});
+  if(!(DN.on||FNT)){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hn=Math.hypot(fx,fy)||1,F=[fx/hn,fy/hn],hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7)),mk=()=>f3person(px,P.sit?py-.44:py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,seat:P.sit?.365:0,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me'),...f3selfEat(),...f3selfPhone()});
    if(wtile(Math.floor(px),Math.floor(py))!=null)refl(px,py,mk);
    else{if(SHD){const s0=F3.n;mk();f3shadow(s0,tileInfo)}
     /* ยืนริมฝั่ง: เงาแบบกระจกจะตกใต้เท้า (บนบก) มองไม่เห็น จึงทอดเงาลงผิวน้ำข้างหน้าแบบ 2D */
@@ -5862,6 +5863,7 @@ function f3crop(c,d,x,z){const r=Math.min(1.2,c.d/d.d),ripe=r>=1,wl=!!c.wilt,sd=
  {const H=.25+.35*u;stem(x,z,0,sw,H,.02,gA);ring(4,x,y0+H*.8,z,.15,.06,gA,gB,-.5);if(F)ball(x+.08,y0+H*.6,z,.05,.05,C(fr))}}
 
 function f3handBuild(px,py,fx,fy,EYE){
+ if(phHeld())return false;/* ถือมือถืออยู่ → วาดมือ+โทรศัพท์แทนเครื่องมือ */
  if(BIKE)return false;
  {const r=fpCarried();if(r)return f3carryBuild(px,py,fx,fy,EYE,r)}
  const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw||!F3TM[sw.id])return false;
@@ -6216,7 +6218,10 @@ function fpSwimOverlay(cw,ch){
  /* ไอน้ำร้อนลอยขึ้น (บ่ออาบน้ำ/ออนเซ็น) */
  if(hot||FPT.steam){g.fillStyle='rgba(255,255,255,.14)';for(let i=0;i<9;i++){const ph=((t*.22+i/9)%1),x=cw*(((i*37)%100)/100)+Math.sin(t+i)*cw*.02,y=wl-ph*ch*.5;g.globalAlpha=Math.sin(ph*Math.PI)*.5;{const sw2=cw*(.05+ph*.04),sh2=ch*(.03+ph*.03);g.fillRect(x-sw2,y-sh2,sw2*2,sh2*2)}}g.globalAlpha=1}
  g.restore()}
-function fpHand(cw,ch){try{const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw)return;
+function fpPhone(cw,ch){const u=Math.min(cw,ch),w=u*.17,h_=w*1.9,x=w*.8,y=ch-h_*1.02,sk=(lookOf().skin)||'#f0c49a';g.save();/* ถือมือซ้าย: ฝั่งขวาล่างมีปุ่ม "ทำ" อยู่ */
+ fpBar(-w*.2,ch+w*.6,x+w*.25,y+h_*.86,w*.7,sk);g.fillStyle='#10141f';g.fillRect(x,y,w,h_);g.fillStyle='#7fd4ff';g.fillRect(x+w*.08,y+w*.14,w*.84,h_-w*.28);g.fillStyle='#ffffff';for(let i=0;i<6;i++)g.fillRect(x+w*(.18+(i%3)*.24),y+w*(.42+Math.floor(i/3)*.3),w*.16,w*.16);
+ g.fillStyle='#10141f';g.fillRect(x+w*.38,y+w*.06,w*.24,w*.05);for(let i=0;i<3;i++)fpFist(x-w*.02,y+h_*(.42+i*.14),w*.2,0,sk);fpFist(x+w*1.02,y+h_*.66,w*.24,0,sk);g.restore()}
+function fpHand(cw,ch){try{if(phHeld())return fpPhone(cw,ch);const sw=P.sw||(S.hotbar!=null&&TOOLS[S.hotbar]?{id:TOOLS[S.hotbar].id,t:0,dir:'r',fired:1,idle:1}:null);if(!sw)return;
  const hc2=fpSprite('hand',170,150,()=>{}),hx=hc2.getContext('2d');hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,170,150);const og=g;g=hx;try{drawSwingTool(Object.assign({},sw,{dir:'r'}),70,120,2)}catch(e){}finally{g=og}
  const por=ch>cw*1.1,hs=Math.min(ch*.0052,cw*(por?.0046:.0044));g.drawImage(hc2,por?cw-170*hs*.95:cw*.62,por?ch*.84-150*hs+(sw.idle?hs*14:0):ch-150*hs*.9+(sw.idle?hs*14:0),170*hs,150*hs)}catch(e){}}
 const F3FC={};
@@ -6661,6 +6666,8 @@ function f3kid(x,z,look,dir,mv,sc,nm,baby,labs,tm){try{if(baby){/* 👶 ตะ�
   f3ell(.15,.13,.14,-.25,.4,0,sk,T,9,6);f3ell(.155,.08,.145,-.29,.47,0,hr,T,9,4);if(girl)f3ab(x-.33,.52,z-.02,x-.26,.56,z+.06,hc('#e8749b'));for(const s of [-.06,.03])f3ab(x-.19,.525,z+s,x-.165,.535,z+s+.035,hc('#3a2a20'));f3ell(.04,.035,.04,-.06,.42,.17,sk,T,6,4);if(labs&&nm){labs.push([x,.85,z,nm+' z'])}return}
   const dv=DV[dir]||DV.d;f3person(x,z,Math.atan2(dv[0],dv[1]),look,{t:tm,mv:!!mv,sc:sc||1});if(labs&&nm)labs.push([x,1.2*(sc||1)+.25,z,nm])}catch(e){FPG.pe=(FPG.pe||0)+1}}
 /* ของที่เราถืออยู่ (ไว้วาดบนตัวเราในกระจก/เงาน้ำ): มือเปล่า = ไม่ถืออะไร */
+const phHeld=()=>!!(phEl&&phEl.isConnected&&!P.sw&&!DN.on);
+function f3selfPhone(){return phHeld()?{tool:{id:'phone'},ar:1.7,hpt:.22}:{}}
 function f3selfTool(){const tl=TOOLS[S.hotbar],id=tl?tl.id:'hand';return id==='hand'&&S.hideSickle?null:{id:id,tier:(S.tools&&S.tools[id])|0}}
 /* 🐕 สัตว์เลี้ยงที่เข้ามาอยู่ในบ้านเรา (เดิม 3D ไม่ได้วาด มีแต่ 2D) หันตามทิศที่เดิน */
 function f3petHome(labs){try{if(!S.pet||S.pet.loc!=='in'||scene!=='i'||!curInt||curInt.id!=='player'||PR.ix==null)return;const dx=PR.ix-(PR.lx==null?PR.ix:PR.lx),dy=PR.iy-(PR.ly==null?PR.iy:PR.ly);if(Math.hypot(dx,dy)>.3){PR.yw=Math.atan2(dx,dy);PR.lx=PR.ix;PR.ly=PR.iy}else if(PR.lx==null){PR.lx=PR.ix;PR.ly=PR.iy}if(PR.st==='sit'&&!PR.mv&&S.pet.stay)PR.yw=Math.atan2(P.x-PR.ix,P.y-PR.iy);
@@ -6839,7 +6846,7 @@ function fpRenderInt3D(){
  /* 🪞 กระจกเงาในบ้าน: เห็นหน้า/ตัว/ชุดของเราสะท้อนในกระจก (กระจกติดผนังเหนือ หันหน้าไป +z) */
  try{if(!(DN.on||FNT)&&P.fa!=null){const lk=lookOf(),vyw=Math.atan2(fx,fy),hb=f3hb(FPG.hb||(FPG.hb={}),vyw,!!P.moving,tm),yw=hb.yaw,hpt=Math.max(-.7,Math.min(.7,-FPT.pit*.7));let cnt=0;
   (o.all||o.furn||[]).forEach(fm=>{if(fm.t!=='mirror'||cnt>=3)return;const st=fm.y>1,mcx=fm.x+fm.w/2,x0=st?mcx-.21:fm.x+.23,x1=st?mcx+.21:fm.x+fm.w-.23,m=st?fm.y+fm.h/2+.085:1.08;if(py<m+.25||x1<=x0)return;const cx=(x0+x1)/2,dx=cx-px,dz=m-py;if(dx*fx+dz*fy<.3||Math.hypot(dx,dz)>9)return;
-   cnt++;const s0=F3.n;f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me'),...f3selfEat()});if(F3.n===s0)return;
+   cnt++;const s0=F3.n;f3person(px,py,yw,lk,{t:tm,mv:!!P.moving,sit:!!P.sit,hd:hb.hd,hpt:hpt,tool:f3selfTool(),blink:f3blink('me'),...f3selfEat(),...f3selfPhone()});if(F3.n===s0)return;
    f3reflect(s0,[px,.95,py],'z',m,vs=>[f3clipRect(vs,x0,x1,st?.12:.96,st?1.55:1.84)],()=>[.1,.82,.92,.96],null,st?.0:.72)})}}catch(e){FPG.pe=(FPG.pe||0)+1;if(FPG.pe<4)console.error(e)}
  {const tt=target();if(tt){const x=tt.x,z=tt.y,w=.05,y=.06,wc=hc('#ffffff');f3ab(x,y,z,x+1,y+.02,z+w,wc);f3ab(x,y,z+1-w,x+1,y+.02,z+1,wc);f3ab(x,y,z,x+w,y+.02,z+1,wc);f3ab(x+1-w,y,z,x+1,y+.02,z+1,wc)}}
  let tint=out?[1,1,1]:[1,1-dkI*.1,1-dkI*.3];if(out){let c=mixc([255,255,255],[255,208,150],clamp(SK2.st.warm,0,1)*.45);c=mixc(c,[110,128,190],SK2.n*.7);if(SK2.rain)c=mixc(c,[200,208,220],.25);tint=[c[0]/255,c[1]/255,c[2]/255]}
@@ -8278,7 +8285,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   u.ok.disabled=lk;u.ok.textContent=T.locked?'⏳ รออีกฝ่ายยืนยัน':'✅ ยืนยัน'}
  function applyCommit(mine,theirs){
   const n=T.name;
-  S.money-=Math.min(S.money,mine.money);Object.keys(mine.items).forEach(k=>{const q=Math.min(have(k),mine.items[k]);if(q>0)addInv(k,-q)});
+  spend(Math.min(S.money,mine.money));Object.keys(mine.items).forEach(k=>{const q=Math.min(have(k),mine.items[k]);if(q>0)addInv(k,-q)});
   S.money+=theirs.money;Object.keys(theirs.items).forEach(k=>addInv(k,theirs.items[k]));
   endTrade();sfx('coin');hud();try{save()}catch(e){}
   toast('🤝 แลกของกับ '+n+' สำเร็จ!\nได้รับ: '+offText(theirs).replace(/\n/g,' · '),4200)}
@@ -8564,7 +8571,7 @@ function bagBlock(k){if(!bagFullFor(k))return false;sfx('err');if(performance.no
 function ovDrop(k){if(S.over&&S.over[k]){delete S.over[k];sfx('tap');menu('bag')}}
 function ovDropAll(){const n=Object.keys(S.over||{}).filter(k=>S.over[k]>0).length;if(!n)return;if(!confirm('🗑️ ทิ้งของล้นทั้งหมด ('+n+' ชนิด) ?\nของจะหายไปถาวร เอาคืนไม่ได้'))return;S.over={};sfx('tap');toast('🗑️ ทิ้งของล้นทั้งหมดแล้ว');menu('bag')}
 let _ovC='';
-function buyBag(cb){const lv=bagLv();if(lv>=3)return;const[n,p]=BAG_TIERS[lv+1];if(S.money<p)return toast('เงินไม่พอ ต้องใช้ ฿'+p);S.money-=p;S.bagLv=lv+1;sfx('coin');bagFlush();hud();toast('🎒 ขยายกระเป๋าเป็น '+n+' ช่องแล้ว!');if(typeof cb==='function')cb();else menu('bag')}
+function buyBag(cb){const lv=bagLv();if(lv>=3)return;const[n,p]=BAG_TIERS[lv+1];if(funds()<p)return toast('เงินไม่พอ ต้องใช้ ฿'+p);spend(p);S.bagLv=lv+1;sfx('coin');bagFlush();hud();toast('🎒 ขยายกระเป๋าเป็น '+n+' ช่องแล้ว!');if(typeof cb==='function')cb();else menu('bag')}
 const have=(k)=>{if(k==='any:fish')return Object.keys(S.inv).filter(x=>x.startsWith('fish:')).reduce((a,x)=>a+S.inv[x],0);return(S.inv[k]||0)+(GRADE_OK[k]?(S.inv[k+'_g']||0):0)+(cropBase(k)?(S.inv[k+'_g']||0)+(S.inv[k+'_s']||0):0)};
 function takeIng(k,n){if(k==='any:fish'){for(const x of Object.keys(S.inv).filter(x=>x.startsWith('fish:'))){while(n>0&&S.inv[x]){addInv(x,-1);n--}}}else if(cropBase(k)){let m=n;for(const sf of CQSUF){const b=Math.min(m,S.inv[k+sf]||0);if(b>0){addInv(k+sf,-b);m-=b}}}else if(GRADE_OK[k]){let m=n;const b=Math.min(m,S.inv[k]||0);if(b>0){addInv(k,-b);m-=b}if(m>0&&S.inv[k+'_g'])addInv(k+'_g',-Math.min(m,S.inv[k+'_g']))}else addInv(k,-n)}
 const ingName=k=>k==='any:fish'?'ปลาชนิดใดก็ได้':iname(k);
@@ -11207,9 +11214,9 @@ function barnSite(){try{penSync();penSeedNew()}catch(e){}/* ที่โรง�
 function barnBuildMenu(){const n=NPC.khaohom,ix=barnNext();
  if(S.bup)return say(n,['ข้าวหอม: '+(S.bup===1?'โรงนา':'ส่วนต่อเติมโรงนา')+'กำลังก่อสร้างอยู่นะ พรุ่งนี้เช้าตื่นมาก็เสร็จแล้ว']);
  if(ix<0)return say(n,['ข้าวหอม: โรงนาของ{p}ใหญ่สุดแล้วนะ รับได้ถึง 48 ตัวเลย ดูแลสัตว์ดีๆ ล่ะ']);
- const u=BARN_TIERS[ix],okM=S.money>=u[1],okW=have('wood')>=u[2],okS=have('stone')>=u[3],first=ix===0;
+ const u=BARN_TIERS[ix],okM=funds()>=u[1],okW=have('wood')>=u[2],okS=have('stone')>=u[3],first=ix===0;
  card(first?'🏗️ สร้างโรงนา':'🔨 ขยายโรงนา (ระดับ '+ix+')','ข้าวหอม: '+BARN_UPN[ix]+' ใช้เวลาหนึ่งคืนนะ\nต้องใช้ ฿'+u[1]+' • ไม้ '+u[2]+' ('+have('wood')+') • หิน '+u[3]+' ('+have('stone')+')'+(first?'\nที่ดินว่างระหว่างบ้านของเรากับร้านโทรศัพท์ ข้าวหอมจะสร้างตรงนั้น':''),[
-  {t:first?'✅ จ้างสร้างโรงนา':'✅ จ้างขยายโรงนา',dis:!(okM&&okW&&okS),fn:()=>{S.money-=u[1];addInv('wood',-u[2]);addInv('stone',-u[3]);S.bup=ix+1;barnSite();closeM();sfx('level');hud();save();
+  {t:first?'✅ จ้างสร้างโรงนา':'✅ จ้างขยายโรงนา',dis:!(okM&&okW&&okS),fn:()=>{spend(u[1]);addInv('wood',-u[2]);addInv('stone',-u[3]);S.bup=ix+1;barnSite();closeM();sfx('level');hud();save();
    say(n,first?['ข้าวหอม: ได้เลย เดี๋ยวคืนนี้เราลงมือสร้างโรงนาให้','ข้าวหอม: นอนหลับให้สบายนะ พรุ่งนี้เช้าตื่นมาจะเห็นโรงนาหลังใหม่ แล้วไปซื้อสัตว์ที่กาฟิวได้เลย']:['ข้าวหอม: ตกลง คืนนี้เราต่อเติมโรงนาให้','ข้าวหอม: พรุ่งนี้เช้าตื่นมาก็เสร็จแล้ว'])}},
   {t:'ไว้ก่อน',alt:1,fn:closeM}])}
 function barnWake(){/* ตื่นเช้า: งานก่อสร้างของข้าวหอมเสร็จ */
@@ -11760,6 +11767,8 @@ function jumpSqT(jt){if(jt>=0&&jt<.48)return jumpSq(JUMP_V-JUMP_G*jt,0);if(jt>=.
 function jumpTick(dt){if(JMP.lt>0)JMP.lt=Math.max(0,JMP.lt-dt);if(JMP.z>0||JMP.vz>0){JMP.vz-=JUMP_G*dt;JMP.z+=JMP.vz*dt;if(JMP.z<=0){JMP.z=0;JMP.vz=0;JMP.lt=.12;try{hopLand()}catch(e){}}}}
 function canJump(){return !!(started&&S&&!paused&&!P.sit&&!P.sw&&!P.em&&!DN.on&&!FNT&&!BIKE&&!inWater()&&!(MP.carrying&&MP.carrying())&&!(JMP.z>0||JMP.vz>0))}
 function doJump(){if(!canJump())return false;JMP.vz=JUMP_V;JMP.z=.01;JMP.lt=0;JMP.n=((JMP.n|0)+1)&65535;return true}
+function phone2d(x,y,dir){if(dir==='u')return;const s=dir==='l'?-1:1,px=Math.round(dir==='d'?x+4:x+s*8),py=Math.round(y-22),sk=lookOf().skin||'#f0c49a';
+ g.fillStyle='#10141f';g.fillRect(px-3,py-5,7,11);g.fillStyle='#7fd4ff';g.fillRect(px-2,py-4,5,8);g.fillStyle=sk;g.fillRect(px-3,py+4,7,3)}
 function drawPlayerSw(){
  if(DN.on){drawLying(P.x,P.y,lookOf(),{dir:P.dir,crawl:DN.crawl,carried:!!DN.by,self:true,cb:DN.by,t:time});return}
  if(FNT&&drawFaint())return;
@@ -11770,7 +11779,7 @@ function drawPlayerSw(){
   const umL=umbUp(),umD=(of&&of.dir)||(em&&em.dir)||(s?s.dir:P.dir),umS=!!(P.sit||(em&&em.sit));if(umL)drawUmbrella(g,ex,ey,P.moving,P.wd,umD,lookOf().skin,S.pid,umS,0);
   const ons=person.ns;if(jz>0){g.fillStyle='rgba(0,0,0,'+(.22*Math.max(.35,1-jz/30)).toFixed(3)+')';g.beginPath();g.ellipse(ex,ey+jz,6*(1-jz/90),2*(1-jz/90),0,0,7);g.fill();person.ns=true}
   const _sq=jumpSq(JMP.vz,JMP.lt);if(_sq&&(jz>0||JMP.lt>0)){g.save();g.translate(ex,ey);g.scale(_sq[0],_sq[1]);g.translate(-ex,-ey)}
-  swBody(s,ex,ey,(X,Y,FR)=>bpPerson(g,X,Y,(P.sit||(em&&em.sit))?Object.assign(lookOf(),{sit:1}):(em&&em.nA?Object.assign({},lookOf(),{nA:em.nA}):lookOf()),(of&&of.dir)||(em&&em.dir)||(s?s.dir:P.dir),FR==null?(((s&&!s.idle)||of)?0:wfd(P.moving,P.wd,2)):FR));person.ns=ons;if(_sq&&(jz>0||JMP.lt>0))g.restore();if(em&&em.arm)npcArm(ex,ey,lookOf(),em.arm);if(tf)g.restore();if(em&&em.pee)peeFx(g,ex,ey,em.pee);if(em&&em.poop)poopFx(g,ex,ey,em.poop);if(em&&em.kiss)kissFx(g,ex,ey,em.kiss);if(em&&em.fx)idleFx(g,ex,ey,em.fx);
+  swBody(s,ex,ey,(X,Y,FR)=>bpPerson(g,X,Y,(P.sit||(em&&em.sit))?Object.assign(lookOf(),{sit:1}):(em&&em.nA?Object.assign({},lookOf(),{nA:em.nA}):lookOf()),(of&&of.dir)||(em&&em.dir)||(s?s.dir:P.dir),FR==null?(((s&&!s.idle)||of)?0:wfd(P.moving,P.wd,2)):FR));person.ns=ons;if(_sq&&(jz>0||JMP.lt>0))g.restore();if(em&&em.arm)npcArm(ex,ey,lookOf(),em.arm);if(phHeld()&&!em)phone2d(ex,ey,umD);if(tf)g.restore();if(em&&em.pee)peeFx(g,ex,ey,em.pee);if(em&&em.poop)poopFx(g,ex,ey,em.poop);if(em&&em.kiss)kissFx(g,ex,ey,em.kiss);if(em&&em.fx)idleFx(g,ex,ey,em.fx);
   if(em&&em.emo&&em.emo.a>.02){g.save();g.globalAlpha=Math.min(1,em.emo.a);g.font='15px sans-serif';g.textAlign='center';g.fillText(em.emo.e,ex+15,ey-52-em.emo.a*5);g.restore()}
   if(of)ofxDraw(g,ex,ey,of.t);if(umL)drawUmbrella(g,ex,ey,P.moving,P.wd,umD,lookOf().skin,S.pid,umS,1)}
  }
@@ -12103,7 +12112,7 @@ function updateMine(dt){
   if(d<170){const sp=MON_STAT[o.t].sp*(1+o.tier*.06)*(o.hit>0?0:1)*dt;const nx=o.x+dx/d*sp,ny=o.y+dy/d*sp;if(MON_STAT[o.t].fly||!pxSolid(nx,ny)){o.x=nx;o.y=ny}}
   if(d<20&&m.inv<=0){const dmg=shDmg(Math.max(1,Math.round(MON_STAT[o.t].dmg*(1+MINE.fl*.03)+MINE.fl*.1)-defn()));/* ดาเมจโตเรียบตามชั้น (เดิมกระโดดขั้นบันได ×2 ×3 โหดเกิน) */S.hp-=dmg;m.inv=1;sfx(dmg>=8?'pain_hard':'pain_hit',{vol:.95});buzz(120);floatTxt('-'+dmg+' HP');if(S.hp<=0){faint('ถูกมอนสเตอร์ในเหมืองจนสลบ… ใบเตยพาไปรักษาที่คลินิก')}}});
 }
-function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));S.money-=loss;passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,car:/รถชน/.test(msg)?1:0,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
+function faint(msg){if(paused)return;try{if(MP.downFaint(msg))return}catch(e){}const loss=Math.min(500,Math.floor(S.money*.1));spend(loss);passOut(msg+(loss?' (เสียเงินค่ารักษา ฿'+loss+')':''),{clinic:1,loss,car:/รถชน/.test(msg)?1:0,why:/รถชน/.test(msg)?'ถูกรถชนจนบาดเจ็บหนัก':''})}
 function clinicWake(loss,tries,car){
  tries=tries||0;if(CS.on&&tries<12)return setTimeout(()=>clinicWake(loss,tries+1,car),700);
  const n=NPC.baitoey;
@@ -12269,8 +12278,8 @@ function merTalk(){const first=!S.cut.merMet;S.cut.merMet=1;
  say(MERN,first?['(ร่างในผ้าคลุมสีม่วงเงยหน้าขึ้นช้าๆ ดวงตาสีทองเรืองรองใต้เงาฮู้ด)','พ่อค้าเงา: ฮึ… มีคนหาเจอจนได้ ไม่ต้องถามว่าข้าคือใคร','พ่อค้าเงา: ข้าขายสิ่งที่เงินซื้อไม่ได้ในร้านทั่วไป — "ทักษะการต่อสู้"','พ่อค้าเงา: ราคาแพงหน่อยนะ แต่ของข้าไม่เคยทำให้ใครผิดหวัง… เลือกเอาเลย']:['พ่อค้าเงา: มาอีกแล้วหรือ มีเงินติดตัวมาพอไหม?'],merMenu)}
 function merMenu(){const items=[];S.cbs=S.cbs||{fast:0,combo:0,crit:0};
  Object.keys(CB_SK).forEach(k=>{const sk=CB_SK[k],l=cbL(k);if(l>=5){items.push({t:sk.ic+' '+sk.n+' Lv.MAX',dis:true,fn:()=>{}});return}const pr=sk.p[l];
-  items.push({t:sk.ic+' '+sk.n+' Lv.'+l+' → '+(l+1)+'  ฿'+pr.toLocaleString('en-US'),dis:S.money<pr,fn:()=>{if(S.money<pr)return;S.money-=pr;S.cbs[k]=l+1;sfx('level');buzz(80);hud();save();toast('✨ '+sk.ic+' '+sk.n+' เพิ่มเป็น Lv.'+(l+1)+'!',3000);merMenu()}})});
- Object.keys(SKP).forEach(k=>{const d=SKD[k];if(sklHas(k)){items.push({t:d.ic+' '+d.n+' ✅ มีแล้ว',dis:true,fn:()=>{}});return}const pr=SKP[k];items.push({t:d.ic+' '+d.n+' (สกิลกด) ฿'+pr.toLocaleString('en-US'),dis:S.money<pr,fn:()=>{if(S.money<pr)return;S.money-=pr;S.cbs[k]=1;sfx('level');buzz(80);hud();save();toast('✨ ได้สกิล '+d.ic+' '+d.n+'! เลือกใส่ปุ่มสกิลได้ที่เมนู ☰ → ⚡ สกิล',4500);merMenu()}})});
+  items.push({t:sk.ic+' '+sk.n+' Lv.'+l+' → '+(l+1)+'  ฿'+pr.toLocaleString('en-US'),dis:funds()<pr,fn:()=>{if(funds()<pr)return;spend(pr);S.cbs[k]=l+1;sfx('level');buzz(80);hud();save();toast('✨ '+sk.ic+' '+sk.n+' เพิ่มเป็น Lv.'+(l+1)+'!',3000);merMenu()}})});
+ Object.keys(SKP).forEach(k=>{const d=SKD[k];if(sklHas(k)){items.push({t:d.ic+' '+d.n+' ✅ มีแล้ว',dis:true,fn:()=>{}});return}const pr=SKP[k];items.push({t:d.ic+' '+d.n+' (สกิลกด) ฿'+pr.toLocaleString('en-US'),dis:funds()<pr,fn:()=>{if(funds()<pr)return;spend(pr);S.cbs[k]=1;sfx('level');buzz(80);hud();save();toast('✨ ได้สกิล '+d.ic+' '+d.n+'! เลือกใส่ปุ่มสกิลได้ที่เมนู ☰ → ⚡ สกิล',4500);merMenu()}})});
  items.push({t:'ปิด',alt:1,fn:closeM});
  card('🏮 พ่อค้าเงา','💰 ฿'+S.money.toLocaleString('en-US')+'\n⚡ ตีไว Lv.'+cbL('fast')+' (ดาบเร็วขึ้น '+Math.round((1-cbFastMul())*100)+'%)\n🔥 คอมโบ Lv.'+cbL('combo')+' (ตีติดต่อกัน ดาเมจทบสูงสุด +'+(cbL('combo')*40)+'%)\n💥 คริติคอล Lv.'+cbL('crit')+' (โอกาสคริ '+Math.round(cbCrit()*100)+'% • แรง x'+(cbCritMul().toFixed(1))+')',items)}
 /* ♻️ พี่ก้อย คนเก็บของเก่า (รถซาเล้ง): อยู่ในหมู่บ้านทุกวัน มีกิจวัตร — เช้าเข็นรถที่ลานกลาง • สายเดินรอบถังขยะหมู่บ้านเก็บของ • บ่ายกลับมาที่รถ • เย็นกลับ "ที่พักโล่ง" (เพิงพักข้างบ้านยายสี/ห้องน้ำสาธารณะ ไม่ใช่บ้านแบบ NPC ทั่วไป) และนั่งพักข้ามคืน */
@@ -12676,11 +12685,11 @@ function decList(o,list){const d=decGet(),sl=decSlots(o);sl.forEach(s=>{const it
   if(s.k==='wall')list.push([-1,()=>{g.save();g.translate(X,Y+4);decDraw(g,d[s.id]);g.restore()}]);
   else list.push([s.k==='top'?s.by*TS+1:Y,()=>{g.save();g.translate(X,Y);decDraw(g,d[s.id]);g.restore()}])});
  if(DM.on&&M.querySelector&&M.querySelector('#decEd'))sl.forEach(s=>{const sel=DM.sel===s.id,has=!!DEC[d[s.id]];list.push([9999,()=>{const pu=.5+.5*Math.sin(time*5),X=s.x*TS,Y=s.k==='floor'?s.y*TS-9:s.k==='top'?s.y*TS-5:s.y*TS;g.save();g.globalAlpha=.55+.4*pu;g.fillStyle=sel?'#ffd84a':has?'#6ad8ff':'#7dffa0';g.strokeStyle=sel?'#a87500':'#0a4a2a';g.lineWidth=1.5;g.beginPath();g.arc(X,Y,6.5+pu,0,7);g.fill();g.stroke();g.globalAlpha=1;g.fillStyle='#0a3a1a';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(has?'⟳':'+',X,Y+.5);g.restore()}])})}
-function decCost(it){const ok=S.money>=it[3]&&Object.keys(it[4]).every(m=>(S.inv[m]|0)>=it[4][m]);return ok}
+function decCost(it){const ok=funds()>=it[3]&&Object.keys(it[4]).every(m=>(S.inv[m]|0)>=it[4][m]);return ok}
 function decBuy(slot,id){const it=DEC[id];if(!it||it[2]!==slot.k)return;const d=decGet(),old=DEC[d[slot.id]];
  const refund=old?Math.floor(old[3]/2):0;if(S.money+refund<it[3]){sfx('err');return toast('💰 เงินไม่พอ')}
  for(const m of Object.keys(it[4]))if((S.inv[m]|0)<it[4][m]){sfx('err');return toast('ขาดวัสดุ: '+(MATS[m]?MATS[m][0]:m)+' (ต้องมี '+it[4][m]+')')}
- S.money=Math.min(MONEY_CAP,S.money-it[3]+refund);for(const m of Object.keys(it[4]))addInv(m,-it[4][m]);d[slot.id]=id;sfx('level');try{hud()}catch(e){}try{save()}catch(e){}toast('🎨 วาง '+it[0]+' แล้ว • คะแนนบ้านอบอุ่น '+decScore(curInt)+(refund?' (คืนเงินของเดิม ฿'+refund+')':''),3600)}
+ spend(it[3]);S.money=Math.min(MONEY_CAP,S.money+refund);for(const m of Object.keys(it[4]))addInv(m,-it[4][m]);d[slot.id]=id;sfx('level');try{hud()}catch(e){}try{save()}catch(e){}toast('🎨 วาง '+it[0]+' แล้ว • คะแนนบ้านอบอุ่น '+decScore(curInt)+(refund?' (คืนเงินของเดิม ฿'+refund+')':''),3600)}
 function decEdit(){
  if(VIS)return toast('👀 กำลังชมบ้านเพื่อน ตกแต่งไม่ได้');if(!(scene==='i'&&curInt&&curInt.id==='player'))return toast('ต้องอยู่ในบ้านของเราก่อนถึงจะซื้อของตกแต่งได้');
  const o=curInt,sl=decSlots(o),d=decGet(),sel=sl.find(s=>s.id===DM.sel)||null;DM.on=true;if(!sel)DM.sel=null;
@@ -12708,15 +12717,15 @@ function mirrorMenu(){
  const info=h('div',{class:'sub',style:'white-space:pre-line'});info.textContent='นิสัย: '+(tr?tr.ic+' '+tr.n+' ('+tr.d+')':'ยังไม่ได้เลือก')+'\nบุคลิก: '+(PERS[S.pers]?PERS[S.pers].ic+' '+PERS[S.pers].n+' ('+PERS[S.pers].d+')':'ยังไม่ได้เลือก')+'\n🎂 วันเกิด: '+(S.pbday?SEASONS[S.pbday[0]]+' วันที่ '+S.pbday[1]:'ยังไม่ได้ตั้ง')+'\n👓 สายตา: '+(eyeGet().ex?eyeDs(eyeGet())+(eyeGet().rx?' (มีแว่นตามค่าสายตา)':''):'ยังไม่ได้ตรวจ (ไปตรวจกับหมอ)')+'\n💰 มีเงิน ฿'+S.money+' • ค่าเปลี่ยนอย่างละ ฿'+MIRROR_FEE;
 
  c.append(h('h3',{},'🪞 กระจกเงา'),info,h('button',{class:'b',onclick:()=>{fedReset();furnEdit()}},'🪑 จัดเฟอร์นิเจอร์ในบ้าน (ย้าย/เก็บ/ขาย)'),h('button',{class:'b',onclick:()=>{fedReset();decEdit()}},'🎨 ซื้อของตกแต่งตามจุด (ผนัง/พื้น/บนโต๊ะ)'),h('h4',{},'เปลี่ยนนิสัย'+(freeT?' (ครั้งแรกฟรี)':' (฿'+MIRROR_FEE+')')));
- let lastG='';Object.keys(TRAITS).forEach(k=>{const t=TRAITS[k],fee=freeT?0:MIRROR_FEE;if(t.c!==lastG){lastG=t.c;const g0=TRG.find(q=>q[0]===t.c);if(g0)c.append(h('div',{class:'sub',style:'margin-top:8px'},g0[1]))}c.append(h('button',{class:'b alt',disabled:S.trait===k||S.money<fee,onclick:()=>{if(S.trait===k||S.money<fee)return;if(fee&&!confirm('เปลี่ยนเป็นนิสัย'+t.n+' เสีย ฿'+fee+' ยืนยัน?'))return;S.money-=fee;S.trait=k;S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());sfx('coin');save();hud();toast('🪞 ตอนนี้คุณมีนิสัย'+t.n+' '+t.ic);mirrorMenu()}},t.ic+' '+t.n+' — '+t.d+(S.trait===k?' (ปัจจุบัน)':'')))});
+ let lastG='';Object.keys(TRAITS).forEach(k=>{const t=TRAITS[k],fee=freeT?0:MIRROR_FEE;if(t.c!==lastG){lastG=t.c;const g0=TRG.find(q=>q[0]===t.c);if(g0)c.append(h('div',{class:'sub',style:'margin-top:8px'},g0[1]))}c.append(h('button',{class:'b alt',disabled:S.trait===k||funds()<fee,onclick:()=>{if(S.trait===k||funds()<fee)return;if(fee&&!confirm('เปลี่ยนเป็นนิสัย'+t.n+' เสีย ฿'+fee+' ยืนยัน?'))return;spend(fee);S.trait=k;S.energy=Math.min(S.energy,maxEn());S.hp=Math.min(S.hp,maxHp());sfx('coin');save();hud();toast('🪞 ตอนนี้คุณมีนิสัย'+t.n+' '+t.ic);mirrorMenu()}},t.ic+' '+t.n+' — '+t.d+(S.trait===k?' (ปัจจุบัน)':'')))});
  {const freeP=!S.pers,feeP=freeP?0:MIRROR_FEE;c.append(h('h4',{style:'margin-top:12px'},'เปลี่ยนบุคลิก'+(freeP?' (ครั้งแรกฟรี)':' (฿'+MIRROR_FEE+')')));
-  Object.keys(PERS).forEach(k=>{const t=PERS[k];c.append(h('button',{class:'b alt',disabled:S.pers===k||S.money<feeP,onclick:()=>{if(S.pers===k||S.money<feeP)return;if(feeP&&!confirm('เปลี่ยนเป็นบุคลิก'+t.n+' เสีย ฿'+feeP+' ยืนยัน?'))return;S.money-=feeP;S.pers=k;sfx('coin');save();hud();toast('🪞 ตอนนี้คุณมีบุคลิก'+t.n+' '+t.ic);mirrorMenu()}},t.ic+' '+t.n+' — '+t.d+(S.pers===k?' (ปัจจุบัน)':'')))})}
+  Object.keys(PERS).forEach(k=>{const t=PERS[k];c.append(h('button',{class:'b alt',disabled:S.pers===k||funds()<feeP,onclick:()=>{if(S.pers===k||funds()<feeP)return;if(feeP&&!confirm('เปลี่ยนเป็นบุคลิก'+t.n+' เสีย ฿'+feeP+' ยืนยัน?'))return;spend(feeP);S.pers=k;sfx('coin');save();hud();toast('🪞 ตอนนี้คุณมีบุคลิก'+t.n+' '+t.ic);mirrorMenu()}},t.ic+' '+t.n+' — '+t.d+(S.pers===k?' (ปัจจุบัน)':'')))})}
  c.append(h('h4',{style:'margin-top:12px'},'🌏 เชื้อชาติ (เปลี่ยนฟรี)'));ETHS.forEach(([k,n])=>c.append(h('button',{class:'b alt',disabled:eth()===k,onclick:()=>{S.eth=k;try{const v=allVoiceByName(S.vc&&S.vc.n);if(v&&!ethLangs(k).includes(isJa(v)?'ja':'th'))S.vc.n=''}catch(e){}sfx('tap');save();toast('🪞 เชื้อชาติ: '+n);mirrorMenu()}},n+(eth()===k?' (ปัจจุบัน)':''))));
   c.append(h('h4',{style:'margin-top:12px'},'👓 แว่นตา (เปลี่ยนฟรี'+(eyeGet().rx?' • ใส่แล้วสายตาชัด':' • แว่นแฟชั่นไม่แก้สายตา ต้องตัดแว่นกับหมอ')+')'));GLS.forEach(([k,n])=>c.append(h('button',{class:'b alt',disabled:(S.look.acc||'')===k,onclick:()=>{S.look.acc=k;sfx('tap');save();eyeFx();mirrorMenu()}},n+((S.look.acc||'')===k?' (ใส่อยู่)':''))));
   const ss=h('select',{class:'inp'}),dd=h('select',{class:'inp'});SEASONS.forEach((n,i)=>ss.append(h('option',{value:i},SIC[i]+' '+n)));for(let i=1;i<=SL;i++)dd.append(h('option',{value:i},'วันที่ '+i));
  if(S.pbday){ss.value=S.pbday[0];dd.value=S.pbday[1]}
  const feeB=freeB?0:MIRROR_FEE;
- c.append(h('h4',{},'เปลี่ยนวันเกิด'+(freeB?' (ครั้งแรกฟรี)':' (฿'+MIRROR_FEE+')')),ss,dd,h('button',{class:'b',disabled:S.money<feeB,onclick:()=>{const np=[+ss.value,+dd.value];if(S.pbday&&S.pbday[0]===np[0]&&S.pbday[1]===np[1])return toast('เป็นวันเกิดนี้อยู่แล้ว');if(S.money<feeB)return toast('เงินไม่พอ');if(feeB&&!confirm('เปลี่ยนวันเกิดเป็น '+SEASONS[np[0]]+' วันที่ '+np[1]+' เสีย ฿'+feeB+' ยืนยัน?'))return;S.money-=feeB;S.pbday=np;sfx('coin');save();hud();toast('🎂 ตั้งวันเกิดเป็น '+SEASONS[np[0]]+' วันที่ '+np[1]+' แล้ว');mirrorMenu()}},'🎂 ยืนยันวันเกิดใหม่'),h('button',{class:'b alt',onclick:closeM},'ปิด'));
+ c.append(h('h4',{},'เปลี่ยนวันเกิด'+(freeB?' (ครั้งแรกฟรี)':' (฿'+MIRROR_FEE+')')),ss,dd,h('button',{class:'b',disabled:funds()<feeB,onclick:()=>{const np=[+ss.value,+dd.value];if(S.pbday&&S.pbday[0]===np[0]&&S.pbday[1]===np[1])return toast('เป็นวันเกิดนี้อยู่แล้ว');if(funds()<feeB)return toast('เงินไม่พอ');if(feeB&&!confirm('เปลี่ยนวันเกิดเป็น '+SEASONS[np[0]]+' วันที่ '+np[1]+' เสีย ฿'+feeB+' ยืนยัน?'))return;spend(feeB);S.pbday=np;sfx('coin');save();hud();toast('🎂 ตั้งวันเกิดเป็น '+SEASONS[np[0]]+' วันที่ '+np[1]+' แล้ว');mirrorMenu()}},'🎂 ยืนยันวันเกิดใหม่'),h('button',{class:'b alt',onclick:closeM},'ปิด'));
  show(c)}
 function pbdayAsk(){if(!S||S.pbday||scene!=='w'||paused||M.className)return;const ss=h('select',{class:'inp'}),dd=h('select',{class:'inp'});SEASONS.forEach((n,i)=>ss.append(h('option',{value:i},SIC[i]+' '+n)));for(let i=1;i<=SL;i++)dd.append(h('option',{value:i},'วันที่ '+i));
  show(h('div',{class:'card'},h('h3',{},'🎂 ตั้งวันเกิดของคุณ'),h('div',{class:'sub'},'เลือกวันเกิดของตัวละคร ถึงวันนั้นชาวบ้านจะมอบของขวัญให้'),ss,dd,h('button',{class:'b',onclick:()=>{S.pbday=[+ss.value,+dd.value];save();closeM();toast('🎂 ตั้งวันเกิดเป็น '+SEASONS[S.pbday[0]]+' วันที่ '+S.pbday[1]+' แล้ว');pbdayGift()}},'ยืนยัน')))}
@@ -12755,7 +12764,7 @@ function templeExtra(){const it=[],hr=S.min/60;
  if(wanPhra()){const ok=hr>=18&&hr<20,done=S.wpDay===S.day;it.push({t:'🕯️ ฟังพระเทศน์วันพระ (ฟรี)'+(done?' (วันนี้ฟังแล้ว)':ok?'':' (พระเทศน์ 18:00–20:00)'),dis:done||!ok,fn:()=>{closeM();monkSermon(SK.find(q=>q.id===(tantoHere()?'tanto':'suk')))}})}
  if(wanPhra()&&tantoHere()){const ok=hr>=20&&hr<21,done=S.wpWalk===S.day;it.push({t:'🕯️ เวียนเทียนรอบวัดกับหลวงพ่อทันโต'+(done?' (วันนี้ร่วมแล้ว)':ok?'':' (เริ่ม 20:00–21:00)'),dis:done||!ok,fn:()=>{closeM();wianTian()}})}
  {const bu=budToday(),pk=preacherK();
-  if(bu&&bu.k==='khao'){const done=S.budDay===S.day,ok=hr>=8&&hr<17,cost=60;it.push({t:'🕯️ ถวายเทียนพรรษา (฿'+cost+')'+(done?' (วันนี้ถวายแล้ว)':ok?'':' (08:00–17:00)'),dis:done||!ok||S.money<cost,fn:()=>{closeM();pagedCard('🕯️ ถวายเทียนพรรษา',['เทียนพรรษาต้นใหญ่ตั้งอยู่หน้าพระประธาน ชาวบ้านทยอยกันมาถวายเทียนและผ้าอาบน้ำฝน เพื่อให้พระสงฆ์ใช้ตลอดสามเดือนในพรรษา','พระสงฆ์จะอยู่จำพรรษาที่วัด ไม่เดินทางไปค้างแรมที่อื่น เพื่อไม่ให้เหยียบย่ำต้นกล้าและสัตว์เล็กในฤดูฝน','คุณตั้งจิตอธิษฐานให้ตัวเองมีความเพียรตลอดฤดูฝนนี้ แสงเทียนไหวอ่อนๆ ใจสงบลง'],()=>{if(S.budDay===S.day||S.money<cost)return;S.money-=cost;S.budDay=S.day;S.energy=Math.min(maxEn(),S.energy+10);S.blessed=true;addPts(pk.id,25);sfx('level');toast('🕯️ ถวายเทียนพรรษาแล้ว • ใจสงบ พลังงาน +10 • ความสนิทกับ'+pk.name+' +');hud();save()},pk.name)}})}
+  if(bu&&bu.k==='khao'){const done=S.budDay===S.day,ok=hr>=8&&hr<17,cost=60;it.push({t:'🕯️ ถวายเทียนพรรษา (฿'+cost+')'+(done?' (วันนี้ถวายแล้ว)':ok?'':' (08:00–17:00)'),dis:done||!ok||funds()<cost,fn:()=>{closeM();pagedCard('🕯️ ถวายเทียนพรรษา',['เทียนพรรษาต้นใหญ่ตั้งอยู่หน้าพระประธาน ชาวบ้านทยอยกันมาถวายเทียนและผ้าอาบน้ำฝน เพื่อให้พระสงฆ์ใช้ตลอดสามเดือนในพรรษา','พระสงฆ์จะอยู่จำพรรษาที่วัด ไม่เดินทางไปค้างแรมที่อื่น เพื่อไม่ให้เหยียบย่ำต้นกล้าและสัตว์เล็กในฤดูฝน','คุณตั้งจิตอธิษฐานให้ตัวเองมีความเพียรตลอดฤดูฝนนี้ แสงเทียนไหวอ่อนๆ ใจสงบลง'],()=>{if(S.budDay===S.day||funds()<cost)return;spend(cost);S.budDay=S.day;S.energy=Math.min(maxEn(),S.energy+10);S.blessed=true;addPts(pk.id,25);sfx('level');toast('🕯️ ถวายเทียนพรรษาแล้ว • ใจสงบ พลังงาน +10 • ความสนิทกับ'+pk.name+' +');hud();save()},pk.name)}})}
   if(bu&&bu.k==='ok'){const done=S.almsDay===S.day,ok=hr>=6&&hr<10;it.push({t:'🪔 ตักบาตรเทโว (ใส่บาตรพระที่ลานวัด)'+(done?' (วันนี้ใส่บาตรแล้ว)':ok?'':' (06:00–10:00)'),dis:done||!ok||!almsAny(),fn:()=>{closeM();almsPick(pk)}})}
   if(wanPhra()){const fl=['for:lotus','for:jasmine','crop:mari'].filter(k=>have(k)>0),fd=almsCats().slice(0,2).flatMap(c=>c.keys).filter(k=>k.startsWith('food:')),d1=S.wpFlow===S.day,d2=S.wpFood===S.day;
    it.push({t:'🌼 ช่วยจัดดอกไม้บูชาพระ (ใช้ดอกไม้ 1 ดอก)'+(d1?' (วันนี้ช่วยแล้ว)':fl.length?'':' (ต้องมีบัว มะลิ หรือดาวเรือง)'),dis:d1||!fl.length||hr<8||hr>=17,fn:()=>{closeM();const k0=fl[0];takeIng(k0,1);S.wpFlow=S.day;S.energy=Math.min(maxEn(),S.energy+6);addPts(pk.id,20);sfx('level');toast('🌼 ช่วยจัดพานดอกไม้หน้าพระประธาน • ความสนิทกับ'+pk.name+' + • พลังงาน +6');hud();save()}});
@@ -12988,10 +12997,10 @@ function dlvEta(o){const d=Math.floor((o.due-360)/1440),mn=o.due-d*1440,hh=Math.
  return(d>S.day?'พรุ่งนี้ ':'')+('0'+hh).slice(-2)+':'+('0'+mm).slice(-2)}
 function dlvPlace(){
  const ci=dlvCartInfo();if(!ci.total)return toast('ตะกร้ายังว่างอยู่');
- if(S.money<ci.total){sfx('err');return toast('เงินไม่พอ ต้องใช้ ฿'+ci.total)}
+ if(funds()<ci.total){sfx('err');return toast('เงินไม่พอ ต้องใช้ ฿'+ci.total)}
  const st=dlvSt(),it={},names=[];
  for(const sid in ci.by){names.push(ci.by[sid].s.n);ci.by[sid].rows.forEach(r=>{it[r.k]=(it[r.k]||0)+r.n})}
- S.money-=ci.total;const t0=nowMin();
+ spend(ci.total);const t0=nowMin();
  st.q.push({id:++st.n,t0,due:dlvFixDue(t0+DLV_MIN+Math.floor(Math.random()*DLV_RND)),it,sh:names,paid:ci.total,sub:ci.sub,nt:0});
  DLV.cart={};DLV.tab='ord';sfx('coin');try{hud()}catch(e){}
  toast('🛵 สั่งสำเร็จ! ไรเดอร์จะมาส่งใน 2–3 ชั่วโมง ('+dlvEta(st.q[st.q.length-1])+')',3600);
@@ -13017,7 +13026,7 @@ function dlvApp(body){
     g.rows.forEach(r=>{const i=info(r.k),key=sid+'|'+r.k;body.append(h('div',{class:'row'},h('span',{},icx(r.k,i),i.n+' ×'+r.n,h('br'),h('small',{},'฿'+r.p+' × '+r.n+' = ฿'+(r.p*r.n))),h('button',{onclick:()=>dlvAdd(key,-1)},'−'),h('button',{onclick:()=>dlvAdd(key,1)},'+')))});
     body.append(h('div',{class:'sub'},'ค่าส่ง '+(g.fee?'฿'+g.fee:'ฟรี 🎉')))}
    body.append(h('div',{class:'row',style:'font-weight:700'},h('span',{},'รวมทั้งหมด (สินค้า ฿'+ci.sub+' + ส่ง ฿'+ci.fee+')'),h('b',{},'฿'+ci.total)),
-    h('button',{class:'b',style:'margin-top:8px;text-align:center',disabled:S.money<ci.total,onclick:dlvPlace},S.money<ci.total?'เงินไม่พอ':'🛵 สั่งเลย ฿'+ci.total),
+    h('button',{class:'b',style:'margin-top:8px;text-align:center',disabled:funds()<ci.total,onclick:dlvPlace},funds()<ci.total?'เงินไม่พอ':'🛵 สั่งเลย ฿'+ci.total),
     h('button',{class:'b alt',style:'text-align:center',onclick:()=>{DLV.cart={};sfx('tap');phFill(null,'re')}},'ล้างตะกร้า'))}}
  else{
   if(!st.q.length)body.append(h('div',{class:'sub'},'ยังไม่มีออเดอร์ที่กำลังส่ง'));
@@ -13069,8 +13078,8 @@ function dlvArrive(o){
   h('button',{class:'b',style:'text-align:center',onclick:()=>fin(0)},'📥 รับของ'),
   h('button',{class:'b alt',style:'text-align:center;margin-top:6px',onclick:()=>fin(20)},'💝 รับของ + ทิป ฿20'));
  let done=0;
- const fin=tip=>{if(done)return;if(tip&&S.money<tip){sfx('err');return toast('เงินไม่พอสำหรับทิป')}done=1;
-  if(tip){S.money-=tip}
+ const fin=tip=>{if(done)return;if(tip&&funds()<tip){sfx('err');return toast('เงินไม่พอสำหรับทิป')}done=1;
+  if(tip){spend(tip)}
   const st=dlvSt();st.q=st.q.filter(x=>x!==o);
   Object.keys(o.it).forEach(k=>{if(okItem(k))addInv(k,Math.max(1,Math.min(99,o.it[k]|0)))});
   st.h.push('#'+o.id+' • '+o.sh.join(', ')+' • ฿'+o.paid+(tip?' (+ทิป ฿'+tip+')':''));if(st.h.length>5)st.h.shift();
@@ -13436,7 +13445,7 @@ function yaiGift(){const y=ysD();
 function yaiHome(){card(YS.ic+' '+YS.n,'👵 '+YS.say+'\n💗 ความสนิท '+ysH()+'/10',[{t:'💬 คุยกับยายสี',fn:()=>{closeM();yaiTalk()}},{t:'🎁 ให้ของขวัญ'+(ysD().gd===S.day?' (วันนี้ให้แล้ว)':''),fn:yaiGift},{t:'🍳 ซื้ออาหาร',fn:yaiMenu},{t:'📖 ขอเรียนสูตรอาหาร',fn:yaiLearn},{t:'ปิด',alt:1,fn:closeM}])}
 function yaiMenu(){const oc=M.querySelector('.card'),sc=oc?oc.scrollTop:0,c=h('div',{class:'card'}),ref=yaiMenu;
  c.append(h('h3',{},YS.ic+' '+YS.n),h('div',{class:'sub'},'👵 ยายสี: '+YS.say+'\n💰 ฿'+S.money+' • 💗 ความสนิท '+ysH()+'/10'));
- const buy=(id,p)=>{const r=RECIPES.find(x=>x.id===id);c.append(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(id.replace(/^food:/,''),40),h('span',{},r.n+'\n',h('small',{},'฿'+p+' • พลังงาน +'+r.heal+(r.buff?' • บัฟ':'')))),h('button',{disabled:S.money<p,onclick:()=>{S.money-=p;addInv('food:'+id,1);qEvent('buy',1,'yai');sfx('coin');hud();ref()}},'ซื้อ')))};
+ const buy=(id,p)=>{const r=RECIPES.find(x=>x.id===id);c.append(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:8px'},foodArt(id.replace(/^food:/,''),40),h('span',{},r.n+'\n',h('small',{},'฿'+p+' • พลังงาน +'+r.heal+(r.buff?' • บัฟ':'')))),h('button',{disabled:funds()<p,onclick:()=>{spend(p);addInv('food:'+id,1);qEvent('buy',1,'yai');sfx('coin');hud();ref()}},'ซื้อ')))};
  {const m=QM.cur();if(m&&m.ev==='give'&&have(m.key)>0){const cn=S.q.main||0;c.append(h('button',{class:'b',onclick:()=>{takeIng(m.key,1);sfx('coin');qEvent('give',1,m.key);ref()},style:'margin-bottom:8px'},'🎁 ส่ง'+ingName(m.key)+'ให้ยายสี ('+cn+'/'+m.n+')'))}}
  c.append(h('h4',{},'🍳 อาหารตามสั่ง'));['kapao','khaopadrot','tomyumkang'].forEach(i=>{const r=RECIPES.find(x=>x.id===i);if(r)buy(i,Math.round(r.sell*1.3))}); /* ราคาซื้อ = ราคาขาย ×1.3 เสมอ (เดิมตายตัว 40/45/80 → ซื้อมาขายต่อได้กำไร) */
  c.append(h('h4',{},'🥗 ส้มตำ'));RECIPES.filter(r=>r.id.startsWith('somtam')).forEach(r=>buy(r.id,Math.round(r.sell*1.3)));
@@ -13463,7 +13472,7 @@ const RARE_POOL=[['furn:sofa',520],['furn:fishtank',640],['furn:jar',380],['furn
 function mkStock(){return S.mkt=(S.mkt&&S.mkt.d===S.day)?S.mkt:{d:S.day,n:{}}}
 function marketMenu(st){const oc=M.querySelector('.card'),sc=oc?oc.scrollTop:0,c=h('div',{class:'card'}),ref=()=>marketMenu(st),m=mkStock();
  c.append(h('h3',{},st.ic+' '+st.n),h('div',{class:'sub'},'🧑 '+st.v+': '+st.say+'\n💰 ฿'+S.money));
- const buy=(k,price,lim)=>{const i=info(k),left=lim-(m.n[k]||0);c.append(h('div',{class:'row'},h('span',{},k.startsWith('seed:')?[seedIc(k.slice(5)),' '+i.n+'\n']:[icx(k,i),i.n+'\n'],h('small',{},'฿'+price+(lim<99?' • เหลือ '+left:''))),h('button',{disabled:left<=0,onclick:()=>{if(S.money<price)return toast('เงินไม่พอ');S.money-=price;m.n[k]=(m.n[k]||0)+1;addInv(k,1);sfx('coin');hud();ref()}},left>0?'ซื้อ':'หมด')))};
+ const buy=(k,price,lim)=>{const i=info(k),left=lim-(m.n[k]||0);c.append(h('div',{class:'row'},h('span',{},k.startsWith('seed:')?[seedIc(k.slice(5)),' '+i.n+'\n']:[icx(k,i),i.n+'\n'],h('small',{},'฿'+price+(lim<99?' • เหลือ '+left:''))),h('button',{disabled:left<=0,onclick:()=>{if(funds()<price)return toast('เงินไม่พอ');spend(price);m.n[k]=(m.n[k]||0)+1;addInv(k,1);sfx('coin');hud();ref()}},left>0?'ซื้อ':'หมด')))};
  if(st.id==='veg'){Object.keys(CROPS).map(k=>'crop:'+k).concat(['egg','duckegg','milk']).forEach(k=>buy(k,Math.round(info(k).sell*2.3),4))}
  else if(st.id==='food'){const r=rng(S.day*53+11);RECIPES.filter(x=>!x.sec).sort(()=>r()-.5).slice(0,6).forEach(x=>buy('food:'+x.id,Math.round(x.sell*1.3),3));marketRecipes(c,ref)}
  else if(st.id==='seed'){c.append(h('div',{class:'sub'},'🌱 ลด 20% เฉพาะเมล็ดที่ปลูกได้ในฤดูนี้'));Object.keys(CROPS).filter(k=>CROPS[k].s.includes(season())).forEach(k=>buy('seed:'+k,seedPrice(k,20),99))}
@@ -13508,7 +13517,7 @@ function onlineShop(b,ref){if(!strNetOn()){b.append(h('div',{class:'row',style:'
  const d=S.day,so=S.shopOn=(S.shopOn&&S.shopOn.d===d)?S.shopOn:{d,n:{}},r=rng(d*977+3),list=Object.keys(CROPS).map(k=>'crop:'+k).concat(['egg','duckegg','milk']),deal=new Set(list.slice().sort(()=>r()-.5).slice(0,3));
  b.append(h('div',{class:'sub'},'🛒 ตลาดออนไลน์ ส่งถึงกระเป๋าทันที • 💰 ฿'+S.money+'\nสต็อก '+ONL+' ชิ้น/รายการ/วัน • 🔥 ลดพิเศษเปลี่ยนทุกวัน'));
  list.forEach(k=>{const i=info(k),reg=Math.round(i.sell*3),dl=deal.has(k),pr=Math.round(i.sell*(dl?2.25:2.4)),left=ONL-(so.n[k]||0),off=Math.round((1-pr/reg)*100);
-  b.append(h('div',{class:'row'},h('span',{},icx(k,i),i.n+(dl?' 🔥':'')+'\n',h('small',{},h('s',{},'฿'+reg),'  ฿'+pr+' (ลด '+off+'%) • เหลือ '+left)),h('button',{disabled:left<=0,onclick:()=>{if(S.money<pr)return toast('เงินไม่พอ');S.money-=pr;so.n[k]=(so.n[k]||0)+1;addInv(k,1);sfx('coin');hud();ref()}},left>0?'ซื้อ':'หมด')))})}
+  b.append(h('div',{class:'row'},h('span',{},icx(k,i),i.n+(dl?' 🔥':'')+'\n',h('small',{},h('s',{},'฿'+reg),'  ฿'+pr+' (ลด '+off+'%) • เหลือ '+left)),h('button',{disabled:left<=0,onclick:()=>{if(funds()<pr)return toast('เงินไม่พอ');spend(pr);so.n[k]=(so.n[k]||0)+1;addInv(k,1);sfx('coin');hud();ref()}},left>0?'ซื้อ':'หมด')))})}
 /* ===== 📺 สตรีมเมอร์: ใช้คอมไลฟ์สด สายเกมเมอร์ / สายฟาร์ม • อัปเกรด CPU/RAM/การ์ดจอ • เช่าเน็ตรายสัปดาห์ ===== */
 const STR_PARTS={cpu:{ic:'🧠',n:'CPU',L:[['Celeron รุ่นเก่า',0],['Core i3',6000],['Core i5',15000],['Core i7',35000],['Core i9 / Ryzen 9',70000]]},ram:{ic:'🧩',n:'RAM',L:[['2 GB',0],['4 GB',1500],['8 GB',3000],['16 GB',7000],['32 GB',15000]]},gpu:{ic:'🎮',n:'การ์ดจอ',L:[['ออนบอร์ด',0],['GTX 1650',9000],['RTX 3060',25000],['RTX 4080',60000]]},mb:{ic:'🔌',n:'เมนบอร์ด',L:[['บอร์ดเก่า',0],['H610',3500],['B660',8000],['Z790',18000]]},psu:{ic:'⚡',n:'พาวเวอร์ซัพพลาย',L:[['PSU ไม่มียี่ห้อ 350W',0],['450W มาตรฐาน',1500],['650W 80+ Bronze',3500],['850W 80+ Gold',8000]]},ssd:{ic:'💾',n:'ฮาร์ดดิสก์/SSD',L:[['HDD เก่า 500 GB (7200 รอบ ~110 MB/s)',0],['SSD SATA 512 GB (~520 MB/s)',1800],['SSD NVMe 1 TB (~3,200 MB/s)',4500],['SSD NVMe Gen4 2 TB (~6,800 MB/s)',9500]]},cool:{ic:'❄️',n:'ระบายความร้อน',L:[['พัดลมซีพียูเดิม',0],['ฮีตซิงก์ทองแดง',1200],['ชุดน้ำปิด AIO',4500],['AIO 360 mm',9000]]},mon:{ic:'🖥️',n:'จอมอนิเตอร์',L:[['จอเก่า 17 นิ้ว',0],['จอ IPS 22 นิ้ว',3500],['จอ 27 นิ้ว 144Hz',9000],['จอ 4K 32 นิ้ว',22000]]},peri:{ic:'⌨️',n:'คีย์บอร์ด/เมาส์',L:[['ชุดราคาถูก',0],['คีย์บอร์ดเมคานิคอล',1200],['ชุดเกมมิ่ง',3500],['ชุดเกมมิ่งไร้สายพรีเมียม',8000]]},cam:{ic:'🎙️',n:'เว็บแคม/ไมค์',L:[['เว็บแคมเก่า',0],['เว็บแคม 1080p',1500],['ไมค์ USB + แคม',4000],['ไมค์สตูดิโอ + แคม 4K',9500]]},
  ups:{ic:'🔋',n:'เครื่องสำรองไฟ UPS',L:[['ไม่มี (เสียบปลั๊กตรง)',0],['UPS 600VA',1800],['UPS 1000VA',4200],['UPS Online 1500VA',9000]]},case:{ic:'🗄️',n:'เคสคอม',L:[['เคสเก่ารวมๆ',0],['เคสมีพัดลมเคส',1000],['เคสกระจก Airflow ดี',3000],['เคส RGB พรีเมียม',7000]]},chair:{ic:'💺',n:'เก้าอี้นั่งเล่น',L:[['ลังพลาสติก',0],['เก้าอี้สำนักงาน',1500],['เก้าอี้เออร์โกโนมิก',5000],['เก้าอี้เกมมิ่งพรีเมียม',12000]]}};
@@ -13575,11 +13584,11 @@ function chDaily(){const t=strGet();let ch=false;
  if(!t.hw)return false;
  /* 🦠 ไวรัสแฝง (สแกนด่วนไม่เจอ ต้องสแกนเต็มรูปแบบ): เครื่องยังเปิดใช้ได้ แต่ทำเรื่องไม่ดีเงียบๆ */
  if(chOn('vir')&&t.vr&&t.vd&&cpPwr){
-  if(/^Miner/.test(t.vn)){const c=Math.max(20,Math.round(cpBill()*.8));if(S.money>=c){S.money-=c;ch=true;try{hud();toast('⚡ ค่าไฟคอมพุ่งผิดปกติ +฿'+c+' • เครื่องร้อนและหน่วงทั้งที่ไม่ได้ใช้\n(สงสัยมัลแวร์ขุดเหรียญ ลองสแกนเต็มรูปแบบในโปรแกรมแอนตี้ไวรัส)',5600)}catch(e){}}}
-  else if(/^Spy/.test(t.vn)){if(Math.random()<.5){const c=Math.min(400,Math.round(S.money*.05));if(c>=10){S.money-=c;ch=true;try{hud();sfx('err');toast('💸 มีรายการเงินออกแปลกๆ ฿'+c+' • เหมือนมีคนดักข้อมูลของคุณ\n(สงสัยสปายแวร์ ลองสแกนเต็มรูปแบบ)',5600)}catch(e){}}}}
+  if(/^Miner/.test(t.vn)){const c=Math.max(20,Math.round(cpBill()*.8));if(funds()>=c){spend(c);ch=true;try{hud();toast('⚡ ค่าไฟคอมพุ่งผิดปกติ +฿'+c+' • เครื่องร้อนและหน่วงทั้งที่ไม่ได้ใช้\n(สงสัยมัลแวร์ขุดเหรียญ ลองสแกนเต็มรูปแบบในโปรแกรมแอนตี้ไวรัส)',5600)}catch(e){}}}
+  else if(/^Spy/.test(t.vn)){if(Math.random()<.5){const c=Math.min(400,Math.round(S.money*.05));if(c>=10){spend(c);ch=true;try{hud();sfx('err');toast('💸 มีรายการเงินออกแปลกๆ ฿'+c+' • เหมือนมีคนดักข้อมูลของคุณ\n(สงสัยสปายแวร์ ลองสแกนเต็มรูปแบบ)',5600)}catch(e){}}}}
   else if(/^Rootkit/.test(t.vn)){if(Math.random()<.35){cpPwr=0;cpSlp=0;ch=true;try{sfx('err');toast('🔌 คอมดับและรีสตาร์ทเองกลางดึก • ไฟล์งานค้างหยุดรอ\n(สงสัยรูทคิตฝังลึก ลองสแกนเต็มรูปแบบ)',5600)}catch(e){}}}
  }
- if(chOn('pw')&&!strRent()){if(!t.eb)t.eb=S.day;if(S.day>t.eb){const d=S.day-t.eb;t.eb=S.day;ch=true;if(cpPwr){const c=cpBill()*d;if(S.money>=c){S.money-=c;try{hud();toast('⚡ ค่าไฟคอม ฿'+c.toLocaleString()+(cpSlp?'':'\n(เปิดทิ้งไว้เปลืองไฟ • สลีปถูกกว่า ปิดเครื่องไม่เสีย)'),3800)}catch(e){}}else{cpPwr=0;cpSlp=0;try{sfx('err');toast('🔌 ไฟถูกตัด! เงินไม่พอจ่ายค่าไฟคอม ฿'+c.toLocaleString()+'\nเครื่องดับ งานดาวน์โหลด/อัปโหลดหยุดรอ',5200)}catch(e){}}}}}else if(t.eb!==S.day)t.eb=S.day;
+ if(chOn('pw')&&!strRent()){if(!t.eb)t.eb=S.day;if(S.day>t.eb){const d=S.day-t.eb;t.eb=S.day;ch=true;if(cpPwr){const c=cpBill()*d;if(funds()>=c){spend(c);try{hud();toast('⚡ ค่าไฟคอม ฿'+c.toLocaleString()+(cpSlp?'':'\n(เปิดทิ้งไว้เปลืองไฟ • สลีปถูกกว่า ปิดเครื่องไม่เสีย)'),3800)}catch(e){}}else{cpPwr=0;cpSlp=0;try{sfx('err');toast('🔌 ไฟถูกตัด! เงินไม่พอจ่ายค่าไฟคอม ฿'+c.toLocaleString()+'\nเครื่องดับ งานดาวน์โหลด/อัปโหลดหยุดรอ',5200)}catch(e){}}}}}else if(t.eb!==S.day)t.eb=S.day;
  if(!shopPc&&(chOn('net')||t.net===NET_FREE)&&t.net>0&&t.nd>=S.day){const now=hwAbs(),mb=STR_MBPS[t.net]||1,fr=t.net===NET_FREE;
   if(!t.on)t.on=now+Math.round((fr?.25+Math.random()*.5:1+Math.random()*3)*DAYM);
   if((t.ou|0)>0&&now>=t.ou){t.ou=0;ch=true;try{toast('📶 เน็ตกลับมาใช้ได้แล้ว',3000)}catch(e){}}
@@ -13588,7 +13597,7 @@ function chDaily(){const t=strGet();let ch=false;
  return ch}
 function chNew(){const t=strGet();if(!t.hw||t.cd===S.day)return false;t.cd=S.day;let ch=true;const on=!!cpPwr&&!cpSlp,hot=season()===0,L=k=>t[k]|0,now=hwAbs();
  /* 🧾 ต่อเน็ตอัตโนมัติ */
- if(chOn('bill')&&t.net>0&&t.nd<S.day){const pr=STR_NET[t.net][1]*7;if(S.money>=pr){S.money-=pr;t.nd=S.day+6;try{hud();toast('🧾 ต่อเน็ต '+STR_NET[t.net][0]+' อัตโนมัติ 7 วัน ฿'+pr.toLocaleString(),3800)}catch(e){}}else{try{sfx('err');toast('📵 เน็ตถูกตัด! เงินไม่พอต่ออายุ '+STR_NET[t.net][0]+' ฿'+pr.toLocaleString()+'\nหาเงินแล้วไปเช่าใหม่ที่ ร้านคอม',5200)}catch(e){}}}
+ if(chOn('bill')&&t.net>0&&t.nd<S.day){const pr=STR_NET[t.net][1]*7;if(funds()>=pr){spend(pr);t.nd=S.day+6;try{hud();toast('🧾 ต่อเน็ต '+STR_NET[t.net][0]+' อัตโนมัติ 7 วัน ฿'+pr.toLocaleString(),3800)}catch(e){}}else{try{sfx('err');toast('📵 เน็ตถูกตัด! เงินไม่พอต่ออายุ '+STR_NET[t.net][0]+' ฿'+pr.toLocaleString()+'\nหาเงินแล้วไปเช่าใหม่ที่ ร้านคอม',5200)}catch(e){}}}
  /* 🥵 คอมร้อน */
  if(chOn('heat')&&on&&!strRent()){const dem=Math.max(L('cpu'),L('gpu')),def=Math.max(0,Math.round(dem*.75)-L('cool')+(hot&&L('cool')<2?1:0));
   if(def>0&&Math.random()<.12*def){const ks=HW_K.filter(k=>k!=='cool'&&t.hl&&t.hl[k]);if(ks.length&&chOn('brk')){const k=ks[Math.floor(Math.random()*ks.length)],h=t.hl[k];h.b-=Math.round(Math.max(0,h.b-now)*.15)}
@@ -13613,7 +13622,7 @@ function chNew(){const t=strGet();if(!t.hw||t.cd===S.day)return false;t.cd=S.day
  return ch}
 const VIRS=[['Trojan.FakeInvoice','โทรจันแอบแฝงมากับใบแจ้งหนี้ปลอม',0],['Adware.PopBomb','แอดแวร์เด้งโฆษณา',0],['Worm.ChainMail','เวิร์มแพร่ทางอีเมล',0],['Miner.CoinLeech','มัลแวร์ขุดเหรียญแอบกินแรงเครื่อง',1],['Spy.KeyWhisper','สปายแวร์ดักจับการพิมพ์',1],['Rootkit.DeepRoot','รูทคิตฝังลึกในระบบ',1]];
 function virInfect(t){const v=VIRS[Math.floor(Math.random()*VIRS.length)];t.vr=1;t.vn=v[0];t.vd=v[2];t.vs=S.day}
-function cpVirBtn(){const t=strGet();if(!(chOn('vir')&&t.vr&&!t.vd))return h('span',{});return h('button',{class:'tkn on',style:'color:#ff8a80',title:'ติดไวรัส',onclick:()=>{if(S.money<200){toast('🦠 ต้องมี ฿200 เพื่อล้างไวรัส');sfx('err');return}S.money-=200;t.vr=0;t.vn='';t.vd=0;try{hud()}catch(e){}save();sfx('level');toast('🧹 ล้างไวรัสเรียบร้อย ฿200 • เครื่องทำงานต่อได้',3600);computerMenu()}},'🦠 ล้าง ฿200')}
+function cpVirBtn(){const t=strGet();if(!(chOn('vir')&&t.vr&&!t.vd))return h('span',{});return h('button',{class:'tkn on',style:'color:#ff8a80',title:'ติดไวรัส',onclick:()=>{if(funds()<200){toast('🦠 ต้องมี ฿200 เพื่อล้างไวรัส');sfx('err');return}spend(200);t.vr=0;t.vn='';t.vd=0;try{hud()}catch(e){}save();sfx('level');toast('🧹 ล้างไวรัสเรียบร้อย ฿200 • เครื่องทำงานต่อได้',3600);computerMenu()}},'🦠 ล้าง ฿200')}
 function avRow(b,ref){const t=strGet(),ok=t.av>=S.day;b.append(h('div',{style:'font-weight:700;margin:10px 0 2px'},'🛡️ แอนติไวรัส'),h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:140px'},ok?'ใช้งานอยู่ถึงวันที่ '+t.av+'\n':'ยังไม่ได้ติดตั้ง • ลดโอกาสติดไวรัสมาก\n',h('small',{},'ติดตั้งทันที (ดิจิทัล) 30 วัน')),h('button',{onclick:()=>{if(!strNetOn()){toast('📶 ต้องมีอินเทอร์เน็ต');sfx('err');return}if(strSpend(400)){t.av=Math.max(S.day,t.av|0)+30;save();sfx('coin');toast('🛡️ ติดตั้งแอนติไวรัสถึงวันที่ '+t.av);ref()}}},'฿400 / 30 วัน')))}
 function chPanel(){const t=strGet(),I=[['dl','📦 ของสั่งออนไลน์ส่ง 2–3 วัน • เช่าเน็ตใหม่รอช่าง • เช่าเครื่องแรงรอส่ง','ปิด = ได้ของ/ใช้งานทันที'],['brk','💥 ชิ้นส่วนสุ่มพัง','ปิด = ไม่มีวันพัง ไม่ต้องซ่อม'],['pw','⚡ ค่าไฟคอมรายวัน (ตอนนี้ ≈฿'+cpBill()+'/วัน)','เปิดเครื่องทิ้งไว้เสียค่าไฟ • สลีปถูกกว่า • เงินหมดไฟดับ'],['net','📵 เน็ตล่มสุ่ม','เน็ตช้าล่มบ่อยกว่า • ปิด = เน็ตไม่หลุด'],['heat','🥵 คอมร้อน','CPU/การ์ดจอแรงแต่ระบายความร้อนไม่พอ (โดยเฉพาะหน้าร้อน) เครื่องจะดับและอายุชิ้นส่วนสั้นลง'],['bill','🧾 ค่าเน็ตหักอัตโนมัติรายสัปดาห์','ต่ออายุเน็ตให้เอง ถ้าเงินไม่พอเน็ตถูกตัด'],['vir','🦠 ไวรัส/มัลแวร์','ติดแล้วเครื่องทำงานไม่ได้จนกว่าจะล้าง ฿200 • แอนติไวรัส (ร้านคอม) ลดโอกาสติด'],['storm','🌩️ ฟ้าผ่า/ไฟกระชาก','วันฝนตกเปิดเครื่องไว้เสี่ยงชิ้นส่วนพัง • PSU ระดับ 2 ขึ้นไปกันได้ดี']];
  return h('div',{class:'row',style:'flex-direction:column;align-items:stretch;gap:6px'},h('b',{},'🎯 โหมดท้าทาย (เปิด/ปิดได้ทุกอย่าง)'),...I.map(([k,n,d])=>h('div',{style:'display:flex;align-items:center;gap:8px'},h('span',{style:'flex:1;font-size:12.5px;white-space:pre-line'},n+'\n',h('small',{style:'opacity:.7'},d)),h('button',{class:'b',style:'width:auto;margin:0;padding:6px 12px;font-size:12.5px',onclick:()=>{sfx('tap');t.ch[k]=chOn(k)?0:1;save();computerMenu('sys')}},chOn(k)?'🟢 เปิด':'⚪ ปิด'))))}
@@ -13633,7 +13642,7 @@ function cpBrokenScreen(){const t=strGet(),bk=hwBroken(),c=h('div',{class:'card 
  c.append(h('div',{style:'position:sticky;top:-8px;z-index:5;display:flex;align-items:center;gap:8px;background:#0d1117ee;color:#e8eef7;margin:-8px -8px 8px;padding:6px 8px;border-radius:8px;font:700 12px Mali,sans-serif'},h('span',{style:'flex:1'},'🖥️ '+osW().n+' • เครื่องหยุดทำงาน'),h('button',{style:'border:0;border-radius:8px;background:#f2c14e;color:#222;font:700 12.5px Mali,sans-serif;padding:7px 12px',onclick:()=>{sfx('tap');closeM()}},'🚶 ลุกจากโต๊ะ')),
   bsodBox(bk,t),h('div',{class:'sub',style:'margin-top:8px'},'💰 ฿'+S.money.toLocaleString()+' • งานดาวน์โหลด/อัปโหลดหยุดรอจนกว่าจะซ่อมเสร็จ • เลื่อนลงเพื่อดูวิธีซ่อม ⬇️'));
  if(en)c.append(h('div',{class:'row'},'🔧 ช่างต้นกล้ากำลังเดินทางมา • คาดว่าถึงราววันที่ '+Math.floor(t.rp.at/DAYM)+' เวลา '+hhmm(t.rp.at)));
- else c.append(h('button',{class:'b',style:'text-align:center',onclick:()=>{if(S.money<home){toast('เงินไม่พอ (ต้อง ฿'+home.toLocaleString()+')');sfx('err');return}S.money-=home;t.rp={at:now+120+Math.floor(Math.random()*181),k:bk.slice()};sfx('coin');try{hud()}catch(e){}save();toast('📞 เรียกช่างต้นกล้าแล้ว ฿'+home.toLocaleString()+'\nช่างจะมาซ่อมที่บ้านใน 2–5 ชั่วโมงเกม ไปทำอย่างอื่นรอได้เลย',4800);computerMenu()}},'📞 เรียกช่างมาซ่อมที่บ้าน  ฿'+home.toLocaleString()+'\n(ช่างมาใน 2–5 ชั่วโมงเกม)'));
+ else c.append(h('button',{class:'b',style:'text-align:center',onclick:()=>{if(funds()<home){toast('เงินไม่พอ (ต้อง ฿'+home.toLocaleString()+')');sfx('err');return}spend(home);t.rp={at:now+120+Math.floor(Math.random()*181),k:bk.slice()};sfx('coin');try{hud()}catch(e){}save();toast('📞 เรียกช่างต้นกล้าแล้ว ฿'+home.toLocaleString()+'\nช่างจะมาซ่อมที่บ้านใน 2–5 ชั่วโมงเกม ไปทำอย่างอื่นรอได้เลย',4800);computerMenu()}},'📞 เรียกช่างมาซ่อมที่บ้าน  ฿'+home.toLocaleString()+'\n(ช่างมาใน 2–5 ชั่วโมงเกม)'));
  SX.scr=c;sxPrune();
  if(!en){if(SX.my)c.append(h('div',{class:'row'},'🙋 ส่งคำขอให้เพื่อนในห้องแล้ว รอเพื่อนมาช่วย ('+(SX.my.fr?'ไมตรี':'ค่าจ้าง ฿'+SX.my.fee.toLocaleString())+')',h('span',{style:'flex:1'}),h('button',{onclick:()=>{SX.my=null;cpBrokenScreen()}},'ยกเลิก')));
   else c.append(h('div',{class:'sub',style:'margin-top:6px'},'🙋 หรือขอเพื่อนในห้องช่วยซ่อม (ถูกกว่าเรียกช่าง ต้องมีเพื่อนออนไลน์ที่เปิดแท็บสตรีมเมอร์)'),h('button',{class:'b alt',style:'text-align:center',onclick:()=>sxAsk(0)},'🙋 ขอเพื่อนช่วยซ่อม จ่ายค่าจ้าง ฿'+sxWage(bk).toLocaleString()),h('button',{class:'b alt',style:'text-align:center',onclick:()=>sxAsk(1)},'🤝 ขอเพื่อนช่วยซ่อมแบบไมตรี (ฟรี เพื่อนได้ไมตรี+ชื่อเสียง)'))}
@@ -13641,10 +13650,10 @@ function cpBrokenScreen(){const t=strGet(),bk=hwBroken(),c=h('div',{class:'card 
   h('button',{class:'b alt',style:'text-align:center',onclick:()=>{sfx('tap');hwBench()}},'🔩 ถอดประกอบ/เปลี่ยนอะไหล่เอง'),h('button',{class:'b alt',style:'text-align:center',onclick:()=>closeM()},'ปิดหน้าจอ'));
  show(c)}
 function hwMaintRow(){const t=strGet(),can=!t.mt||S.day-t.mt>=3,ref=()=>computerMenu('sys');
- return h('div',{class:'row'},h('span',{},'🧽 ล้างฝุ่น & บำรุงเครื่อง  ฿200\n',h('small',{},'ยืดอายุชิ้นส่วนทุกชิ้นอีก 25% ของที่เหลือ • ทำได้ทุก 3 วัน')),h('button',{disabled:!can||strRent(),onclick:()=>{if(S.money<200){toast('เงินไม่พอ');return}S.money-=200;const now=hwAbs();HW_K.forEach(k=>{const h2=hwHl(k);if(h2.b>now)h2.b+=Math.round((h2.b-now)*.25)});t.mt=S.day;sfx('coin');try{hud()}catch(e){}save();toast('🧽 ล้างฝุ่นและบำรุงเครื่องเรียบร้อย อายุชิ้นส่วนยืดขึ้น');ref()}},can?'ทำเลย':'พักก่อน'))}
+ return h('div',{class:'row'},h('span',{},'🧽 ล้างฝุ่น & บำรุงเครื่อง  ฿200\n',h('small',{},'ยืดอายุชิ้นส่วนทุกชิ้นอีก 25% ของที่เหลือ • ทำได้ทุก 3 วัน')),h('button',{disabled:!can||strRent(),onclick:()=>{if(funds()<200){toast('เงินไม่พอ');return}spend(200);const now=hwAbs();HW_K.forEach(k=>{const h2=hwHl(k);if(h2.b>now)h2.b+=Math.round((h2.b-now)*.25)});t.mt=S.day;sfx('coin');try{hud()}catch(e){}save();toast('🧽 ล้างฝุ่นและบำรุงเครื่องเรียบร้อย อายุชิ้นส่วนยืดขึ้น');ref()}},can?'ทำเลย':'พักก่อน'))}
 
 const strNetOn=()=>{const t=strGet();return !!shopPc||(t.net>0&&t.nd>=S.day&&!((chOn('net')||t.net===NET_FREE)&&(t.ou|0)>hwAbs()))||(t.hp|0)>hwAbs()};
-const strSpend=n=>{if(S.money<n){toast('เงินไม่พอ (ต้องใช้ ฿'+n.toLocaleString()+')');sfx('err');return false}S.money-=n;sfx('tap');try{hud()}catch(e){}save();return true};
+const strSpend=n=>{if(funds()<n){toast('เงินไม่พอ (ต้องใช้ ฿'+n.toLocaleString()+')');sfx('err');return false}spend(n);sfx('tap');try{hud()}catch(e){}save();return true};
 /* 📅 ตารางไลฟ์ + 👥 ผู้ชมประจำ: ประกาศเวลา (มีผลพรุ่งนี้) • ไลฟ์ตรงเวลา = ภายใน 30 นาทีก่อน ถึง 1 ชม.หลังเวลาประกาศ ได้ผู้ชมประจำเต็มที่ (×1.4) และผู้ชมประจำเพิ่มเร็วขึ้น (×1.5) • หายไปเกิน 2 วัน ผู้ชมประจำลดวันละ 15% */
 const STR_SLOTS=[9,12,15,18,20],strHH=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 function strSchSync(){const t=strGet();if(t.sp&&S.day>t.sp.d){t.sch=t.sp.h;t.sp=null}return t.sch}
@@ -13699,7 +13708,7 @@ function strPreList(){const t=strGet(),R=[],add=(s,x,d)=>R.push({s,x,d:d||''}),n
   if(chOn('net')&&mb<20)add('warn','เน็ตช้า ('+nm+') ล่มบ่อยและภาพกระตุก','เสี่ยงหลุดกลางไลฟ์ • แพ็กที่เร็วกว่านี้ล่มน้อยกว่า');
   else add('ok','เน็ตพร้อม ('+nm+') ถึงวันที่ '+t.nd);
   if(t.nd===S.day){
-   if(chOn('bill')){const pr=STR_NET[t.net][1]*7;if(S.money<pr)add('warn','เน็ตหมดอายุวันนี้ และเงินไม่พอต่ออายุ (฿'+pr.toLocaleString()+')','พรุ่งนี้เน็ตจะถูกตัด')}
+   if(chOn('bill')){const pr=STR_NET[t.net][1]*7;if(funds()<pr)add('warn','เน็ตหมดอายุวันนี้ และเงินไม่พอต่ออายุ (฿'+pr.toLocaleString()+')','พรุ่งนี้เน็ตจะถูกตัด')}
    else add('warn','เน็ตหมดอายุวันนี้','ต้องเช่าใหม่ก่อนไลฟ์รอบหน้า')}}
  if(strNetOn()&&netPingBase()>=80)add('warn','🏓 ปิงสูง (~'+netPingBase()+' ms) ผู้ชมลดลง','อัปเกรดเราเตอร์ / ใช้สาย LAN / เช่าเน็ตที่เร็วขึ้น');
  {const Q=strQ();add('info','⚙️ คุณภาพไลฟ์ '+Q[0]+(t.md?' • 🛡️ จ้างม็อดอยู่ (฿'+STR_MOD+'/รอบ)':''));if(strNetOn()&&netMbps()<Q[2])add('warn','⚙️ ไลฟ์ '+Q[0]+' ต้องใช้เน็ต ≥'+Q[2]+' Mbps (ตอนนี้ '+netMbps()+')','ภาพกระตุกและผู้ชมหลุด • ลดคุณภาพหรือเช่าเน็ตที่เร็วขึ้น');if(strEff('gpu')<Q[3])add('warn','⚙️ ไลฟ์ '+Q[0]+' ต้องใช้การ์ดจอแรงกว่านี้','ภาพกระตุก • ลดคุณภาพหรืออัปเกรดการ์ดจอ')}
@@ -13713,7 +13722,7 @@ function strPreList(){const t=strGet(),R=[],add=(s,x,d)=>R.push({s,x,d:d||''}),n
    if(def>0)add('warn','ระบายความร้อนไม่พอ (ขาด '+def+' ระดับ'+(hot?' • หน้าร้อน':'')+')','เสี่ยงเครื่องดับเองกลางไลฟ์ • อัปเกรด ❄️ ระบายความร้อน');
    else add('ok','ระบายความร้อนพอ')}
   if(chOn('storm')&&S.rain){if((t.psu|0)<2)add('warn','ฝนตก และ PSU ยังอ่อน','เสี่ยงฟ้าผ่า/ไฟกระชาก • PSU ระดับ 2 ขึ้นไปกันได้ดี');else add('ok','ฝนตก แต่ PSU กันไฟกระชากได้')}
-  if(chOn('pw')&&cpPwr&&!cpSlp){const bill=cpBill();if(S.money<bill)add('warn','เงินไม่พอค่าไฟคอม (฿'+bill.toLocaleString()+'/วัน)','ไฟอาจถูกตัด เครื่องดับ')}}
+  if(chOn('pw')&&cpPwr&&!cpSlp){const bill=cpBill();if(funds()<bill)add('warn','เงินไม่พอค่าไฟคอม (฿'+bill.toLocaleString()+'/วัน)','ไฟอาจถูกตัด เครื่องดับ')}}
  return R}
 function strPre(ref,b){const R=strPreList(),bad=R.filter(r=>r.s==='bad'),wn=R.filter(r=>r.s==='warn'),IC={ok:'✅',warn:'⚠️',bad:'❌',info:'ℹ️'};
  b.replaceChildren(h('div',{class:'sub'},'🔍 เช็กก่อนไลฟ์ • ไลฟ์รอบนี้ใช้เวลา 2 ชั่วโมงเกม'),
@@ -13755,7 +13764,7 @@ function smsApp(c){const m=smsGet(),x=(m.bad?SMS_BAD:SMS_OK)[m.i],ref=()=>phoneA
   h('div',{class:'row',style:'flex-direction:column;align-items:flex-start;gap:4px'},h('b',{},'📨 จาก: '+x.f),h('span',{style:'font-size:13px;white-space:pre-line'},x.t)));
  if(m.done){c.append(h('div',{class:'sub',style:'white-space:pre-line;margin-top:6px'},m.r),h('div',{class:'sub'},'พรุ่งนี้จะมีข้อความใหม่เข้ามา'));return}
  const am=m.bad?x.a:[0,0],lose=am[0]+Math.floor(Math.random()*(am[1]-am[0]+1)),
-  fin=(txt,lost,safe)=>{m.done=1;if(lost){const a=Math.min(S.money,lost);S.money-=a;m.lost=(m.lost|0)+a;txt+=a?'\n💸 เสียเงิน ฿'+a.toLocaleString():'\n(โชคดีที่ไม่มีเงินให้เสีย)'}
+  fin=(txt,lost,safe)=>{m.done=1;if(lost){const a=Math.min(S.money,lost);spend(a);m.lost=(m.lost|0)+a;txt+=a?'\n💸 เสียเงิน ฿'+a.toLocaleString():'\n(โชคดีที่ไม่มีเงินให้เสีย)'}
    if(safe)m.safe=(m.safe|0)+1;m.r=txt;try{hud()}catch(e){}save();sfx(lost?'err':'coin');ref()},
   bt=(lb,fn)=>h('button',{class:'b',style:'text-align:center;margin-top:6px',onclick:fn},lb);
  c.append(
@@ -14028,7 +14037,7 @@ function sxPrune(){SX.rq=SX.rq.filter(r=>!sxOld(r));if(SX.ci&&sxOld(SX.ci))SX.ci
 const sxWage=bk=>Math.max(100,Math.round(bk.reduce((a,k)=>a+hwRepFee(k),0)*.5/10)*10);
 function sxAsk(fr){const bk=hwBroken();if(!bk.length)return;
  if(!sxOk()){toast('ต้องอยู่ในห้องออนไลน์ถึงจะขอเพื่อนช่วยได้');sfx('err');return}
- const fee=fr?0:sxWage(bk);if(!fr&&S.money<fee){toast('เงินไม่พอจ่ายค่าจ้าง (฿'+fee.toLocaleString()+')');sfx('err');return}
+ const fee=fr?0:sxWage(bk);if(!fr&&funds()<fee){toast('เงินไม่พอจ่ายค่าจ้าง (฿'+fee.toLocaleString()+')');sfx('err');return}
  SX.my={rid:1+Math.floor(Math.random()*1e8),fee,fr:fr?1:0,k:bk.slice(),at:Date.now()};
  sxSend({act:'rq',rid:SX.my.rid,fee,parts:bk.slice()});sfx('tap');toast('🙋 ส่งคำขอให้เพื่อนในห้องแล้ว รอเพื่อนมาช่วย\n('+(fr?'ไมตรี ไม่มีค่าจ้าง':'ค่าจ้าง ฿'+fee.toLocaleString())+')',4200);cpBrokenScreen()}
 function sxHelp(r){if(!sxHere(r.id)){toast('เพื่อนออกจากห้องไปแล้ว');SX.rq=SX.rq.filter(x=>x!==r);return false}
@@ -14055,8 +14064,8 @@ function strNet(m){const a=m.act,id=String(m.from||'').slice(0,40),nm=String(m.n
   try{toast('🛠️ '+nm+' คอมพัง ขอเพื่อนช่วยซ่อม\n'+(m.fee>0?'ค่าจ้าง ฿'+(m.fee|0).toLocaleString():'ขอแบบไมตรี (ไม่มีค่าจ้าง)')+' • ไปที่ 🖥️ คอม → แท็บสตรีมเมอร์',5200)}catch(e){}return}
  if(a==='fx'){const my=SX.my;
   if(!my||my.rid!==(m.rid|0)||!hwBroken().length){sxSend({act:'no',to:id,why:'taken'});return}
-  if(my.fee>0&&S.money<my.fee){sxSend({act:'no',to:id,why:'poor'});try{toast('💸 เงินไม่พอจ่ายค่าจ้างให้ '+nm+' (฿'+my.fee.toLocaleString()+')')}catch(e){}return}
-  const ks=hwBroken().filter(k=>my.k.includes(k));hwFix(ks.length?ks:hwBroken(),.9);if(my.fee>0){S.money-=my.fee}
+  if(my.fee>0&&funds()<my.fee){sxSend({act:'no',to:id,why:'poor'});try{toast('💸 เงินไม่พอจ่ายค่าจ้างให้ '+nm+' (฿'+my.fee.toLocaleString()+')')}catch(e){}return}
+  const ks=hwBroken().filter(k=>my.k.includes(k));hwFix(ks.length?ks:hwBroken(),.9);if(my.fee>0){spend(my.fee)}
   sxSend({act:'pay',to:id,amt:my.fee,fr:my.fr,rid:my.rid});SX.my=null;
   try{sfx('level');hud()}catch(e){}save();try{toast('🔧 '+nm+' ช่วยซ่อมคอมให้แล้ว!'+(my.fee>0?'\nจ่ายค่าจ้าง ฿'+my.fee.toLocaleString():'\nขอบคุณด้วยไมตรี 🤝')+' • เครื่องกลับมาใช้ได้',5200)}catch(e){}
   if(SX.scr&&SX.scr.isConnected)closeM();return}
@@ -15533,13 +15542,13 @@ function crSweep(){const t=strGet(),C=crGet();C.st=C.st.filter(x=>S.day-x.d<30);
  (t.clips||[]).forEach(c=>{if(c.cr&&c.cr.s==='pend'&&S.day>c.cr.d){c.cr.s='claim';c.rm=1;C.st.push({d:S.day,t:c.t});n++;if(C.st.length>=3&&C.ban<=S.day)C.ban=S.day+7}});
  if(n){save();const m='คลิปถูกลบ '+n+' คลิป • ใบเตือน '+C.st.length+'/3'+(C.ban>S.day?' • ช่องถูกระงับ 7 วัน':'');try{healthNote('©️ แจ้งลิขสิทธิ์',m)}catch(e){toast('©️ '+m,4000)}}
  return n}
-function crDispute(c,go){const C=crGet();if(!c||!c.cr||c.cr.s!=='claim')return;if(S.money<300){toast('เงินไม่พอค่าธรรมเนียมโต้แย้ง ฿300');sfx('err');return}
- S.money-=300;const win=Math.random()<((c.mu|0)===2?.25:.75);
+function crDispute(c,go){const C=crGet();if(!c||!c.cr||c.cr.s!=='claim')return;if(funds()<300){toast('เงินไม่พอค่าธรรมเนียมโต้แย้ง ฿300');sfx('err');return}
+ spend(300);const win=Math.random()<((c.mu|0)===2?.25:.75);
  if(win){c.cr.s='won';c.rm=0;const i=C.st.findIndex(x=>x.t===c.t);if(i>=0)C.st.splice(i,1);if(C.ban>S.day&&C.st.length<3)C.ban=0;toast('⚖️ โต้แย้งสำเร็จ! คลิปกลับมา และถอนใบเตือนแล้ว',4000);sfx('level')}
  else{c.cr.s='lost';toast('⚖️ โต้แย้งไม่ผ่าน เจ้าของลิขสิทธิ์ยืนยันการแจ้ง เสียค่าธรรมเนียม ฿300',4000);sfx('err')}
  try{hud()}catch(e){}save();go('sansuk://tube')}
-function crPromo(c,cost,mul,days,go){if(S.money<cost){toast('เงินไม่พอ ต้องใช้ ฿'+cost.toLocaleString());sfx('err');return}if(c.pm&&S.day<=c.pm.u){toast('คลิปนี้กำลังโปรโมทอยู่');return}
- S.money-=cost;c.pm={u:S.day+days,m:mul};try{hud()}catch(e){}save();sfx('coin');toast('📣 โปรโมท "'+c.t+'" แล้ว ยอดวิวคูณ ×'+mul+' นาน '+days+' วัน',3600);go('sansuk://tube')}
+function crPromo(c,cost,mul,days,go){if(funds()<cost){toast('เงินไม่พอ ต้องใช้ ฿'+cost.toLocaleString());sfx('err');return}if(c.pm&&S.day<=c.pm.u){toast('คลิปนี้กำลังโปรโมทอยู่');return}
+ spend(cost);c.pm={u:S.day+days,m:mul};try{hud()}catch(e){}save();sfx('coin');toast('📣 โปรโมท "'+c.t+'" แล้ว ยอดวิวคูณ ×'+mul+' นาน '+days+' วัน',3600);go('sansuk://tube')}
 function crPanel(go,own){const C=crGet(),t=strGet(),d=h('div',{style:'margin-top:8px'});
  d.append(h('div',{class:'yts',style:'margin-top:0'},'©️ ลิขสิทธิ์ช่อง'),h('div',{class:'sub'},'ใบเตือนลิขสิทธิ์ '+C.st.length+'/3 (หมดอายุใน 30 วัน)'+(crBan()?' • 🚫 ถูกระงับอีก '+(C.ban-S.day)+' วัน':'')+'\n🎵 เลือกเพลงประกอบก่อนอัปโหลดได้ที่ 📼 คลิปของฉัน'));
  (t.clips||[]).filter(c=>c.up&&c.cr&&(c.cr.s==='claim'||c.cr.s==='pend')).forEach(c=>{
@@ -16090,7 +16099,7 @@ function webWatch(q,go){const p=new URLSearchParams(q||''),box=h('div',{class:'y
  const db=h('button',{class:'ytb',onclick:()=>{WEBX.dis[key]=!WEBX.dis[key];if(WEBX.dis[key]&&WEBX.liked[key]){WEBX.liked[key]=0;lb.textContent='🤍 '+L().toLocaleString()}db.textContent=WEBX.dis[key]?'👎✓':'👎';sfx('tap')}},WEBX.dis[key]?'👎✓':'👎');
  const sb=v.mine?null:h('button',{class:'ytb ytsub'+((v.k&&(S.subTo||{})[v.k])||WEBX.sub[key]?' on':''),onclick:()=>{if(v.k){if(v.k===S.pid)return toast('นี่คือช่องของคุณเอง');const A=S.subTo=S.subTo||{},on=A[v.k]?0:1;if(on)A[v.k]=1;else delete A[v.k];try{MP.tube.send({act:'sub',to:v.k,on})}catch(e){}WEBX.sub[key]=!!on;save()}else WEBX.sub[key]=!WEBX.sub[key];sb.textContent=WEBX.sub[key]?'🔔 ติดตามแล้ว':'ติดตาม';sb.classList.toggle('on',!!WEBX.sub[key]);sfx('tap')}},((v.k&&(S.subTo||{})[v.k])||WEBX.sub[key])?'🔔 ติดตามแล้ว':'ติดตาม');if(sb&&v.k&&(S.subTo||{})[v.k])WEBX.sub[key]=true;
  const T=webTier(v.views),tier=v.mine?h('div',{class:'yttier',style:'border-color:'+T[2]+';color:'+T[2]},T[0]+' '+T[1]+(v.views<200?' • ลองทำคลิปแนวเกมที่กำลังฮิต หรืออัปเกรดเครื่องให้ภาพไม่กระตุก':v.views>=1e6?' • ล้านวิวแล้ว!':'')):null;
- const drama=v.mine&&v.c&&v.c.dr?h('div',{class:'yttier',style:'border-color:#e53935;color:#e53935;margin-top:6px'},v.c.dr===1?'😡 คลิปนี้เกิดดราม่า ถูกวิจารณ์หนัก':'🕊️ ออกคลิปชี้แจงแล้ว กระแสดราม่าเบาลง',v.c.dr===1?h('div',{style:'margin-top:6px'},h('button',{class:'ytb',onclick:e=>{if(S.money<500){toast('เงินไม่พอ ต้องใช้ ฿500');sfx('err');return}S.money-=500;v.c.dr=2;const t2=strGet();t2.rep=Math.min(100,(t2.rep==null?50:t2.rep)+5);try{hud()}catch(er){}save();sfx('coin');toast('🕊️ ออกคลิปชี้แจงแล้ว ชื่อเสียง +5',3200);e.target.parentNode.remove()}},'🙏 ออกคลิปชี้แจง ฿500')):null):null;
+ const drama=v.mine&&v.c&&v.c.dr?h('div',{class:'yttier',style:'border-color:#e53935;color:#e53935;margin-top:6px'},v.c.dr===1?'😡 คลิปนี้เกิดดราม่า ถูกวิจารณ์หนัก':'🕊️ ออกคลิปชี้แจงแล้ว กระแสดราม่าเบาลง',v.c.dr===1?h('div',{style:'margin-top:6px'},h('button',{class:'ytb',onclick:e=>{if(funds()<500){toast('เงินไม่พอ ต้องใช้ ฿500');sfx('err');return}spend(500);v.c.dr=2;const t2=strGet();t2.rep=Math.min(100,(t2.rep==null?50:t2.rep)+5);try{hud()}catch(er){}save();sfx('coin');toast('🕊️ ออกคลิปชี้แจงแล้ว ชื่อเสียง +5',3200);e.target.parentNode.remove()}},'🙏 ออกคลิปชี้แจง ฿500')):null):null;
  /* ความคิดเห็น: จำนวนตามยอดวิว (วิวน้อย = คอมเมนต์น้อย) + พิมพ์เองได้ */
  const realC=()=>{const r=v.rid?RR():null;return r&&r.cms||[]},nC=webCmN(v.views),pool=v.views>=50000?WEB_CM.hi.concat(WEB_CM.mid):v.views>=500?WEB_CM.mid:WEB_CM.lo,cmBox=h('div',{}),mine=(WEBX.cm[key]=WEBX.cm[key]||[]),paintC=()=>{const k=Math.min(8,Math.max(v.views<30?0:1,Math.min(nC,8))),sd=webHash(v.t);const arr=[];for(let i=0;i<k;i++)arr.push([WEB_CMU[(sd+i*3)%WEB_CMU.length],pool[(sd+i*5)%pool.length]]);
   cmBox.replaceChildren(...realC().slice().reverse().map(c=>h('div',{class:'ytcm'},h('b',{},c.w+': '),c.m)),...mine.slice().reverse().map(m=>h('div',{class:'ytcm'},h('b',{},tubeName()+': '),m)),...arr.map(c=>h('div',{class:'ytcm'},h('b',{},c[0]+': '),c[1])),!arr.length&&!mine.length&&!realC().length?h('div',{class:'sub'},'ยังไม่มีความคิดเห็น เป็นคนแรกเลย!'):'');cn.textContent='💬 ความคิดเห็น '+(nC+mine.length+realC().length).toLocaleString()};
@@ -16118,7 +16127,7 @@ function webLiveW0(q,go){const p=new URLSearchParams(q||''),sid=p.get('s');let l
   g2.fillStyle='#e53935';g2.fillRect(8,8,46,18);g2.fillStyle='#fff';g2.font='bold 11px sans-serif';g2.fillText('● LIVE',31,17);requestAnimationFrame(draw)}
  const ci=h('input',{class:'ytsr',style:'width:100%;margin-top:6px',placeholder:'พิมพ์ในแชท… (Enter)',type:'text',maxlength:'60'});ci.addEventListener('keydown',e=>{if(e.key==='Enter'){const m=ci.value.replace(/[<>]/g,'').trim().slice(0,60);if(!m)return;ci.value='';if(l.real){let on=0;try{on=MP.tube.on()}catch(e){}if(on)MP.tube.send({act:'lc',id:sid,m});else toast('📶 ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์');}else add(tubeName(),m,1);sfx('tap')}});
  const sb=h('button',{class:'ytb ytsub',onclick:()=>{subd=!subd;sb.textContent=subd?'🔔 ติดตามแล้ว':'ติดตาม';sb.classList.toggle('on',!!subd);sfx('tap')}},'ติดตาม');
- const sc=l.real?h('div',{style:'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'},h('small',{style:'align-self:center'},'💖 ซูเปอร์แชท:'),...[20,50,100,500].map(a=>h('button',{class:'ytb',onclick:()=>{if(sid===S.pid)return toast('ส่งให้ตัวเองไม่ได้');let on=0;try{on=MP.tube.on()}catch(e){}if(!on)return toast('📶 ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์');if(S.money<a){toast('เงินไม่พอ');sfx('err');return}S.money-=a;try{hud()}catch(e){}save();sfx('coin');MP.tube.send({act:'sc',id:sid,amt:a,m:ci.value.replace(/[<>]/g,'').trim().slice(0,60)||'ซูเปอร์แชท'});ci.value=''}},'฿'+a))):null;
+ const sc=l.real?h('div',{style:'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'},h('small',{style:'align-self:center'},'💖 ซูเปอร์แชท:'),...[20,50,100,500].map(a=>h('button',{class:'ytb',onclick:()=>{if(sid===S.pid)return toast('ส่งให้ตัวเองไม่ได้');let on=0;try{on=MP.tube.on()}catch(e){}if(!on)return toast('📶 ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์');if(funds()<a){toast('เงินไม่พอ');sfx('err');return}spend(a);try{hud()}catch(e){}save();sfx('coin');MP.tube.send({act:'sc',id:sid,amt:a,m:ci.value.replace(/[<>]/g,'').trim().slice(0,60)||'ซูเปอร์แชท'});ci.value=''}},'฿'+a))):null;
  box.append(cv,h('div',{class:'ytt',style:'font-size:14px;margin-top:6px'},l.t),h('div',{style:'display:flex;gap:10px;align-items:center;margin-top:4px'},vt,h('small',{},l.by+(l.co?' + '+l.co+' 📺':'')+' • หมวด '+l.cat),h('span',{style:'flex:1'}),l.real?h('button',{class:'ytb',onclick:()=>go('sansuk://tube/ch?k='+encodeURIComponent(sid))},'📺 ดูช่อง'):null,sb),cl,ci,sc,h('button',{class:'ytb',style:'margin-top:8px',onclick:()=>go('sansuk://tube')},'← กลับหน้ายูแสนสุข'));requestAnimationFrame(draw);return box}
 function webLoadMs(m){return m>=300?0:m>=100?300:m>=50?600:m>=10?1400:m>=5?2600:4500}
 function webPage(u,go){const ms=webLoadMs(netMbps());if(!ms)return webPage0(u,go);
@@ -16162,7 +16171,7 @@ function webLotto(go){const d=h('div',{class:'ytw'}),l=S.lot=S.lot||{t:[],res:nu
 function webStock(go){const d=h('div',{class:'ytw'});S.stk=S.stk||{};let sel=null;
  const own=x=>S.stk[x.k]||{n:0,c:0};
  function spark(x,w,hh){const a=stkHist(x,30),cv=document.createElement('canvas');cv.width=w;cv.height=hh;cv.style.cssText='width:100%;height:'+hh+'px;display:block';const g=cv.getContext('2d'),lo=Math.min(...a),hi=Math.max(...a),sp=Math.max(.01,hi-lo),up=a[a.length-1]>=a[0];g.strokeStyle=up?'#1a9b4a':'#d6342c';g.lineWidth=2;g.beginPath();a.forEach((v,i)=>{const X=a.length>1?i/(a.length-1)*(w-4)+2:w/2,Y=hh-4-(v-lo)/sp*(hh-8);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();return cv}
- function buy(x,q){const px=stkPx(x),cost=Math.ceil(px*q*(1+STK_FEE));if(S.money<cost)return toast('เงินไม่พอ ต้องใช้ ฿'+cost.toLocaleString('en-US'));S.money-=cost;const o=S.stk[x.k]=own(x);o.n+=q;o.c+=cost;sfx('coin');hud();save();toast('📈 ซื้อ '+x.k+' '+q+' หุ้น ฿'+cost.toLocaleString('en-US')+' (รวมค่าธรรมเนียม 0.5%)');draw()}
+ function buy(x,q){const px=stkPx(x),cost=Math.ceil(px*q*(1+STK_FEE));if(funds()<cost)return toast('เงินไม่พอ ต้องใช้ ฿'+cost.toLocaleString('en-US'));spend(cost);const o=S.stk[x.k]=own(x);o.n+=q;o.c+=cost;sfx('coin');hud();save();toast('📈 ซื้อ '+x.k+' '+q+' หุ้น ฿'+cost.toLocaleString('en-US')+' (รวมค่าธรรมเนียม 0.5%)');draw()}
  function sell(x,q){const o=own(x);q=Math.min(q,o.n);if(q<=0)return;const px=stkPx(x),got=Math.floor(px*q*(1-STK_FEE)),cs=Math.round(o.c*q/o.n);S.money+=got;o.c-=cs;o.n-=q;if(o.n<=0)delete S.stk[x.k];sfx('coin');hud();save();const pl=got-cs;toast('💰 ขาย '+x.k+' '+q+' หุ้น ได้ ฿'+got.toLocaleString('en-US')+' ('+(pl>=0?'กำไร ฿':'ขาดทุน ฿')+Math.abs(pl).toLocaleString('en-US')+')');draw()}
  function draw(){let val=0,cost=0;STK.forEach(x=>{const o=own(x);val+=o.n*stkPx(x);cost+=o.c});const pl=val-cost;
   const top=h('div',{style:'background:#eef2f6;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12.5px;line-height:1.6'},h('div',{style:'font:700 16px Mali,sans-serif'},'📈 หุ้นแสนสุข'),h('div',{},'💰 เงินสด ฿'+S.money.toLocaleString('en-US')),h('div',{},'📦 มูลค่าหุ้นที่ถือ ฿'+Math.floor(val).toLocaleString('en-US')),h('div',{style:'color:'+stkCol(pl)},'กำไร/ขาดทุนรวม '+(pl>=0?'+':'-')+'฿'+Math.abs(Math.round(pl)).toLocaleString('en-US')),h('div',{style:'font-size:11px;opacity:.65'},'ราคาอัปเดตทุกวันในเกม (วันที่ '+S.day+') • ค่าธรรมเนียมซื้อ/ขาย 0.5% • หุ้นสมมติ ไม่มีของจริง'));
@@ -16170,7 +16179,7 @@ function webStock(go){const d=h('div',{class:'ytw'});S.stk=S.stk||{};let sel=nul
   const rows=STK.map(x=>{const px=stkPx(x),c=stkChg(x),o=own(x),open=sel===x.k;
    const hd=h('div',{style:'display:flex;align-items:center;gap:8px;padding:8px;background:#f6f8fb;border-radius:10px;cursor:pointer',onclick:()=>{sel=open?null:x.k;sfx('tap');draw()}},h('span',{style:'font-size:24px'},x.ic),h('div',{style:'flex:1;min-width:0'},h('b',{style:'font-size:13px'},x.k),h('div',{style:'font-size:11px;opacity:.7'},x.n+(o.n?' • ถือ '+o.n:''))),h('div',{style:'text-align:right'},h('b',{style:'font-size:14px'},'฿'+stkF(px)),h('div',{style:'font-size:11.5px;color:'+stkCol(c)},stkP(c))));
    if(!open)return hd;
-   const avg=o.n?o.c/o.n:0,mx=Math.floor(S.money/(px*(1+STK_FEE))),btn=(t,f,dis)=>h('button',{class:'ytb',disabled:!!dis,style:dis?'opacity:.4':'',onclick:f},t);
+   const avg=o.n?o.c/o.n:0,mx=Math.floor(funds()/(px*(1+STK_FEE))),btn=(t,f,dis)=>h('button',{class:'ytb',disabled:!!dis,style:dis?'opacity:.4':'',onclick:f},t);
    return h('div',{style:'border:2px solid #dde3ea;border-radius:12px;padding:6px;margin-bottom:2px'},hd,h('div',{style:'margin:6px 0'},spark(x,300,90),h('div',{style:'font-size:10.5px;opacity:.6;text-align:center'},'ราคา 30 วันล่าสุด')),
     o.n?h('div',{style:'font-size:12px;margin-bottom:4px'},'ต้นทุนเฉลี่ย ฿'+stkF(avg)+' • กำไร/ขาดทุน '+(px>=avg?'+':'-')+'฿'+Math.abs(Math.round((px-avg)*o.n)).toLocaleString('en-US')):null,
     h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px'},h('small',{style:'align-self:center;width:34px'},'ซื้อ'),btn('1',()=>buy(x,1),mx<1),btn('10',()=>buy(x,10),mx<10),btn('100',()=>buy(x,100),mx<100),btn('สูงสุด ('+mx+')',()=>buy(x,mx),mx<1)),
@@ -16783,15 +16792,15 @@ function lawBreak(id){const L=LAWS.find(x=>x.id===id),w=lawGet();if(!L||L.blk)re
  if(c>=LAW_JAIL)return lawJail(L);
  if(c===1)return toast('⚖️ ผู้ใหญ่ลุงชัยตักเตือน: '+L.n+'\nครั้งแรกยกเว้นค่าปรับ ครั้งหน้าปรับ ฿'+L.fine+' • ความประพฤติดีทุก '+LAW_DECAY+' วัน สถิติจะลดลงเอง',5200);
  if(L.tk){const f=Math.round(L.fine*lawMult(c));(w.tk=w.tk||[]).push({id,f,d:S.day});sfx('tap');buzz(90);return toast('🚓 ใบสั่ง: '+L.n+'\nค่าปรับ ฿'+f+' (ครั้งที่ '+c+') • ไปจ่ายที่สถานีตำรวจในเมืองใหญ่ (ข้างร้านแพรพรรณ)\nค้างเกิน '+TK_LATE+' วัน ปรับเพิ่ม 50%',6500)}
- const f=Math.min(S.money,Math.round(L.fine*lawMult(c)));S.money-=f;w.paid+=f;sfx('tap');buzz(90);
+ const f=Math.min(S.money,Math.round(L.fine*lawMult(c)));spend(f);w.paid+=f;sfx('tap');buzz(90);
  toast('⚖️ ฝ่าฝืน: '+L.n+'\nเสียค่าปรับ ฿'+f+' (ครั้งที่ '+c+')'+(f<1?' • ไม่มีเงินจ่าย ลุงชัยเมตตาให้ผ่านไป':'')+(c>=30?'\n🚨 ผิดข้อนี้มา '+c+' ครั้งแล้ว! ครบ '+LAW_JAIL+' ลุงชัยจะส่งตัวเข้าคุก • ทำบุญลดโทษได้ที่ 📱 กฎหมู่บ้าน':''),c>=30?6500:4800)}
 /* ความประพฤติดี: ไม่ฝ่าฝืนข้อไหนครบ LAW_DECAY วัน สถิติข้อนั้นลด 1 (ไม่ต่ำกว่า 1 ดังนั้นคำเตือนครั้งแรกใช้ได้ครั้งเดียวตลอดเกม) */
 function lawDecay(){const w=lawGet();if(w.dd===S.day)return;w.dd=S.day;
  if(w.tk&&w.tk.length){const tot=w.tk.reduce((a,t)=>a+tkFee(t),0),late=w.tk.some(t=>S.day-t.d>TK_LATE);setTimeout(()=>{try{toast('📩 มีใบสั่งค้างชำระ '+w.tk.length+' ใบ รวม ฿'+tot+(late?' (เลยกำหนด ปรับเพิ่มแล้ว)':'')+'\nไปจ่ายที่สถานีตำรวจในเมืองใหญ่',6000)}catch(e){}},2500)}
  for(const id of Object.keys(w.n)){let c=w.n[id]|0;if(c<=1)continue;let l=w.last[id];if(l===undefined||l>S.day){w.last[id]=S.day;continue}while(c>1&&S.day-l>=LAW_DECAY){c--;l+=LAW_DECAY}w.n[id]=c;w.last[id]=l}}
 const lawDonate=L=>Math.max(100,L.fine*8);
-function lawPardon(id){const L=LAWS.find(x=>x.id===id),w=lawGet(),c=w.n[id]|0;if(!L||c<2)return;const f=lawDonate(L);if(S.money<f)return toast('เงินไม่พอทำบุญ (ต้องใช้ ฿'+f+')');
- S.money-=f;w.n[id]=Math.max(1,c-3);w.last[id]=S.day;sfx('coin');try{hud()}catch(e){}save();toast('🙏 ทำบุญช่วยวัด ฿'+f+'\nลุงชัยลดโทษ '+L.n+' เหลือ '+w.n[id]+' ครั้ง',4200)}
+function lawPardon(id){const L=LAWS.find(x=>x.id===id),w=lawGet(),c=w.n[id]|0;if(!L||c<2)return;const f=lawDonate(L);if(funds()<f)return toast('เงินไม่พอทำบุญ (ต้องใช้ ฿'+f+')');
+ spend(f);w.n[id]=Math.max(1,c-3);w.last[id]=S.day;sfx('coin');try{hud()}catch(e){}save();toast('🙏 ทำบุญช่วยวัด ฿'+f+'\nลุงชัยลดโทษ '+L.n+' เหลือ '+w.n[id]+' ครั้ง',4200)}
 /* จุดจบแบบแย่: ฝ่าฝืนกฎข้อเดียวครบ 50 ครั้ง ถูกจับเข้าคุก เกมโอเวอร์ ลบเซฟ */
 let JAILING=false;
 function lawJail(L,pv){
@@ -16846,6 +16855,11 @@ function lawTick(){if(!S||scene!=='w')return;const h=S.min/60;lawDecay();
  if(S.fishing&&wanPhra()&&P.x<NX0*TS&&P.y<LAW_VZ*TS){S.fishing=null;toast('🙏 วันพระ งดตกปลาในเขตหมู่บ้าน (ไม่มีค่าปรับ) • ไปตกที่ทะเลหรือที่ไร่ได้นะ',3800)}}
 /* ===== 🏦 ธนาคารแสนสุข: ฝาก/ถอนเงิน ดอกเบี้ยทบต้นรายวัน (0.2%/วัน คิดจากยอดไม่เกิน ฿100,000) ใช้ได้ทั้งบนโทรศัพท์และคอม เก็บใน S.bank ===== */
 const BANK_RATE=.002,BANK_CAP=100000,LOAN_RATE=.005,LOAN_MAX=30000;/* 💳 สินเชื่อ: ดอกเบี้ยเงินกู้ 0.5%/วัน (ทบต้น) • วงเงินรวมไม่เกิน LOAN_MAX • ไม่มีกำหนดชำระ ไม่มีโทษยึดทรัพย์ */
+/* 📲 เงินสดไม่พอ → โอนจ่ายจากบัญชีธนาคารส่วนที่ขาด (ปิดได้ในแอปธนาคาร: S.bank.auto=0) • ค่าปรับ/การถูกยึดเงินหักเฉพาะเงินสดเหมือนเดิม */
+function funds(){if(!S)return 0;const b=S.bank;return S.money+(b&&b.auto!==0?Math.max(0,Math.floor(+b.bal||0)):0)}
+function spend(n){const short=Math.ceil(n-S.money);
+ if(short>0&&S.bank&&S.bank.auto!==0){const b=bankGet(),t=Math.min(short,b.bal);if(t>0){b.bal-=t;S.money+=t;const s='฿'+t.toLocaleString('en-US');b.log.unshift('วันที่ '+S.day+' • โอนจ่าย -'+s);if(b.log.length>30)b.log.length=30;setTimeout(()=>toast('📲 เงินสดไม่พอ โอนจ่ายจากบัญชี '+s),350)}}
+ S.money-=n}
 function bankGet(){const b=S.bank=S.bank||{bal:0,d:S.day,tot:0,log:[]};if(!Array.isArray(b.log))b.log=[];b.bal=Math.max(0,Math.floor(+b.bal||0));b.debt=Math.max(0,Math.floor(+b.debt||0));
  let n=Math.min(365,Math.max(0,(S.day|0)-(b.d|0)));let g=0,gd=0;while(n-->0&&(b.bal>0||b.debt>0)){if(b.bal>0){const i=Math.floor(Math.min(b.bal,BANK_CAP)*BANK_RATE);b.bal+=i;g+=i}if(b.debt>0){const di=Math.max(1,Math.floor(b.debt*LOAN_RATE));b.debt+=di;gd+=di}}
  b.d=S.day|0;if(g>0){b.tot=(b.tot|0)+g;b.log.unshift('วันที่ '+S.day+' • ดอกเบี้ยเข้า +฿'+g.toLocaleString('en-US'));b.log.length=Math.min(b.log.length,8)}if(gd>0){b.log.unshift('วันที่ '+S.day+' • ดอกเบี้ยเงินกู้ +฿'+gd.toLocaleString('en-US'));b.log.length=Math.min(b.log.length,8)}return b}
@@ -16921,6 +16935,7 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
   h('div',{class:'bkcard'},h('div',{class:'bkcr'},h('small',{},'ยอดเงินในบัญชี'),h('button',{class:'bkeye',onclick:()=>{bkHide=!bkHide;ref()},'aria-label':'ซ่อน/แสดงยอด'},bkHide?'🙈':'👁')),
    h('div',{class:'bkbal'},bkHide?'฿ ••••••':f(b.bal)),h('div',{class:'bkcr'},h('span',{class:'bkacc'},acct),h('span',{class:'bkname'},(S.name||'ผู้ใช้').toUpperCase())),
    h('div',{class:'bkint'},'✨ ดอกเบี้ย '+(BANK_RATE*100).toFixed(1)+'%/วัน • วันนี้ ≈ +'+f(perDay)+' • สะสมแล้ว '+f(b.tot||0))),
+  h('button',{class:'bkauto'+(b.auto!==0?' on':''),style:'width:100%;margin:4px 0;padding:10px;border-radius:10px;font-weight:700',onclick:()=>{const bb=bankGet();bb.auto=bb.auto===0?1:0;sfx('tap');save();ref()}},'📲 โอนจ่ายเมื่อเงินสดไม่พอ: '+(b.auto!==0?'เปิด ✅':'ปิด')),
   h('div',{class:'bkacts'},act('dep','⬇️','ฝากเงิน','#12a05a'),act('wd','⬆️','ถอนเงิน','#e07b00'),act('loan','💳','ขอสินเชื่อ','#5b4fe0'),act('pay','✅','ชำระหนี้','#d6342c')),
   h('div',{class:'bksec'},h('div',{class:'bksh'},'💳 สินเชื่อ'),
    h('div',{class:'bkln'},h('div',{},h('small',{},'หนี้ค้างชำระ'),h('b',{style:b.debt>0?'color:#d6342c':''},bkHide?'฿ ••••':f(b.debt))),h('div',{style:'text-align:right'},h('small',{},'วงเงินคงเหลือ'),h('b',{},bkHide?'฿ ••••':f(avail)))),
@@ -16971,15 +16986,15 @@ function lawList(c){const box=h('div',{}),rr=()=>{box.innerHTML='';fill()};c.app
   LAWS.forEach(L=>{const n=(w.n||{})[L.id]||0,nx=w.last[L.id]!==undefined&&n>1?Math.max(0,LAW_DECAY-(S.day-w.last[L.id])):0;
    box.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:160px'},L.ic+' '+L.n+(L.blk?'  🚫 ห้ามทำ':'  ฿'+L.fine)+'\n',h('small',{},L.d)),
     h('span',{style:'display:flex;flex-direction:column;align-items:flex-end;gap:4px'},L.blk?null:h('b',{},'×'+n),(!L.blk&&n>1)?h('small',{style:'opacity:.7'},'ลดเองในอีก '+nx+' วัน'):null,
-     (!L.blk&&n>=2)?h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:S.money<lawDonate(L),onclick:()=>{lawPardon(L.id);rr()}},'🙏 ทำบุญ ฿'+lawDonate(L)):null)))})};
+     (!L.blk&&n>=2)?h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:funds()<lawDonate(L),onclick:()=>{lawPardon(L.id);rr()}},'🙏 ทำบุญ ฿'+lawDonate(L)):null)))})};
  fill()}
 function lawMenu(){const c=h('div',{class:'card'});c.append(h('h3',{},'⚖️ กฎหมายหมู่บ้านสวนสุขใจ'));lawList(c);c.append(h('button',{class:'b alt',onclick:closeM,style:'margin-top:10px'},'ปิด'));show(c)}
 /* ===== หวย (สลากกินแบ่งหมู่บ้าน ออกวันที่ 1 และ 16) ===== */
 const LOTP=80,LOTMAX=10,isDrawDay=d=>((d-1)%SL===0)||((d-1)%SL===15);
 function nextDraw(){for(let d=S.day+1;;d++)if(isDrawDay(d))return d}
 function lotBuy(n){const l=S.lot=S.lot||{t:[],res:null},dr=nextDraw();if(!/^\d{6}$/.test(n))return toast('ใส่เลขให้ครบ 6 หลักนะ');
- if(l.t.filter(x=>x.dr===dr).length>=LOTMAX)return toast('ซื้อได้ไม่เกิน '+LOTMAX+' ใบต่องวด');if(S.money<LOTP)return toast('เงินไม่พอ');
- S.money-=LOTP;l.t.push({n,dr});sfx('coin');toast('ซื้อสลากเลข '+n+' แล้ว • ออกวันที่ '+dateStr(dr))}
+ if(l.t.filter(x=>x.dr===dr).length>=LOTMAX)return toast('ซื้อได้ไม่เกิน '+LOTMAX+' ใบต่องวด');if(funds()<LOTP)return toast('เงินไม่พอ');
+ spend(LOTP);l.t.push({n,dr});sfx('coin');toast('ซื้อสลากเลข '+n+' แล้ว • ออกวันที่ '+dateStr(dr))}
 function lotTab(c,ref){const l=S.lot=S.lot||{t:[],res:null},dr=nextDraw(),mine=l.t.filter(x=>x.dr===dr),inp=h('input',{class:'inp',maxlength:'6',inputmode:'numeric',placeholder:'เลข 6 หลัก',style:'text-align:center;letter-spacing:4px'});
  c.append(h('div',{class:'sub'},'🎫 สลากกินแบ่งหมู่บ้าน ใบละ ฿'+LOTP+' • ออกวันที่ 1 และ 16 ของทุกฤดู\nงวดถัดไป: '+dateStr(dr)+' • ซื้อแล้ว '+mine.length+'/'+LOTMAX+' ใบ'),inp,
   h('button',{class:'b',onclick:()=>{lotBuy(inp.value.trim());ref()}},'🎫 ซื้อเลขนี้ ฿'+LOTP),h('button',{class:'b alt',onclick:()=>{lotBuy(('00000'+Math.floor(Math.random()*1e6)).slice(-6));ref()}},'🎲 สุ่มเลข ฿'+LOTP));
@@ -18005,7 +18020,7 @@ function rideTrip(dir,mid,after,leg1,opt){
  let last=performance.now();const loop=now=>{if(!RIDE)return;const dt=Math.min(.05,(now-last)/1000);last=now;try{rideFrame(dt)}catch(e){console.error(e);if(RIDE&&RIDE.leg===0){try{RIDE.mid&&RIDE.mid()}catch(_){}}rideEnd();return}RIDE&&(RIDE.raf=requestAnimationFrame(loop))};
  cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();rideSkip()});
  RIDE.raf=requestAnimationFrame(loop);return true}
-function busMenu(){const hr=S.min/60,ok=hr>=7&&hr<17,say=ok?'ไปเมืองใหญ่ใช่ไหมคะ ตั๋วใบละ ฿20 ค่ะ':hr<7?'รถรอบแรกออก 07:00 ค่ะ มาใหม่ตอนเช้านะคะ':'รอบไปวันนี้หมดแล้วค่ะ พรุ่งนี้มาใหม่นะคะ';sfx('tap');card('🎫 ซื้อตั๋วรถสองแถวไปเมืองใหญ่','พี่ใบตอง: '+say+'\n\nค่าโดยสาร ฿20 (เดินทางประมาณ 30 นาที)\nรอบไป 07:00–17:00 • เที่ยวกลับสุดท้าย 19:00\nในเมืองมีตลาด โรงพยาบาล และผู้คนมากมาย',[{t:'🎫 ซื้อตั๋ว ขึ้นรถไปเมืองใหญ่  ฿20'+(ok?'':' (ยังไม่ถึงเวลา/เลยรอบแล้ว)'),dis:!ok||S.money<20,fn:()=>{S.money-=20;sfx('coin');closeM();if(!rideTrip('go',()=>{CITY_VIA=null;S.min+=30;toScene('i','city')},()=>toast('🏙️ ถึงตลาดมหานครแล้ว เปิด 07:00–19:00\n🚌 จุดขึ้นรถกลับ/ทางออก = ถนนด้านล่าง (ที่คุณยืนอยู่)',4200))){CITY_VIA=null;S.min+=30;toScene('i','city')}}},...(htOpen()?[{t:'🏘️ ไปเมืองต้นทาง (ทางเหนือ)  ฿20'+(ok?'':' (ยังไม่ถึงเวลา/เลยรอบแล้ว)'),dis:!ok||S.money<20,fn:()=>{S.money-=20;sfx('coin');closeM();htBusGo()}}]:[]),{t:'ปิด',alt:1,fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line'}
+function busMenu(){const hr=S.min/60,ok=hr>=7&&hr<17,say=ok?'ไปเมืองใหญ่ใช่ไหมคะ ตั๋วใบละ ฿20 ค่ะ':hr<7?'รถรอบแรกออก 07:00 ค่ะ มาใหม่ตอนเช้านะคะ':'รอบไปวันนี้หมดแล้วค่ะ พรุ่งนี้มาใหม่นะคะ';sfx('tap');card('🎫 ซื้อตั๋วรถสองแถวไปเมืองใหญ่','พี่ใบตอง: '+say+'\n\nค่าโดยสาร ฿20 (เดินทางประมาณ 30 นาที)\nรอบไป 07:00–17:00 • เที่ยวกลับสุดท้าย 19:00\nในเมืองมีตลาด โรงพยาบาล และผู้คนมากมาย',[{t:'🎫 ซื้อตั๋ว ขึ้นรถไปเมืองใหญ่  ฿20'+(ok?'':' (ยังไม่ถึงเวลา/เลยรอบแล้ว)'),dis:!ok||funds()<20,fn:()=>{spend(20);sfx('coin');closeM();if(!rideTrip('go',()=>{CITY_VIA=null;S.min+=30;toScene('i','city')},()=>toast('🏙️ ถึงตลาดมหานครแล้ว เปิด 07:00–19:00\n🚌 จุดขึ้นรถกลับ/ทางออก = ถนนด้านล่าง (ที่คุณยืนอยู่)',4200))){CITY_VIA=null;S.min+=30;toScene('i','city')}}},...(htOpen()?[{t:'🏘️ ไปเมืองต้นทาง (ทางเหนือ)  ฿20'+(ok?'':' (ยังไม่ถึงเวลา/เลยรอบแล้ว)'),dis:!ok||funds()<20,fn:()=>{spend(20);sfx('coin');closeM();htBusGo()}}]:[]),{t:'ปิด',alt:1,fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line'}
 /* ===== ตัดภาพแบบ Harvest Moon: เดินสุดถนนฝั่งตะวันออก → จอดำ → เมืองใหญ่ (และกลับทางเดิม) ===== */
 let CITY_VIA=null,EDGE_BUSY=0,EDGE_WARN=-9;
 function edgeFade(fn){EDGE_BUSY=1;const f=$('#fade'),was=paused;P.moving=false;P.sw=null;GO=null;paused=true;f.classList.add('on');
@@ -18259,7 +18274,7 @@ function goldMenu(){cityCard('💍 ร้านทองมงคล',(c,ref)=>{
  const ks=Object.keys(S.inv).filter(k=>/^ore:(silver|gold|ruby|diamond)$/.test(k)&&info(k).sell>0);
  if(!ks.length)c.append(h('div',{class:'sub'},'ยังไม่มีแร่/อัญมณีให้ขาย (ขุดเหมืองเจอเงิน ทอง ทับทิม เพชร)'));
  ks.forEach(k=>{const i=info(k),n=S.inv[k],q=Math.floor(i.sell*1.25);c.append(h('div',{class:'row'},h('span',{},icx(k,i),i.n+' ×'+n+'  ฿'+q),h('button',{onclick:()=>{S.money+=q;addInv(k,-1);sfx('coin');ref()}},'ขาย 1'),h('button',{onclick:()=>{S.money+=q*n;addInv(k,-n);sfx('coin');ref()}},'ทั้งหมด')))});
- const rp=1350;c.append(h('div',{class:'row'},h('span',{},'💍 แหวนหมั้น ฿'+rp.toLocaleString()),h('button',{disabled:S.money<rp,onclick:()=>{if(S.money<rp)return;S.money-=rp;addInv('ring',1);sfx('coin');toast('💍 ซื้อแหวนหมั้นแล้ว');ref()}},'ซื้อ')))})}
+ const rp=1350;c.append(h('div',{class:'row'},h('span',{},'💍 แหวนหมั้น ฿'+rp.toLocaleString()),h('button',{disabled:funds()<rp,onclick:()=>{if(funds()<rp)return;spend(rp);addInv('ring',1);sfx('coin');toast('💍 ซื้อแหวนหมั้นแล้ว');ref()}},'ซื้อ')))})}
 function ctMenu(n){/* ใช้เมนูเดียวกับชาวเมืองต้นทาง + ปุ่มบริการของพนักงาน */htMenu(n)}
 /* วาดพนักงานในห้อง (ธนาคาร/สถานีตำรวจ/ร้านทอง) — โรงพยาบาลใช้พยาบาลของเดิม */
 function ctRoomDraw(o,list,g){const n=CTS_RM[o.id];if(!n||o.id==='hospital')return;const cl=o.clerk||[5.5,3.6],px=cl[0]*TS,py=cl[1]*TS;
@@ -18693,22 +18708,22 @@ function playEnding(ov){
 /* 🏦 สาขาเมืองใหญ่: เดินเข้าประตูธนาคารในเมืองเพื่อฝาก/ถอน (ใช้บัญชีเดียวกับแอปธนาคารบนมือถือ/คอม) */
 function bankMenu(){cityCard('🏦 ธนาคารแสนสุข สาขาเมืองใหญ่',(c,ref)=>{c.append(h('div',{class:'sub'},'🧑‍💼 พนักงาน: ยินดีต้อนรับค่ะ ฝาก-ถอนได้ที่เคาน์เตอร์นี้เลย • เปิด 07:00–19:00'));bankApp(c,ref)})}
 /* ===== 🚓 สถานีตำรวจเมืองใหญ่: จ่ายค่าปรับล้างประวัติฝ่าฝืนกฎหมู่บ้าน (ลดเหลือ 1 = คำเตือนครั้งแรกที่ใช้ไปแล้ว) ===== */
-function tkPay(i){const w=lawGet(),t=(w.tk||[])[i];if(!t)return;const f=tkFee(t);if(S.money<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');S.money-=f;w.paid=(w.paid||0)+f;w.tk.splice(i,1);const st=S.stat=S.stat||{};st.fine=(st.fine|0)+1;sfx('coin');try{hud()}catch(e){}save();toast('🚓 จ่ายค่าปรับใบสั่ง ฿'+f+' เรียบร้อย',3200)}
-function tkPayAll(){const w=lawGet();while(w.tk&&w.tk.length&&S.money>=tkFee(w.tk[0]))tkPay(0)}
+function tkPay(i){const w=lawGet(),t=(w.tk||[])[i];if(!t)return;const f=tkFee(t);if(funds()<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');spend(f);w.paid=(w.paid||0)+f;w.tk.splice(i,1);const st=S.stat=S.stat||{};st.fine=(st.fine|0)+1;sfx('coin');try{hud()}catch(e){}save();toast('🚓 จ่ายค่าปรับใบสั่ง ฿'+f+' เรียบร้อย',3200)}
+function tkPayAll(){const w=lawGet();while(w.tk&&w.tk.length&&funds()>=tkFee(w.tk[0]))tkPay(0)}
 const policeFee=(L,c)=>Math.round(L.fine*lawMult(c)*(c-1));
 function policeClear(id){const L=LAWS.find(x=>x.id===id),w=lawGet(),c=w.n[id]|0;if(!L||L.blk||c<2)return;const f=policeFee(L,c);/* นับครั้งที่จ่ายค่าปรับ (สำเร็จเมื่อเงินพอ) */if(S.money>=f){const st=S.stat=S.stat||{};st.fine=(st.fine|0)+1}
- if(S.money<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');S.money-=f;w.n[id]=1;w.last[id]=S.day;w.paid=(w.paid||0)+f;sfx('coin');try{hud()}catch(e){}save();
+ if(funds()<f)return toast('เงินไม่พอ (ต้องจ่าย ฿'+f+')');spend(f);w.n[id]=1;w.last[id]=S.day;w.paid=(w.paid||0)+f;sfx('coin');try{hud()}catch(e){}save();
  toast('🚓 จ่ายค่าปรับ ฿'+f+' ล้างประวัติ "'+L.n+'" เรียบร้อย',3600)}
 function policeMenu(){cityCard('🚓 สถานีตำรวจเมืองใหญ่',(c,ref)=>{const w=lawGet(),list=LAWS.filter(L=>!L.blk&&!L.tk&&(w.n[L.id]|0)>=2);
  if(w.tk&&w.tk.length){const tot=w.tk.reduce((a,t)=>a+tkFee(t),0);c.append(h('div',{class:'pill'},'📩 ใบสั่งค้างชำระ '+w.tk.length+' ใบ'));
-  w.tk.forEach((t,i)=>{const L=LAWS.find(x=>x.id===t.id)||{ic:'🚗',n:t.id},f=tkFee(t),late=S.day-t.d>TK_LATE;c.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:150px'},L.ic+' '+L.n+'\n',h('small',{},'ออกเมื่อวันที่ '+dateStr(t.d)+(late?' • เลยกำหนด +50%':''))),h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:S.money<f,onclick:()=>{tkPay(i);ref()}},'💸 จ่าย ฿'+f)))});
-  if(w.tk.length>1)c.append(h('button',{class:'b',disabled:S.money<tot,onclick:()=>{tkPayAll();ref()}},'💸 จ่ายใบสั่งทั้งหมด ฿'+tot))}
+  w.tk.forEach((t,i)=>{const L=LAWS.find(x=>x.id===t.id)||{ic:'🚗',n:t.id},f=tkFee(t),late=S.day-t.d>TK_LATE;c.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:150px'},L.ic+' '+L.n+'\n',h('small',{},'ออกเมื่อวันที่ '+dateStr(t.d)+(late?' • เลยกำหนด +50%':''))),h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:funds()<f,onclick:()=>{tkPay(i);ref()}},'💸 จ่าย ฿'+f)))});
+  if(w.tk.length>1)c.append(h('button',{class:'b',disabled:funds()<tot,onclick:()=>{tkPayAll();ref()}},'💸 จ่ายใบสั่งทั้งหมด ฿'+tot))}
  c.append(h('div',{class:'sub'},'👮 สิบตำรวจเอกใจดี: สวัสดีครับ ถ้าเคยฝ่าฝืนกฎหมู่บ้านหลายครั้ง มาจ่ายค่าปรับเพื่อล้างประวัติได้ที่นี่ครับ (ลดเหลือ 1 ครั้ง) • ก่อนครบ '+LAW_JAIL+' ครั้งนะครับ ไม่งั้นต้องเข้าคุก!'));
  if(!list.length){if(!(w.tk&&w.tk.length))c.append(h('div',{class:'pill'},'✅ ประวัติสะอาด ไม่มีค่าปรับค้าง'));return}
  let all=0;list.forEach(L=>{const n=w.n[L.id],f=policeFee(L,n);all+=f;
   c.append(h('div',{class:'row',style:'flex-wrap:wrap'},h('span',{style:'flex:1;min-width:150px'},L.ic+' '+L.n+'\n',h('small',{},'ผิดสะสม ×'+n)),
-   h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:S.money<f,onclick:()=>{policeClear(L.id);ref()}},'💸 จ่าย ฿'+f)))});
- if(list.length>1)c.append(h('button',{class:'b',disabled:S.money<all,onclick:()=>{list.forEach(L=>policeClear(L.id));ref()}},'💸 จ่ายล้างทุกข้อ ฿'+all))})}
+   h('button',{class:'b alt',style:'margin:0;padding:4px 8px;font-size:12px;width:auto',disabled:funds()<f,onclick:()=>{policeClear(L.id);ref()}},'💸 จ่าย ฿'+f)))});
+ if(list.length>1)c.append(h('button',{class:'b',disabled:funds()<all,onclick:()=>{list.forEach(L=>policeClear(L.id));ref()}},'💸 จ่ายล้างทุกข้อ ฿'+all))})}
 function cityCard(title,fill){const c=h('div',{class:'card'});c.append(h('h3',{},title+'   🪙 '+S.money));fill(c,()=>cityCard(title,fill));c.append(h('button',{class:'b alt',onclick:closeM,style:'margin-top:10px'},'ปิด'));show(c)}
 /* แตะตัวพนักงานขายตั๋ว → เดินไปที่โต๊ะแล้วเปิดเมนูซื้อตั๋ว */
 function tktTap(o,wx,wy){if(!o||o.id!=='citygate')return null;if(Math.abs(wx-TKT_X)<26&&wy>TKT_Y-52&&wy<TKT_Y+8){const px=Math.floor(P.x/TS);return[Math.max(7,Math.min(10,px)),4]}return null}
@@ -19524,7 +19539,7 @@ function rollEvent(){if(!S)return;const hadY=S.evLast===S.day-1;S.ev=(!hadY&&Mat
 function runEvent(e){
  if(S.ev)S.ev.done=1;
  const items=e.ch.map(ch=>{const need=ch[2]&&ch[2].m<0?-ch[2].m:0;
-  return{t:ch[0],dis:S.money<need,fn:()=>{const o=applyFx(ch[2]||{},null);save();sfx('coin');card(e.t,fmt(ch[1])+(o?'\n\n'+o:''),[{t:'ตกลง',fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line'}}});
+  return{t:ch[0],dis:funds()<need,fn:()=>{const o=applyFx(ch[2]||{},null);save();sfx('coin');card(e.t,fmt(ch[1])+(o?'\n\n'+o:''),[{t:'ตกลง',fn:closeM}]).querySelector('.sub').style.whiteSpace='pre-line'}}});
  sfx('level');card(e.t,fmt(e.x),items).querySelector('.sub').style.whiteSpace='pre-line';
 }
 
@@ -19573,7 +19588,7 @@ function shopPcRows(c,ref){const t=strGet(),paid=shopPcPaid();
  c.append(h('div',{class:'sub',style:'white-space:pre-line'},'🖥️ คอมตั้งโต๊ะของร้าน — เป็นคนละเครื่องกับคอมของเรา\nสเปกแรงสุด (i9 • 32GB • RTX 4080) ไม่พัง • ไฟเบอร์ 1 Gbps ในตัว • ใช้ไลฟ์สด/เกม/Steam ได้ที่ร้านเท่านั้น\nเช่า ฿'+SHOP_PC_FEE+'/วัน (ถึงสิ้นวัน)'));
  c.append(h('div',{class:'row'},h('span',{},paid?'✅ เช่าอยู่ ถึงสิ้นวันที่ '+t.spc:'ยังไม่ได้เช่า'),h('button',{disabled:paid,onclick:()=>{if(strSpend(SHOP_PC_FEE)){strGet().spc=S.day;save();sfx('coin');toast('🖥️ เช่าคอมร้านแล้ว ใช้ได้ถึงสิ้นวันนี้');ref()}}},paid?'เช่าแล้ว':'เช่า ฿'+SHOP_PC_FEE)));
  c.append(h('div',{class:'row'},h('span',{},'💺 นั่งใช้คอมร้าน'),h('button',{disabled:!paid,onclick:shopPcEnter},paid?'นั่งใช้':'-')))}
-function strShopRows(c,ref){const t=strGet(),dc=hearts('tonkla')>=3?.8:.9,PR=x=>Math.round(x*dc),row=(l,pr,fn,dis)=>shopItem(c,Object.assign(lblParse(l),{btn:dis?'✔ สูงสุด':'🪙 '+pr.toLocaleString('en-US'),sub:dis?'':'ซื้อ',dis:!!dis,poor:!dis&&S.money<pr,fn}));
+function strShopRows(c,ref){const t=strGet(),dc=hearts('tonkla')>=3?.8:.9,PR=x=>Math.round(x*dc),row=(l,pr,fn,dis)=>shopItem(c,Object.assign(lblParse(l),{btn:dis?'✔ สูงสุด':'🪙 '+pr.toLocaleString('en-US'),sub:dis?'':'ซื้อ',dis:!!dis,poor:!dis&&funds()<pr,fn}));
  c.append(h('div',{class:'sub'},'ส่วนลด '+Math.round((1-dc)*100)+'% (สนิทกับต้นกล้า ♥3+ ลด 20%) • ได้ของทันที ไม่ต้องมีเน็ต • ใช้ไลฟ์สดได้ที่คอมในบ้าน (แท็บ 📺 สตรีม)'));
  {const bk=hwBroken();if(bk.length){const fee=bk.reduce((a,k)=>a+hwRepFee(k),0),pr=PR(fee);row('🔧 ซ่อมเครื่องทันที ('+bk.map(k=>STR_PARTS[k].ic+STR_PARTS[k].n).join(' ')+')',pr,()=>{if(strSpend(pr)){hwFix(bk);save();sfx('level');toast('🔧 ซ่อมเสร็จแล้ว! เครื่องกลับมาใช้ได้');ref()}})}}
  for(const k of HW_K){const P=STR_PARTS[k],lv=t[k],nx=P.L[lv+1];if(nx){const pr=PR(nx[1]);row(P.ic+' '+P.n+': '+P.L[lv][0]+' → '+nx[0],pr,()=>{if(strSpend(pr)){hwOld(k);t[k]=lv+1;delete t.dm[k];save();ref()}})}else row(P.ic+' '+P.n+': '+P.L[lv][0]+' (สูงสุดแล้ว)',0,()=>{},1)}
@@ -20182,9 +20197,9 @@ const HUP=[{m:6000,w:30,s:20,n:'ชั้นสอง ห้องนั่ง�
 function houseUpMenu(){const lv=S.houseLv||0,n=NPC.khaohom;
  if(S.hup)return say(n,['ข้าวหอม: เรากำลังต่อเติมบ้านให้อยู่นะ พรุ่งนี้เช้าตื่นมาก็เสร็จแล้ว']);
  if(lv>=3)return say(n,['ข้าวหอม: บ้านของ{p}ใหญ่สุดแล้วนะ เราทำเต็มที่เลย ถ้าเฟอร์นิเจอร์ไม่พอก็ไปซื้อเพิ่มได้']);
- const u=HUP[lv],okM=S.money>=u.m,okW=have('wood')>=u.w,okS=have('stone')>=u.s;
+ const u=HUP[lv],okM=funds()>=u.m,okW=have('wood')>=u.w,okS=have('stone')>=u.s;
  card('🔨 ต่อเติมบ้าน (ระดับ '+(lv+1)+')','ข้าวหอม: '+u.n+' ใช้เวลาหนึ่งคืนนะ\nต้องใช้ ฿'+u.m+' • ไม้ '+u.w+' ('+have('wood')+') • หิน '+u.s+' ('+have('stone')+')',[
-  {t:'✅ จ้างต่อเติม',dis:!(okM&&okW&&okS),fn:()=>{S.money-=u.m;addInv('wood',-u.w);addInv('stone',-u.s);S.hup=lv+1;closeM();sfx('level');say(n,['ข้าวหอม: ตกลง เดี๋ยวเราลงมือคืนนี้เลย','ข้าวหอม: นอนหลับให้สบายนะ พรุ่งนี้เช้าตื่นมาจะเห็นบ้านใหม่'])}},
+  {t:'✅ จ้างต่อเติม',dis:!(okM&&okW&&okS),fn:()=>{spend(u.m);addInv('wood',-u.w);addInv('stone',-u.s);S.hup=lv+1;closeM();sfx('level');say(n,['ข้าวหอม: ตกลง เดี๋ยวเราลงมือคืนนี้เลย','ข้าวหอม: นอนหลับให้สบายนะ พรุ่งนี้เช้าตื่นมาจะเห็นบ้านใหม่'])}},
   {t:'ไว้ก่อน',alt:1,fn:closeM}])}
 function giftPick(n){const st=S.npc[n.id];
  if(st.gifted)return say(n,['วันนี้ได้รับของขวัญไปแล้ว ขอบคุณนะ เก็บไว้ให้คนอื่นบ้างก็ได้']);
@@ -20340,11 +20355,11 @@ FESTX.natsu.cut=()=>{const q=S.gender==='f'?'ค่ะ':'ครับ',pc={id:'p
   st(null,'(เสียงกลองไทโกะดังเป็นจังหวะ โคมไฟสว่างทั่วลาน... เทศกาลฤดูร้อนเริ่มแล้ว!)',{sfx:'level'})]}};
 function natsuMenu(fe){
  const ALL=['k','h'],yk=S.outfit==='yukata',jp=eth()!=='th',mk=(yk?1.5:1)*(jp?1.2:1),hr=S.min/60,it=[];
- it.push(festSub(fe,'k')?{t:'🐟 ตักปลาทอง (เล่นแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🐟 ตักปลาทอง (฿20)',dis:S.money<20,fn:()=>{
-  S.money-=20;const win=Math.random()<.65,pr=fm(Math.round((win?200:60)*mk));S.money+=pr;festSubSet(fe,'k',ALL);hud();closeM();
+ it.push(festSub(fe,'k')?{t:'🐟 ตักปลาทอง (เล่นแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🐟 ตักปลาทอง (฿20)',dis:funds()<20,fn:()=>{
+  spend(20);const win=Math.random()<.65,pr=fm(Math.round((win?200:60)*mk));S.money+=pr;festSubSet(fe,'k',ALL);hud();closeM();
   festAct('goldfish',{win},()=>{sfx(win?'level':'coin');toast(win?'🐟 ตักได้ปลาทองตัวอ้วน! ชาวบ้านปรบมือ • ได้ ฿'+pr:'🐟 กระดาษขาดซะก่อน… ได้ของปลอบใจ ฿'+pr,4200)})}});
- it.push(festSub(fe,'f')?{t:'🍜 ยากิโซบะร้อนๆ (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍜 ซื้อยากิโซบะกับทาโกะยากิ (฿60)',dis:S.money<60,fn:()=>{
-  S.money-=60;S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);S.festDone[fe.k+yearN()+'f']=1;save();hud();closeM();startEat('🍜','#c98f4a');sfx('heart');toast('🍜 อร่อยจนยิ้มแก้มตุ่ย พลังงาน +40 พลังชีวิต +20',3600)}});
+ it.push(festSub(fe,'f')?{t:'🍜 ยากิโซบะร้อนๆ (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍜 ซื้อยากิโซบะกับทาโกะยากิ (฿60)',dis:funds()<60,fn:()=>{
+  spend(60);S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);S.festDone[fe.k+yearN()+'f']=1;save();hud();closeM();startEat('🍜','#c98f4a');sfx('heart');toast('🍜 อร่อยจนยิ้มแก้มตุ่ย พลังงาน +40 พลังชีวิต +20',3600)}});
  it.push(festSub(fe,'h')?{t:'🎆 ชมดอกไม้ไฟ (ชมแล้ว ✓)',dis:1,fn:()=>{}}:{t:hr<19?'🎆 ชมดอกไม้ไฟ (เริ่ม 19:00)':'🎆 ชมดอกไม้ไฟ',dis:hr<19,fn:()=>{
   const pr=fm(Math.round(250*mk)),t=S.spouse||S.dating;S.money+=pr;S.blessed=true;
   if(t)addPts(t,Math.round(60*(jp?1.2:1)));else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,Math.round(30*(jp?1.2:1))));
@@ -20356,7 +20371,7 @@ function festMenu(fe){if(fe.k==='harvest'&&!fe.sub)return harvestHub(fe);if(fe.k
  const done=()=>{S.festDone[fe.k+yearN()]=1;qEvent('fest');save()};
  if(fe.k==='songkran')return card('💦 สงกรานต์','ใช้น้ำในบัวรดน้ำ (ต้องมี ≥10) สาดน้ำอวยพรชาวบ้าน',[{t:'💦 สาดน้ำอวยพร',dis:S.water<10,fn:()=>{S.water-=10;done();const v=NPCS.filter(x=>x.rom);v.sort(()=>Math.random()-.5).slice(0,3).forEach(x=>addPts(x.id,25));S.money+=fm(100);closeM();festAct('water',{},()=>{sfx('splash');toast('ทุกคนหัวเราะ! ความสนิท +25 ให้ 3 คน • ได้ ฿'+fm(100))})}},{t:'ปิด',alt:1,fn:closeM}]);
  if(fe.k==='harvest'){const ks=Object.keys(S.inv).filter(k=>k.startsWith('crop:'));return card('🌾 ประกวดผลผลิต','เลือกผลผลิตที่ภูมิใจที่สุดเข้าประกวด',ks.length?ks.map(k=>({t:info(k).ic+' '+info(k).n+' ×'+S.inv[k],fn:()=>{addInv(k,-1);done();const pr=fm(info(k).sell*3+Math.floor(lvOf('farm')*20));S.money+=pr;addXP('farm',60);closeM();festAct('trophy',{ic:info(k).ic,msg:'🏆 ชนะเลิศประกวดผลผลิต!'},()=>{sfx('level');say(NPC.chai,['ผลผลิตของ {p} ยอดเยี่ยมมาก! รางวัลชนะเลิศ ฿'+pr+' เลยนะ'])})}})).concat([{t:'ปิด',alt:1,fn:closeM}]):[{t:'ยังไม่มีผลผลิตให้ประกวด',dis:1,fn:()=>{}},{t:'ปิด',alt:1,fn:closeM}]);}
- return card('🪷 ลอยกระทง','ปล่อยกระทงริมทะเลสาบพร้อมขอพร',[{t:'🛒 ขอซื้อกระทงจากลุงชัย (฿40)',dis:!!S.inv.krathong||S.money<40,fn:()=>{S.money-=40;addInv('krathong',1);sfx('coin');festMenu(fe)}},{t:'🪷 ลอยกระทง (ต้องมีกระทงใบตอง)',dis:!S.inv.krathong,fn:()=>{addInv('krathong',-1);done();S.blessed=true;S.money+=300;const t=S.spouse||S.dating;if(t)addPts(t,60);else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,30));closeM();festAct('krathong',{},()=>{sfx('level');toast('กระทงลอยไกลไป… พรเป็นจริง! โชคดีวันนี้ • ได้ ฿300 • ความสนิท +')})}},{t:'ปิด',alt:1,fn:closeM}]);
+ return card('🪷 ลอยกระทง','ปล่อยกระทงริมทะเลสาบพร้อมขอพร',[{t:'🛒 ขอซื้อกระทงจากลุงชัย (฿40)',dis:!!S.inv.krathong||funds()<40,fn:()=>{spend(40);addInv('krathong',1);sfx('coin');festMenu(fe)}},{t:'🪷 ลอยกระทง (ต้องมีกระทงใบตอง)',dis:!S.inv.krathong,fn:()=>{addInv('krathong',-1);done();S.blessed=true;S.money+=300;const t=S.spouse||S.dating;if(t)addPts(t,60);else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,30));closeM();festAct('krathong',{},()=>{sfx('level');toast('กระทงลอยไกลไป… พรเป็นจริง! โชคดีวันนี้ • ได้ ฿300 • ความสนิท +')})}},{t:'ปิด',alt:1,fn:closeM}]);
 }
 
 /* ===== 🍳 ประกวดทำอาหาร (งานบุญข้าวใหม่) • ต่อยอดจากระบบสูตร: ใช้สูตรที่รู้แล้ว+วัตถุดิบในกระเป๋า สู้กับฝีมือชาวบ้าน 3 คน • ปีละครั้ง ===== */
@@ -20393,7 +20408,7 @@ function bangfaiMenu(fe){
  const ALL=['f','r'],it=[];
  if(!festSub(fe,'g')){S.festDone[fe.k+yearN()+'g']=1;addInv('bait',5);save();toast('🪱 ลุงชัยแจกเหยื่อปลาให้ 5 ชิ้น เอาไว้ตกปลาที่ท่าเรือ',3600)}
  const sea=Object.keys(S.inv).filter(k=>k.startsWith('fish:')&&S.inv[k]>0&&FISH[k.slice(5)]&&FISH[k.slice(5)].zone.includes('sea'));
- it.push({t:'🛒 ซื้อบั้งไฟจากลุงชัย (฿60)'+(S.inv.bangfai?' • มี ×'+S.inv.bangfai:''),dis:S.money<60,fn:()=>{S.money-=60;addInv('bangfai',1);sfx('coin');bangfaiMenu(fe)}});
+ it.push({t:'🛒 ซื้อบั้งไฟจากลุงชัย (฿60)'+(S.inv.bangfai?' • มี ×'+S.inv.bangfai:''),dis:funds()<60,fn:()=>{spend(60);addInv('bangfai',1);sfx('coin');bangfaiMenu(fe)}});
  it.push(festSub(fe,'r')?{t:'🚀 จุดบั้งไฟ (จุดแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🚀 จุดบั้งไฟ (ต้องมีบั้งไฟ)',dis:!S.inv.bangfai,fn:()=>{
   addInv('bangfai',-1);const ht=Math.round(60+Math.random()*340),top=ht>=330,hi=ht>=250,pr=fm(60+Math.round(ht*.5));S.money+=pr;if(hi)S.rainTom=1;if(top)S.blessed=true;
   NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,top?30:15));
@@ -20414,8 +20429,8 @@ function snowMenu(fe){
  it.push(festSub(fe,'f')?{t:'❄️ สงครามก้อนหิมะ (เล่นแล้ว ✓)',dis:1,fn:()=>{}}:{t:'❄️ สงครามก้อนหิมะกับชาวบ้าน',fn:()=>{
   NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,3).forEach(x=>addPts(x.id,Math.round(25*mk)));S.money+=fm(100);
   festSubSet(fe,'f',ALL);closeM();festAct('snowfight',{},()=>{sfx('splash');toast('❄️ ก้อนหิมะลอยว่อน ทุกคนหัวเราะลั่น! ความสนิท +'+Math.round(25*mk)+' ให้ 3 คน • ได้ ฿'+fm(100)+(cozy?' (โบนัสชุดหน้าหนาว)':''),4800)})}});
- it.push(festSub(fe,'t')?{t:'🍵 น้ำขิงร้อนของปู่เทียน (ดื่มแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍵 ดื่มน้ำขิงร้อนกับปู่เทียน (฿30)',dis:S.money<30,fn:()=>{
-  S.money-=30;S.energy=Math.min(maxEn(),S.energy+40);addFull(14);S.hp=Math.min(maxHp(),S.hp+30);S.festDone[fe.k+yearN()+'t']=1;save();hud();closeM();startEat('🍵','#c98f4a');sfx('heart');toast('🍵 อุ่นไปทั้งตัว พลังงาน +40 พลังชีวิต +30',3600)}});
+ it.push(festSub(fe,'t')?{t:'🍵 น้ำขิงร้อนของปู่เทียน (ดื่มแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍵 ดื่มน้ำขิงร้อนกับปู่เทียน (฿30)',dis:funds()<30,fn:()=>{
+  spend(30);S.energy=Math.min(maxEn(),S.energy+40);addFull(14);S.hp=Math.min(maxHp(),S.hp+30);S.festDone[fe.k+yearN()+'t']=1;save();hud();closeM();startEat('🍵','#c98f4a');sfx('heart');toast('🍵 อุ่นไปทั้งตัว พลังงาน +40 พลังชีวิต +30',3600)}});
  it.push({t:'ปิด',alt:1,fn:closeM});
  return card('❄️ วันหิมะตก','หิมะตกแค่วันเดียวต่อปี! ปั้นตุ๊กตาหิมะกับเล่นก้อนหิมะให้ครบสองอย่างจึงนับว่าร่วมงานครบ • ใส่ชุดหน้าหนาวรับรางวัล ×1.5'+(cozy?' (ใส่อยู่ ✓)':''),it)}
 
@@ -20639,7 +20654,7 @@ function medPaper(){
 function templeMenu(){
  card('🛕 วัดสุขใจ',templeSub(),[...templeExtra(),
   {t:'🙏 ไหว้พระขอพร (วันละครั้ง) ',dis:S.blessed,fn:()=>{S.blessed=true;S.hp=maxHp();S.energy=Math.min(maxEn(),S.energy+15);closeM();sfx('level');toast('จิตใจสงบ โชคดีวันนี้ • พลังงาน +15')}},
-  {t:'🪙 ทำบุญ ฿100 (ได้โชค + กำลังใจ)',dis:S.money<100,fn:()=>{S.money-=100;addXP('forage',20);S.blessed=true;closeM();sfx('coin');toast('ได้บุญ ใจเบาสบาย')}},{t:'ปิด',alt:1,fn:closeM}]);
+  {t:'🪙 ทำบุญ ฿100 (ได้โชค + กำลังใจ)',dis:funds()<100,fn:()=>{spend(100);addXP('forage',20);S.blessed=true;closeM();sfx('coin');toast('ได้บุญ ใจเบาสบาย')}},{t:'ปิด',alt:1,fn:closeM}]);
 }
 function shrineMenu(){
  card('🏮 ศาลพระภูมิ','ถวายของเพื่อขอให้ผลผลิตงอกงาม',[
@@ -20695,8 +20710,8 @@ function animalShop(n){n=n||NPC.gafiew;
  c.append(h('div',{class:'sub',style:'margin-top:6px'},'ซื้อสัตว์'));
  Object.entries(ANIMALS).forEach(([t,a])=>c.append(h('div',{class:'row'},h('span',{},a.ic+' '+a.n+' ฿'+a.price+' → '+a.pn),h('button',{onclick:()=>{
   if(S.animals.length>=barnCap())return toast('โรงนาเต็มแล้ว ('+barnCap()+' ตัว) ไปคุยกับข้าวหอมเพื่อขยายโรงนา');
-  if(S.money<a.price)return toast('เงินไม่พอ');
-  S.money-=a.price;const nf=S.animals.filter(x=>x.t===t&&x.sx==='f').length,nm=S.animals.filter(x=>x.t===t&&x.sx==='m').length,an=mkAnimal(t,false,nf<=nm?'f':'m');S.animals.push(an);sfx('coin');hud();save();toast('ได้ '+an.nm+' ('+(an.sx==='f'?'♀':'♂')+') ส่งไปอยู่โรงนาให้แล้ว');animalShop(n)}},'ซื้อ'))));
+  if(funds()<a.price)return toast('เงินไม่พอ');
+  spend(a.price);const nf=S.animals.filter(x=>x.t===t&&x.sx==='f').length,nm=S.animals.filter(x=>x.t===t&&x.sx==='m').length,an=mkAnimal(t,false,nf<=nm?'f':'m');S.animals.push(an);sfx('coin');hud();save();toast('ได้ '+an.nm+' ('+(an.sx==='f'?'♀':'♂')+') ส่งไปอยู่โรงนาให้แล้ว');animalShop(n)}},'ซื้อ'))));
  if(A.length){c.append(h('div',{class:'sub',style:'margin-top:8px'},'ขายสัตว์'));
   A.forEach(a=>{const T=ANIMALS[a.t],pr=animalSellPrice(a);c.append(h('div',{class:'row'},h('span',{},T.ic+' '+a.nm+(a.sx==='f'?'♀':'♂')+(aAdult(a)?'':' (ลูก)')+' ❤'+Math.floor((a.bd||0)/20)+(a.sick?' 🤒':'')+' ฿'+pr),h('button',{onclick:()=>animalSellConfirm(a,n)},'ขาย')))})}
  const b=h('button',{class:'b alt'},'ปิด');b.onclick=closeM;c.append(b);show(c)}
@@ -20743,7 +20758,7 @@ function lblParse(label){
  tx=String(tx).trim();let nm=tx,ds='';const q=tx.search(/\n| \(/);if(q>0){nm=tx.slice(0,q);ds=tx.slice(q).replace(/^\n/,'').trim();if(ds[0]==='('&&ds.slice(-1)===')')ds=ds.slice(1,-1)}
  return{ic,nm,ds}}
 function rowBuy(c,label,price,fn,dis){
- shopItem(c,Object.assign(lblParse(label),{btn:'🪙 '+price.toLocaleString('en-US'),sub:'ซื้อ',dis:dis||false,poor:S.money<price,fn:()=>{if(S.money<price)return toast('เงินไม่พอ');S.money-=price;sfx('coin');fn()}}))}
+ shopItem(c,Object.assign(lblParse(label),{btn:'🪙 '+price.toLocaleString('en-US'),sub:'ซื้อ',dis:dis||false,poor:funds()<price,fn:()=>{if(funds()<price)return toast('เงินไม่พอ');spend(price);sfx('coin');fn()}}))}
 let sellQ=1;
 function shopSell(c,refresh){
  const ks=Object.keys(S.inv).filter(k=>info(k).sell>0&&k!=='ring'&&k!=='bouquet'&&!k.startsWith('seed:')).sort();
@@ -21149,7 +21164,7 @@ function shop(id,tab){
  if(id==='grocery'){
   c.append(h('div',{class:'tabs'},h('button',{class:tab==='buy'?'on':'',onclick:()=>shop(id,'buy')},'ซื้อ'),h('button',{class:tab==='sell'?'on':'',onclick:()=>shop(id,'sell')},'ขาย'),h('button',{class:tab==='lot'?'on':'',onclick:()=>shop(id,'lot')},'🎫 หวย')));
    if(tab==='buy'){
-    {const lv=bagLv(),nx=lv<3?BAG_TIERS[lv+1]:null;shopItem(c,{ic:'🎒',nm:'กระเป๋า '+bagUsed()+' / '+bagCap()+' ช่อง',ds:nx?'ขยายเป็น '+nx[0]+' ช่อง':'ขยายสูงสุดแล้ว',btn:nx?'🪙 '+nx[1].toLocaleString('en-US'):'เต็มแล้ว',sub:nx?'ขยาย':'',dis:!nx,poor:!!nx&&S.money<nx[1],fn:()=>buyBag(ref)})}
+    {const lv=bagLv(),nx=lv<3?BAG_TIERS[lv+1]:null;shopItem(c,{ic:'🎒',nm:'กระเป๋า '+bagUsed()+' / '+bagCap()+' ช่อง',ds:nx?'ขยายเป็น '+nx[0]+' ช่อง':'ขยายสูงสุดแล้ว',btn:nx?'🪙 '+nx[1].toLocaleString('en-US'):'เต็มแล้ว',sub:nx?'ขยาย':'',dis:!nx,poor:!!nx&&funds()<nx[1],fn:()=>buyBag(ref)})}
     c.append(h('div',{class:'sub'},'🌱 วางขายเฉพาะเมล็ดที่ปลูกได้ใน'+SEASONS[season()]+' • เมล็ดของฤดูอื่นจะออกมาขายเมื่อถึงฤดูของมัน • บางวันมีป้ายลดราคา'));
     Object.keys(CROPS).filter(k=>CROPS[k].s.includes(season())).forEach(k=>{const cr=CROPS[k],dl=seedDeal(k);rowBuy(c,[seedIc(k),' เมล็ด'+cr.n+(dl?' 🏷️ลด '+dl+'%':'')],seedPrice(k),()=>{addInv('seed:'+k,1);ref()})});
    rowBuy(c,'🌾 หญ้าอาหารสัตว์',10,()=>{addInv('feed',1);ref()});rowBuy(c,'🪱 เหยื่อปลา',4,()=>{addInv('bait',1);ref()});rowBuy(c,'⚡ น้ำชูกำลัง (พลังงาน +45)',25,()=>{addInv('energy',1);ref()});rowBuy(c,'🍮 ขนมไทย (ของขวัญ)',60,()=>{addInv('sweet',1);ref()});rowBuy(c,S.bike?'🚲 จักรยาน (มีแล้ว)':'🚲 จักรยาน (วิ่งเร็ว ×1.9 • ขึ้น/ลงด้วยปุ่ม 🚲 หรือกด B)',15000,()=>{S.bike=1;toast('🚲 ได้จักรยานแล้ว! แตะปุ่ม 🚲 ที่มุมจอ (หรือกด B) เพื่อขึ้นขี่ข้างนอก',3600);ref()},!!S.bike);[['💊 ยาลดไข้',50,'medfever'],['🥤 เกลือแร่',30,'medors'],['🧴 ยาหม่อง',40,'medbalm'],['🦟 ยากันยุง',35,'medrepel'],['😷 หน้ากากกันฝุ่น (ฝุ่นสะสม −50% • ใส่ที่ตู้เสื้อผ้า)',45,'mask'],['☂️ ร่มกันฝน (กางเองตอนฝนตก ตากฝนสะสม −88% • เพื่อนเห็นด้วย)',70,'umbrella']].forEach(([l,pr,k])=>rowBuy(c,l,pr,()=>{addInv(k,1);ref()},k==='umbrella'&&have('umbrella')>0));
@@ -21158,25 +21173,25 @@ function shop(id,tab){
   c.append(h('div',{class:'tabs'},h('button',{onclick:()=>shop(id,'buy')},'👘 ชุด'),h('button',{onclick:()=>shop(id,'hat')},'🎩 หมวก'),h('button',{class:'on'},'💇 ตัดผม')));
   const oh=hsOwned(),cur=S.look.hs||'short';
   c.append(h('div',{class:'sub'},'ป้าลัดดา: "ผมใหม่หัวละ ฿'+HS_PRICE.toLocaleString('en-US')+' จ้ะ ซื้อแล้วเป็นของหนู เปลี่ยนกลับมาตอนไหนก็ฟรี" • สีผมเปลี่ยนได้ที่ตู้เสื้อผ้า'));
-  HAIRSTY.forEach(([k,n])=>{const own=!!oh[k],on=cur===k;shopItem(c,{ic:hairPrev(k,40),nm:n.replace(/ .*$/,''),ds:on?'ทรงปัจจุบัน':own?'เป็นของคุณแล้ว':'ทรงผมใหม่',btn:on?'✔ ใช้อยู่':own?'เปลี่ยน':'🪙 '+HS_PRICE.toLocaleString('en-US'),sub:on?'':own?'ฟรี':'ซื้อ',dis:on,poor:!own&&S.money<HS_PRICE,fn:()=>{
-    if(!own){if(S.money<HS_PRICE)return toast('เงินไม่พอ ทรงผมใหม่ ฿'+HS_PRICE.toLocaleString('en-US'));S.money-=HS_PRICE;oh[k]=1}
+  HAIRSTY.forEach(([k,n])=>{const own=!!oh[k],on=cur===k;shopItem(c,{ic:hairPrev(k,40),nm:n.replace(/ .*$/,''),ds:on?'ทรงปัจจุบัน':own?'เป็นของคุณแล้ว':'ทรงผมใหม่',btn:on?'✔ ใช้อยู่':own?'เปลี่ยน':'🪙 '+HS_PRICE.toLocaleString('en-US'),sub:on?'':own?'ฟรี':'ซื้อ',dis:on,poor:!own&&funds()<HS_PRICE,fn:()=>{
+    if(!own){if(funds()<HS_PRICE)return toast('เงินไม่พอ ทรงผมใหม่ ฿'+HS_PRICE.toLocaleString('en-US'));spend(HS_PRICE);oh[k]=1}
     const old={hs:S.look.hs||'short',hair:S.look.hair};S.look.hs=k;closeM();hud();haircutScene(old,{hs:k,hair:S.look.hair},()=>{try{save()}catch(e){}shop('clothes','hair')})}})});
-  {const oc=hcOwned();c.append(h('h4',{},'🎨 ย้อมสีผม (สีละ ฿'+HC_PRICE.toLocaleString('en-US')+' • ซื้อแล้วเปลี่ยนกลับฟรี)'),h('div',{class:'sw'},...HAIR_P.map(col=>{const own=!!oc[col];return h('i',{style:'background:'+col+(own?'':';opacity:.55;outline:2px dashed #8a2a7a'),title:own?'':'฿'+HC_PRICE,class:S.look.hair===col?'on':'',onclick:()=>{if(S.look.hair===col)return;if(!own){if(S.money<HC_PRICE)return toast('เงินไม่พอ ย้อมสีผม ฿'+HC_PRICE.toLocaleString('en-US'));S.money-=HC_PRICE;oc[col]=1}const old={hs:S.look.hs||'short',hair:S.look.hair};S.look.hair=col;closeM();hud();haircutScene(old,{hs:old.hs,hair:col},()=>{try{save()}catch(e){}shop('clothes','hair')})}})})))}
+  {const oc=hcOwned();c.append(h('h4',{},'🎨 ย้อมสีผม (สีละ ฿'+HC_PRICE.toLocaleString('en-US')+' • ซื้อแล้วเปลี่ยนกลับฟรี)'),h('div',{class:'sw'},...HAIR_P.map(col=>{const own=!!oc[col];return h('i',{style:'background:'+col+(own?'':';opacity:.55;outline:2px dashed #8a2a7a'),title:own?'':'฿'+HC_PRICE,class:S.look.hair===col?'on':'',onclick:()=>{if(S.look.hair===col)return;if(!own){if(funds()<HC_PRICE)return toast('เงินไม่พอ ย้อมสีผม ฿'+HC_PRICE.toLocaleString('en-US'));spend(HC_PRICE);oc[col]=1}const old={hs:S.look.hs||'short',hair:S.look.hair};S.look.hair=col;closeM();hud();haircutScene(old,{hs:old.hs,hair:col},()=>{try{save()}catch(e){}shop('clothes','hair')})}})})))}
  }else if(id==='clothes'&&tab==='hat'){
   c.append(h('div',{class:'tabs'},h('button',{onclick:()=>shop(id,'buy')},'👘 ชุด'),h('button',{class:'on'},'🎩 หมวก'),h('button',{onclick:()=>shop(id,'hair')},'💇 ตัดผม')));
   c.append(h('div',{class:'sub'},'ป้าลัดดา: "หมวกซื้อแล้วเป็นของหนู สวมใส่ได้ที่เมนู › ตู้เสื้อผ้า เปลี่ยนไปมาไม่เสียเงินซ้ำจ้ะ" • หมวกฟาง/แก๊ปแดง/หมวกไหมพรม/งอบชาวนา/ผ้าคาดหัว แถมฟรีตั้งแต่เริ่ม'));
-  HW_IDS.filter(k=>HW_PRICE[k]>0).forEach(k=>{const own=hwOwned(k),pr=HW_PRICE[k];shopItem(c,{ic:facePortrait(Object.assign(lookOf(),{hw:k}),2),nm:HWD[k].ic+' '+HWD[k].n,ds:own?'เป็นของคุณแล้ว':'สวมได้ที่ตู้เสื้อผ้า',btn:own?'✔ มีแล้ว':'🪙 '+pr.toLocaleString('en-US'),sub:own?'':'ซื้อ',dis:own,poor:!own&&S.money<pr,fn:()=>{if(S.money<pr)return toast('เงินไม่พอ '+HWD[k].n+' ฿'+pr.toLocaleString('en-US'));S.money-=pr;(S.ownHw||(S.ownHw={}))[k]=1;sfx('coin');toast('🛍️ ซื้อ'+HWD[k].n+'แล้ว! สวมได้ที่ตู้เสื้อผ้า');hud();save();ref()}})});
+  HW_IDS.filter(k=>HW_PRICE[k]>0).forEach(k=>{const own=hwOwned(k),pr=HW_PRICE[k];shopItem(c,{ic:facePortrait(Object.assign(lookOf(),{hw:k}),2),nm:HWD[k].ic+' '+HWD[k].n,ds:own?'เป็นของคุณแล้ว':'สวมได้ที่ตู้เสื้อผ้า',btn:own?'✔ มีแล้ว':'🪙 '+pr.toLocaleString('en-US'),sub:own?'':'ซื้อ',dis:own,poor:!own&&funds()<pr,fn:()=>{if(funds()<pr)return toast('เงินไม่พอ '+HWD[k].n+' ฿'+pr.toLocaleString('en-US'));spend(pr);(S.ownHw||(S.ownHw={}))[k]=1;sfx('coin');toast('🛍️ ซื้อ'+HWD[k].n+'แล้ว! สวมได้ที่ตู้เสื้อผ้า');hud();save();ref()}})});
  }else if(id==='clothes'){
   c.append(h('div',{class:'tabs'},h('button',{class:'on'},'👘 ชุด'),h('button',{onclick:()=>shop(id,'hat')},'🎩 หมวก'),h('button',{onclick:()=>shop(id,'hair')},'💇 ตัดผม')));
   c.append(h('div',{class:'sub'},'ชุดที่ซื้อแล้วสวมใส่ได้ที่เมนู › ตู้เสื้อผ้า'));
-  OUT.filter(o=>o.price>0&&(!o.fem||S.gender==='f')).forEach(o=>{const own=S.owned[o.id];shopItem(c,{ic:o.ic,nm:o.n,ds:o.desc,btn:own?'✔ มีแล้ว':'🪙 '+o.price.toLocaleString('en-US'),sub:own?'':'ซื้อ',dis:!!own,poor:!own&&S.money<o.price,fn:()=>{if(S.money<o.price)return toast('เงินไม่พอ');S.money-=o.price;S.owned[o.id]=1;sfx('coin');toast('ซื้อ'+o.n+'แล้ว!');ref()}})});
+  OUT.filter(o=>o.price>0&&(!o.fem||S.gender==='f')).forEach(o=>{const own=S.owned[o.id];shopItem(c,{ic:o.ic,nm:o.n,ds:o.desc,btn:own?'✔ มีแล้ว':'🪙 '+o.price.toLocaleString('en-US'),sub:own?'':'ซื้อ',dis:!!own,poor:!own&&funds()<o.price,fn:()=>{if(funds()<o.price)return toast('เงินไม่พอ');spend(o.price);S.owned[o.id]=1;sfx('coin');toast('ซื้อ'+o.n+'แล้ว!');ref()}})});
  }else if(id==='flower'){
   c.append(h('div',{class:'tabs'},h('button',{class:tab==='buy'?'on':'',onclick:()=>shop(id,'buy')},'ซื้อ'),h('button',{class:tab==='up'?'on':'',onclick:()=>shop(id,'up')},'ตีเครื่องมือ'),h('button',{class:tab==='sell'?'on':'',onclick:()=>shop(id,'sell')},'ขาย')));
   if(tab==='buy'){rowBuy(c,'💐 ช่อดอกไม้ (ขอเป็นแฟน)',200,()=>{addInv('bouquet',1);ref()});rowBuy(c,'💍 แหวนหมั้น',1500,()=>{addInv('ring',1);ref()});rowBuy(c,'🪷 กระทงใบตอง',40,()=>{addInv('krathong',1);ref()});rowBuy(c,'🌸 ดอกมะลิสด',50,()=>{addInv('for:jasmine',1);ref()})}
   else if(tab==='sell')shopSell(c,ref);
   else{c.append(h('div',{class:'sub'},'อัปเกรดต้องใช้แร่ + เงิน เครื่องมือแรงขึ้น ประหยัดพลังงาน • บัวรดน้ำและจอบระดับสูงขึ้นกดค้างชาร์จได้หลายช่อง'));
-   TOOLS.filter(t=>['hoe','can','axe','pick','rod','sword'].includes(t.id)).forEach(t=>{const lv=tTier(t.id);if(lv>=3){const gm=tGem(t.id),gq=[['ore:diamond',2],['ore:silver',2]],gok=S.money>=3000&&gq.every(q=>have(q[0])>=q[1]);if(lv>=4)return shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' (สูงสุด: เพชรทับทิม 💎)',ds:'ประหยัดพลังงานสูงสุด • ดาบแรงสุด • บัวรดน้ำจุ 140 • ฝังเพชร+ทับทิมในตัว',btn:'✔ สูงสุด',dis:true});shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' (ทอง'+(gm?' • ฝังเพชรแล้ว 💎':'')+')',ds:gm?'ประหยัดพลังงานเพิ่ม 12%':'ฝังเพชร: ฿3000 + '+gq.map(q=>iname(q[0])+' ×'+q[1]+' (มี '+have(q[0])+')').join(' + ')+' → ประหยัดพลังงานเพิ่ม 12%',btn:gm?'✔ ฝังแล้ว':'💎 ฝังเพชร',dis:gm||!gok,poor:!gm&&!gok,fn:()=>{if(!(S.money>=3000&&gq.every(q=>have(q[0])>=q[1])))return;S.money-=3000;gq.forEach(q=>addInv(q[0],-q[1]));(S.gem||(S.gem={}))[t.id]=1;sfx('level');toast('💎 ฝังเพชรที่'+t.n+'แล้ว! ใช้พลังงานน้อยลงอีก');try{updTools()}catch(e){}ref()}})}
-    const nx=lv+1,req=TIER_REQ[nx],okk=S.money>=TIER_COST[nx]&&req.every(q=>have(q[0])>=q[1]);shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' ('+TIER[lv]+' → '+TIER[nx]+')',ds:(t.id==='rod'?'ปลากัดเร็วขึ้นและแถบเขียวใหญ่ขึ้น • ':'')+'฿'+TIER_COST[nx].toLocaleString('en-US')+' + '+req.map(q=>iname(q[0])+' ×'+q[1]+' (มี '+have(q[0])+')').join(' + '),btn:'🔨 ตี',sub:'฿'+TIER_COST[nx].toLocaleString('en-US'),dis:!okk,poor:!okk,fn:()=>{if(!(S.money>=TIER_COST[nx]&&req.every(q=>have(q[0])>=q[1])))return;S.money-=TIER_COST[nx];req.forEach(q=>addInv(q[0],-q[1]));S.tools[t.id]=nx;if(t.id==='can')S.water=CAN_CAP[nx];sfx('level');toast(t.n+'อัปเกรดเป็น'+TIER[nx]+'แล้ว!'+(t.id==='can'||t.id==='hoe'?' กดค้างปุ่มทำเพื่อชาร์จหลายช่อง':''));try{updTools()}catch(e){}ref()}})})}
+   TOOLS.filter(t=>['hoe','can','axe','pick','rod','sword'].includes(t.id)).forEach(t=>{const lv=tTier(t.id);if(lv>=3){const gm=tGem(t.id),gq=[['ore:diamond',2],['ore:silver',2]],gok=funds()>=3000&&gq.every(q=>have(q[0])>=q[1]);if(lv>=4)return shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' (สูงสุด: เพชรทับทิม 💎)',ds:'ประหยัดพลังงานสูงสุด • ดาบแรงสุด • บัวรดน้ำจุ 140 • ฝังเพชร+ทับทิมในตัว',btn:'✔ สูงสุด',dis:true});shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' (ทอง'+(gm?' • ฝังเพชรแล้ว 💎':'')+')',ds:gm?'ประหยัดพลังงานเพิ่ม 12%':'ฝังเพชร: ฿3000 + '+gq.map(q=>iname(q[0])+' ×'+q[1]+' (มี '+have(q[0])+')').join(' + ')+' → ประหยัดพลังงานเพิ่ม 12%',btn:gm?'✔ ฝังแล้ว':'💎 ฝังเพชร',dis:gm||!gok,poor:!gm&&!gok,fn:()=>{if(!(funds()>=3000&&gq.every(q=>have(q[0])>=q[1])))return;spend(3000);gq.forEach(q=>addInv(q[0],-q[1]));(S.gem||(S.gem={}))[t.id]=1;sfx('level');toast('💎 ฝังเพชรที่'+t.n+'แล้ว! ใช้พลังงานน้อยลงอีก');try{updTools()}catch(e){}ref()}})}
+    const nx=lv+1,req=TIER_REQ[nx],okk=funds()>=TIER_COST[nx]&&req.every(q=>have(q[0])>=q[1]);shopItem(c,{ic:toolArt(t.id,34,lv),nm:t.n+' ('+TIER[lv]+' → '+TIER[nx]+')',ds:(t.id==='rod'?'ปลากัดเร็วขึ้นและแถบเขียวใหญ่ขึ้น • ':'')+'฿'+TIER_COST[nx].toLocaleString('en-US')+' + '+req.map(q=>iname(q[0])+' ×'+q[1]+' (มี '+have(q[0])+')').join(' + '),btn:'🔨 ตี',sub:'฿'+TIER_COST[nx].toLocaleString('en-US'),dis:!okk,poor:!okk,fn:()=>{if(!(funds()>=TIER_COST[nx]&&req.every(q=>have(q[0])>=q[1])))return;spend(TIER_COST[nx]);req.forEach(q=>addInv(q[0],-q[1]));S.tools[t.id]=nx;if(t.id==='can')S.water=CAN_CAP[nx];sfx('level');toast(t.n+'อัปเกรดเป็น'+TIER[nx]+'แล้ว!'+(t.id==='can'||t.id==='hoe'?' กดค้างปุ่มทำเพื่อชาร์จหลายช่อง':''));try{updTools()}catch(e){}ref()}})})}
  }else if(id==='phone'){
    c.append(h('div',{class:'tabs'},h('button',{class:(tab==='pc'||tab==='spc')?'':'on',onclick:()=>shop(id,'buy')},'📱 สินค้า'),h('button',{class:tab==='pc'?'on':'',onclick:()=>shop(id,'pc')},'🖥️ ชิ้นส่วนคอม & เน็ต'),h('button',{class:tab==='spc'?'on':'',onclick:()=>shop(id,'spc')},'💻 คอมเช่าในร้าน')));
    if(tab==='spc')shopPcRows(c,ref);else if(tab==='pc')strShopRows(c,ref);else{
@@ -21191,11 +21206,11 @@ function shop(id,tab){
   }else if(id==='bath'){
    c.append(h('div',{class:'sub'},'ป้าสมหมาย: "อาบน้ำอุ่นให้สบายตัวก่อนไปทำงานนะ น้ำต้มสมุนไพรสดใหม่ทุกเช้าเลย"'));
    shopItem(c,{ic:'💬',nm:'คุยกับป้าสมหมาย',ds:'ทักทายและพูดคุย',btn:'คุย',fn:()=>{closeM();bathChat()}});
-   const bathDo=(pr,mins,en,hp,msg)=>{if(S.money<pr)return toast('เงินไม่พอ');S.money-=pr;S.energy=Math.min(maxEn(),S.energy+Math.round(maxEn()*en));if(hp)S.hp=maxHp();S.min=Math.min(S.min+mins,24*60-1);sfx('level');toast(msg);hud();save();ref()};
-   [['🚿 อาบน้ำอุ่น',25,20,.25,0,'🚿 สดชื่นขึ้นเยอะเลย! พลังงาน +25%'],['🛁 แช่น้ำสมุนไพร',70,60,.6,1,'🛁 ผ่อนคลายสุดๆ! พลังงาน +60% เลือดเต็ม'],['💆 แช่น้ำ + นวดแผนไทย',180,120,1,1,'💆 ร่างกายกลับมาเป็นปกติ พลังงานเต็ม เลือดเต็ม']].forEach(([l,pr,mins,en,hp,msg])=>shopItem(c,{ic:l.split(' ')[0],nm:l.slice(l.indexOf(' ')+1),ds:'ใช้เวลา '+(mins>=60?(mins/60)+' ชม.':mins+' นาที')+' • พลังงาน +'+Math.round(en*100)+'%'+(hp?' • เลือดเต็ม':''),btn:'🪙 '+pr,sub:'ใช้บริการ',poor:S.money<pr,fn:()=>bathDo(pr,mins,en,hp,msg)}));
+   const bathDo=(pr,mins,en,hp,msg)=>{if(funds()<pr)return toast('เงินไม่พอ');spend(pr);S.energy=Math.min(maxEn(),S.energy+Math.round(maxEn()*en));if(hp)S.hp=maxHp();S.min=Math.min(S.min+mins,24*60-1);sfx('level');toast(msg);hud();save();ref()};
+   [['🚿 อาบน้ำอุ่น',25,20,.25,0,'🚿 สดชื่นขึ้นเยอะเลย! พลังงาน +25%'],['🛁 แช่น้ำสมุนไพร',70,60,.6,1,'🛁 ผ่อนคลายสุดๆ! พลังงาน +60% เลือดเต็ม'],['💆 แช่น้ำ + นวดแผนไทย',180,120,1,1,'💆 ร่างกายกลับมาเป็นปกติ พลังงานเต็ม เลือดเต็ม']].forEach(([l,pr,mins,en,hp,msg])=>shopItem(c,{ic:l.split(' ')[0],nm:l.slice(l.indexOf(' ')+1),ds:'ใช้เวลา '+(mins>=60?(mins/60)+' ชม.':mins+' นาที')+' • พลังงาน +'+Math.round(en*100)+'%'+(hp?' • เลือดเต็ม':''),btn:'🪙 '+pr,sub:'ใช้บริการ',poor:funds()<pr,fn:()=>bathDo(pr,mins,en,hp,msg)}));
   }else if(id==='clinic'){
    illRows(c,ref,false);[['💊 ยาลดไข้',40,'medfever'],['🥤 เกลือแร่',25,'medors'],['🧴 ยาหม่อง',35,'medbalm'],['🦟 ยากันยุง',30,'medrepel'],['🍶 ยาธาตุน้ำขาว',35,'medgastric'],['💧 ยาหยอดตา',30,'meddrop'],['🩹 ยาแก้ผื่นคัน',30,'medcream']].forEach(([l,pr,k])=>rowBuy(c,l,pr,()=>{addInv(k,1);ref()}));rowBuy(c,'🧪 ยาสมุนไพร (+50 HP)',60,()=>{addInv('potion',1);ref()});
-  shopItem(c,{ic:'💉',nm:'ตรวจ + พักฟื้นกับหมอใบเตย',ds:'เลือดเต็ม • พลังงาน +40',btn:'🪙 50',sub:'รักษา',poor:S.money<50,fn:()=>{if(S.money<50)return toast('เงินไม่พอ');S.money-=50;S.hp=maxHp();S.energy=Math.min(maxEn(),S.energy+40);sfx('level');toast('สุขภาพดีขึ้นมาก! พลังงาน +40');ref()}});
+  shopItem(c,{ic:'💉',nm:'ตรวจ + พักฟื้นกับหมอใบเตย',ds:'เลือดเต็ม • พลังงาน +40',btn:'🪙 50',sub:'รักษา',poor:funds()<50,fn:()=>{if(funds()<50)return toast('เงินไม่พอ');spend(50);S.hp=maxHp();S.energy=Math.min(maxEn(),S.energy+40);sfx('level');toast('สุขภาพดีขึ้นมาก! พลังงาน +40');ref()}});
  }
  c.append(h('button',{class:'b alt',onclick:closeM,style:'margin-top:10px'},'ปิด'));show(c);if(_kp)c.scrollTop=_kp;
 }
@@ -21401,7 +21416,7 @@ function rcpShopRows(c,ref,mult){
  c.append(h('div',{class:'tabs sm',style:'flex-wrap:wrap'},...RCATS.map(([k,n])=>h('button',{class:rsTab===k?'on':'',onclick:()=>{rsTab=k;ref()}},n))));
  const ls=RECIPES.filter(r=>!r.sec&&!rcpHas(r)&&(rsTab==='all'||rcat(r)===rsTab));
  if(!ls.length)c.append(h('div',{class:'sub'},'ไม่มีสูตรที่ยังไม่รู้ในหมวดนี้แล้ว 🎉'));
- ls.forEach(r=>{const p=Math.round(rcpPrice(r)*mult);c.append(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:6px'},foodArt(r.id,36),h('span',{},r.n+'\n',h('small',{},'📖 สูตร ฿'+p+' • '+Object.entries(r.ing).map(([k,n])=>ingName(k)+'×'+n).join(' + ')))),h('button',{disabled:S.money<p,onclick:()=>{if(S.money<p)return toast('เงินไม่พอ');S.money-=p;rcpLearn(r);hud();ref()}},'ซื้อ')))})}
+ ls.forEach(r=>{const p=Math.round(rcpPrice(r)*mult);c.append(h('div',{class:'row'},h('span',{style:'display:flex;align-items:center;gap:6px'},foodArt(r.id,36),h('span',{},r.n+'\n',h('small',{},'📖 สูตร ฿'+p+' • '+Object.entries(r.ing).map(([k,n])=>ingName(k)+'×'+n).join(' + ')))),h('button',{disabled:funds()<p,onclick:()=>{if(funds()<p)return toast('เงินไม่พอ');spend(p);rcpLearn(r);hud();ref()}},'ซื้อ')))})}
 function cityRecipes(){cityCard('📖 ร้านสูตรอาหาร',(c,ref)=>{c.append(h('div',{class:'sub'},'ซื้อสูตรแล้วเอาไปทำที่เตาในบ้านได้ไม่จำกัด'));rcpShopRows(c,ref,1)})}
 function marketRecipes(c,ref){
  c.append(h('h4',{},'📖 สูตรอาหาร • ป้าแม่ครัว'));
@@ -22951,8 +22966,8 @@ FESTX.newyear.cut=()=>{const q=S.gender==='f'?'ค่ะ':'ครับ',pc={id:
   st(null,'(เสียงหัวเราะดังก้องลาน… รอเที่ยงคืนมาถึงพร้อมกัน)')]}};
 function nyMenu(fe){
  const ALL=['f','h'],hr=S.min/60,it=[];
- it.push(festSub(fe,'f')?{t:'🍲 ซุปเผือกมงคล (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍲 ซุปเผือกมงคลปีใหม่ (฿40)',dis:S.money<40,fn:()=>{
-  S.money-=40;S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);festSubSet(fe,'f',ALL);hud();closeM();startEat('🍲','#e8b04a');sfx('heart');toast('🍲 อุ่นไปถึงใจ พลังงาน +40 พลังชีวิต +20',3400)}});
+ it.push(festSub(fe,'f')?{t:'🍲 ซุปเผือกมงคล (กินแล้ว ✓)',dis:1,fn:()=>{}}:{t:'🍲 ซุปเผือกมงคลปีใหม่ (฿40)',dis:funds()<40,fn:()=>{
+  spend(40);S.energy=Math.min(maxEn(),S.energy+40);addFull(30);S.hp=Math.min(maxHp(),S.hp+20);festSubSet(fe,'f',ALL);hud();closeM();startEat('🍲','#e8b04a');sfx('heart');toast('🍲 อุ่นไปถึงใจ พลังงาน +40 พลังชีวิต +20',3400)}});
  it.push(festSub(fe,'h')?{t:'🎆 นับถอยหลังชมพลุ (ชมแล้ว ✓)',dis:1,fn:()=>{}}:{t:hr<21?'🎆 นับถอยหลังชมพลุ (เริ่ม 21:00)':'🎆 นับถอยหลังปีใหม่ ชมพลุ',dis:hr<21,fn:()=>{
   const pr=fm(300),t=S.spouse||S.dating;S.money+=pr;S.blessed=true;
   if(t)addPts(t,70);else NPCS.filter(x=>x.rom).sort(()=>Math.random()-.5).slice(0,2).forEach(x=>addPts(x.id,35));
