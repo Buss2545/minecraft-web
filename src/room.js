@@ -158,7 +158,7 @@ function publicPost(p, key) {
 }
 
 function cleanOffer(d) {
-  const money = Math.max(0, Math.min(9999999, Math.floor(Number(d.money) || 0)));
+  const money = 0; // เงินไม่แลกผ่านหน้าแลกของแล้ว ใช้ "โอนให้เพื่อน" ในแอปธนาคาร
   const items = {};
   if (d.items && typeof d.items === "object") {
     for (const k of Object.keys(d.items).slice(0, 60)) {
@@ -834,6 +834,10 @@ export class GameRoom extends DurableObject {
 
     if (data.type === "trade") {
       return this.handleTrade(ws, data);
+    }
+
+    if (data.type === "bank") {
+      return this.handleBank(ws, data);
     }
 
     if (data.type === "farm") {
@@ -2113,6 +2117,27 @@ export class GameRoom extends DurableObject {
   }
 
   // เซิร์ฟเวอร์เป็นผู้ตัดสิน: เก็บข้อเสนอ/การล็อกของแต่ละฝั่ง แล้วส่ง commit ให้ทั้งคู่พร้อมกันครั้งเดียว
+  // โอนเงินธนาคารระหว่างผู้เล่น: ส่งต่อถึงปลายทาง ถ้าไม่อยู่/บัญชีเดียวกัน ตอบ fail ให้คนโอนคืนเงินเอง
+  handleBank(ws, d) {
+    const me = ws.deserializeAttachment() || {};
+    const from = me.playerId;
+    const to = String(d.to || "").slice(0, 40);
+    const act = String(d.act || "");
+    const tx = String(d.tx || "").slice(0, 40);
+    if (!from || !to || to === from || !tx || (act !== "send" && act !== "ok")) return;
+    const peer = this.findWs(to);
+    const pa = peer?.deserializeAttachment();
+    const fail = () => { try { ws.send(JSON.stringify({ type: "bank", act: "fail", from: to, tx })); } catch {} };
+    if (!peer || (me.uid && pa?.uid === me.uid)) { if (act === "send") fail(); return; }
+    const out = { type: "bank", act, from, tx };
+    if (act === "send") {
+      const amt = Math.floor(Number(d.amt) || 0);
+      if (amt < 1 || amt > 9999999) return fail();
+      out.amt = amt;
+    }
+    try { peer.send(JSON.stringify(out)); } catch { if (act === "send") fail(); }
+  }
+
   async handleTrade(ws, d) {
     const me = ws.deserializeAttachment() || {};
     const from = me.playerId;

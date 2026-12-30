@@ -7117,7 +7117,8 @@ const MP=(()=>{
   pack(o){return{money:(o&&o.m)||0,items:(o&&o.i)||{}}}
   /* ฝั่งส่ง: จำลองตรรกะเซิร์ฟเวอร์ (trade/marry/carry/hv) แบบเพื่อนต่อเพื่อน ในเครื่องเดียวกัน */
   tx(m){const t=m.type,T=String(m.to||'').slice(0,40),act=String(m.act||'');if(!T||T===this.id)return;
-   if(t==='trade'){
+   if(t==='bank'){if(act==='send'||act==='ok')this.fw(T,{type:'bank',act,amt:m.amt,tx:m.tx})}
+   else if(t==='trade'){
     if(act==='req'){if(this.tr||this.rq)return this.dv({type:'trade',act:'no',from:T,reason:'busy'});return this.fw(T,{type:'trade',act:'req'})}
     if(act==='no'){if(this.rq&&this.rq.f===T)this.rq=null;return this.fw(T,{type:'trade',act:'no',reason:m.reason==='busy'?'busy':'decline'})}
     if(act==='yes'){if(!this.rq||this.rq.f!==T){this.rq=null;return this.dv({type:'trade',act:'cancel',from:T})}
@@ -7153,6 +7154,7 @@ const MP=(()=>{
    if(tell)this.fw(d.w,{type:'duel',act:'end',k:d.k,w:winner||'',why,win,lose})}
   /* ฝั่งรับ */
   rx(m){const e=m.env,F=m.from,i={u:m._u,n:m._n};this.pe.set(F,i);const nm=i.n||'ผู้เล่น',act=e.act;
+   if(e.type==='bank')return this.dv({type:'bank',act,from:F,name:nm,amt:e.amt,tx:e.tx});
    if(e.type==='trade'){
     if(act==='req'){if(this.tr||(this.rq&&Date.now()-this.rq.t<30000&&this.rq.f!==F))return this.fw(F,{type:'trade',act:'no',reason:'busy'});this.rq={f:F,t:Date.now()};return this.dv({type:'trade',act:'req',from:F,name:nm})}
     if(act==='no')return this.dv({type:'trade',act:'no',from:F,reason:e.reason});
@@ -7187,7 +7189,7 @@ const MP=(()=>{
    if(t==='duel'&&m.act==='quit'){if(this.du)this.fin(this.du.w,'quit',true);return}
    if(t==='pvp:heal'){const d=this.du;if(!d||Date.now()-d.t<2300)return;const amt=Math.max(0,Math.min(30,(+m.amt|0),120-(d.hb||0),100-d.hp));if(amt>0){d.hp+=amt;d.hb=(d.hb||0)+amt;this.dv({type:'pvp:hp',hp:d.hp,max:100})}return}
    if(t==='pvp:buff'){const d=this.du;if(d&&Date.now()-(d.shAt||0)>=30000){d.sh=Date.now()+6000;d.shAt=Date.now()}return}
-   if(t==='trade'||t==='marry'||t==='carry'||t==='hv'||t==='duel'||t==='pvp:hit')this.tx(m)}
+   if(t==='bank'||t==='trade'||t==='marry'||t==='carry'||t==='hv'||t==='duel'||t==='pvp:hit')this.tx(m)}
   close(){if(this.readyState===3)return;const was=this.readyState===1;this.readyState=3;
    if(was)try{this.bc.postMessage({from:this.id,d:JSON.stringify({type:'player:leave',id:this.id})})}catch(e){}
    try{this.bc.close()}catch(e){}try{this.onclose&&this.onclose({code:1000})}catch(er){}}}
@@ -7363,6 +7365,7 @@ const MP=(()=>{
   else if(t==='muted'){toast('🔇 คุณถูกปิดเสียงชั่วคราว'+(m.until>Date.now()?' จนถึง '+new Date(m.until).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''))}
   else if(t==='report:ok'){toast(m.dup?'คุณรายงานผู้เล่นคนนี้ไปแล้ว':m.slow?'รายงานถี่เกินไป ลองใหม่อีกสักครู่':'🚩 ส่งรายงานให้ผู้ดูแลแล้ว ขอบคุณ')}
   else if(t==='trade')onTrade(m)
+  else if(t==='bank'){try{onBank(m)}catch(e){console.error(e)}}
   else if(t==='marry')onMarry(m)
   else if(t==='kid'){try{kidNet(m)}catch(e){console.error(e)}}
   else if(t==='home'){try{homeNet(m)}catch(e){console.error(e)}}
@@ -7961,19 +7964,43 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   if(!S||!S.pm||S.pm.uid!==uid)return;
   const nm=dropMate()||String(m.name||'ผู้เล่น').slice(0,16);try{save()}catch(e){}
   hud();place();toast('💔 '+nm+' ไปขอหย่ากับลุงชัยแล้ว\nคุณทั้งสองไม่ได้เป็นคู่ชีวิตกันอีกต่อไป',6000);try{note('💔 '+nm+' หย่ากับคุณแล้ว (ไร่ร่วมถูกปิด)','warn')}catch(e){}}
- /* ---------- แลกของระหว่างผู้เล่น (ทุกไอเทม/เงิน) — เซิร์ฟเวอร์ GameRoom เป็นคนตัดสิน commit ---------- */
+ /* ---------- แลกของระหว่างผู้เล่น (ทุกไอเทม • เงินโอนผ่านแอปธนาคาร) — เซิร์ฟเวอร์ GameRoom เป็นคนตัดสิน commit ---------- */
  let T=null;
  const okKey=k=>typeof k==='string'&&k.length<=40&&okItem(k); /* แลกได้ทุกไอเทมที่เกมรู้จัก (พืช/อาหาร/ปลา/ของป่า/วัตถุดิบ/เมล็ด/เฟอร์นิเจอร์/ของใช้/ของขวัญ ฯลฯ) */
  function cleanOff(o){const r={money:0,items:{}};if(!o||typeof o!=='object')return r;
-  r.money=Math.max(0,Math.min(9999999,Math.floor(+o.money||0)));
+  /* เงินไม่แลกในหน้านี้แล้ว (money=0 เสมอ) */
   if(o.items&&typeof o.items==='object')Object.keys(o.items).slice(0,60).forEach(k=>{const n=Math.max(0,Math.min(9999,Math.floor(+o.items[k]||0)));if(n>0&&okKey(k))r.items[k]=n});
   return r}
  function tsend(o){if(M.ws&&M.ws.readyState===1){try{M.ws.send(JSON.stringify(Object.assign({type:'trade'},o)));return true}catch(e){}}return false}
  const modalEl=()=>document.getElementById('modal');
  function closeIf(){if(T&&T.el&&modalEl()&&modalEl().firstChild===T.el)closeM()}
  function endTrade(){if(!T)return;clearTimeout(T.tmo);closeIf();T=null}
+ /* ---------- โอนเงินธนาคารให้ผู้เล่นอื่น ---------- หักบัญชีคนโอนก่อน ถ้าไม่มีตอบรับใน 10 วิ / ส่งไม่ถึง = คืนเงิน */
+ const BX=new Map(),BXGOT=new Set();
+ function bxSend(o){if(M.ws&&M.ws.readyState===1){try{M.ws.send(JSON.stringify(Object.assign({type:'bank'},o)));return true}catch(e){}}return false}
+ function bxLog(t){const b=bankGet();b.log.unshift('วันที่ '+S.day+' • '+t);b.log.length=Math.min(b.log.length,8);hud();try{save()}catch(e){}}
+ const bankPeers=()=>{const a=[];if(M.on)M.rp.forEach(r=>{if(r.id&&r.name!==undefined&&!(r.uid&&r.uid===S.pid))a.push({id:r.id,name:r.name||'ผู้เล่น'})});return a};
+ function bankXfer(to,name,amt,done){amt=Math.floor(+amt||0);const b=bankGet();
+  if(!M.on||amt<1||amt>b.bal||BX.size)return false;
+  const tx=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  b.bal-=amt;bxLog('โอนให้ '+name+' -฿'+amt.toLocaleString('en-US'));
+  BX.set(tx,{to,name,amt,done,tmo:setTimeout(()=>bxEnd(tx,false),10000)});
+  if(!bxSend({act:'send',to,amt,tx}))bxEnd(tx,false);
+  return true}
+ function bxEnd(tx,ok){const x=BX.get(tx);if(!x)return;BX.delete(tx);clearTimeout(x.tmo);
+  if(ok){sfx('coin');toast('💸 โอนให้ '+x.name+' ฿'+x.amt.toLocaleString('en-US')+' สำเร็จ')}
+  else{bankGet().bal+=x.amt;bxLog('รับโอนคืน (ส่งไม่ถึง '+x.name+') +฿'+x.amt.toLocaleString('en-US'));toast('⚠️ โอนไม่สำเร็จ คืนเงินเข้าบัญชีแล้ว',4000)}
+  if(x.done)x.done(ok)}
+ function onBank(m){if(!S)return;const tx=String(m.tx||'').slice(0,40),from=String(m.from||''),x=BX.get(tx);if(!tx)return;
+  if(m.act==='ok'){if(x&&x.to===from)bxEnd(tx,true);return}
+  if(m.act==='fail'){if(x)bxEnd(tx,false);return}
+  if(m.act!=='send'||!from||BXGOT.has(from+tx))return;
+  const amt=Math.max(0,Math.min(9999999,Math.floor(+m.amt||0)));if(!amt)return;
+  BXGOT.add(from+tx);const r=M.rp.get(from),name=String(m.name||(r&&r.name)||'ผู้เล่น').slice(0,16);
+  bankGet().bal+=amt;bxLog('รับโอนจาก '+name+' +฿'+amt.toLocaleString('en-US'));
+  bxSend({act:'ok',to:from,tx});sfx('coin');toast('💸 '+name+' โอนเงินให้ ฿'+amt.toLocaleString('en-US')+'\nเข้าบัญชีธนาคารแล้ว',5000)}
  function tradeReset(){if(T){const n=T.name;endTrade();toast('⚠️ การแลกของกับ '+n+' ถูกยกเลิก (หลุดการเชื่อมต่อ)')}}
- function offText(o){const a=[];if(o.money)a.push('💰 ฿'+o.money);Object.keys(o.items).forEach(k=>{const i=info(k);a.push(i.ic+' '+i.n+' ×'+o.items[k])});return a.length?a.join('\n'):'(ยังไม่ได้ใส่อะไร)'}
+ function offText(o){const a=[];Object.keys(o.items).forEach(k=>{const i=info(k);a.push(i.ic+' '+i.n+' ×'+o.items[k])});return a.length?a.join('\n'):'(ยังไม่ได้ใส่อะไร)'}
  function reportMenu(r){const nm=r.name||'ผู้เล่น',RS=['พูดจาหยาบคาย/ก่อกวนในแชท','โกงหรือใช้บั๊ก','ชื่อหรือรูปไม่เหมาะสม','รบกวนผู้เล่นอื่น','อื่น ๆ'];
   sheet('🚩 รายงาน '+nm,null,null,null,[h('div',{class:'sub'},'เลือกเหตุผล ผู้ดูแลจะตรวจสอบจากข้อความล่าสุดของผู้เล่นคนนี้ (รายงานได้คนละครั้งต่อ 10 นาที)')].concat(RS.map(x=>h('button',{class:'b alt',style:'text-align:center',onclick:()=>{if(M.ws&&M.ws.readyState===1){try{M.ws.send(JSON.stringify({type:'report',target:r.id,reason:x}))}catch(e){}}closeM()}},x))));}
  function playerCard(r){
@@ -8241,7 +8268,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
  function openTrade(){
   clearTimeout(T.tmo);T.st='trade';T.mine={money:0,items:{}};T.theirs={money:0,items:{}};T.locked=false;T.theirLocked=false;T.tv=0;T.busy=false;T.q=1;
   const c=h('div',{class:'card',style:'max-height:86vh;overflow-y:auto'});
-  const ui=T.ui={mb:[],qb:[]};
+  const ui=T.ui={qb:[]};
   const catSort=(a,b)=>{const x=info(a),y=info(b);return String(x.cat).localeCompare(String(y.cat),'th')||String(x.n).localeCompare(String(y.n),'th')};
   T.ord=Object.keys(S.inv).filter(k=>S.inv[k]>0&&okKey(k)).sort(catSort);
   c.append(h('h3',{},'🤝 แลกของกับ '+T.name));
@@ -8250,43 +8277,36 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   c.append(h('div',{class:'tabs sm'},...[[1,'×1'],[10,'×10'],[9999,'ทั้งหมด']].map(([q,t])=>{const b=h('button',{class:T.q===q?'on':'',onclick:()=>{T.q=q;ui.qb.forEach(x=>x.b.classList.toggle('on',x.q===q))}},t);ui.qb.push({q,b});return b})));
   c.append(h('div',{class:'mcHead'},'📤 ของที่คุณให้'));
   ui.gm=h('div',{class:'mcg o5'});c.append(ui.gm);
-  ui.mTxt=h('b',{},'฿0');
-  const mrow=h('div',{class:'row'},h('span',{},'💰 เงิน (มี ฿'+S.money+') → ',ui.mTxt));
-  [[-100,'−100'],[-10,'−10'],[10,'+10'],[100,'+100']].forEach(([d,t])=>{const b=h('button',{onclick:()=>chg('money',d)},t);ui.mb.push(b);mrow.append(b)});
-  c.append(mrow);
   c.append(h('div',{class:'mcHead'},'📥 ของที่ '+T.name+' ให้'));
   ui.gt=h('div',{class:'mcg o5'});c.append(ui.gt);
-  ui.tMoney=h('div',{class:'pill'},'');c.append(ui.tMoney);
+  c.append(h('div',{class:'sub'},'💸 จะให้เงินกัน: เปิดแอปธนาคาร → โอนให้เพื่อน'));
   c.append(h('div',{class:'mcHead'},'🎒 กระเป๋า (แตะ = ใส่ข้อเสนอ)'));
   ui.gb=h('div',{class:'mcg o5'});c.append(ui.gb,ui.inf);
-  if(!T.ord.length)c.append(h('div',{class:'sub'},'(ยังไม่มีไอเทมในกระเป๋า แต่แลกเงินได้)'));
-  ui.ok=h('button',{class:'b',onclick:()=>{if(!T||T.locked||T.busy)return;if(!Object.keys(T.mine.items).length&&!T.mine.money&&!Object.keys(T.theirs.items).length&&!T.theirs.money)return toast('ยังไม่มีอะไรให้แลก');T.locked=true;tsend({act:'lock',to:T.peer,sv:T.tv});renderTrade()}},'✅ ยืนยัน');
+  if(!T.ord.length)c.append(h('div',{class:'sub'},'(ยังไม่มีไอเทมในกระเป๋า)'));
+  ui.ok=h('button',{class:'b',onclick:()=>{if(!T||T.locked||T.busy)return;if(!Object.keys(T.mine.items).length&&!Object.keys(T.theirs.items).length)return toast('ยังไม่มีอะไรให้แลก');T.locked=true;tsend({act:'lock',to:T.peer,sv:T.tv});renderTrade()}},'✅ ยืนยัน');
   ui.cx=h('button',{class:'b alt',onclick:()=>{if(!T)return;T.busy=true;tsend({act:'cancel',to:T.peer});renderTrade();setTimeout(()=>{if(T&&T.busy&&T.st==='trade'){endTrade()}},4000)}},'ยกเลิกการแลก');
   c.append(ui.ok,ui.cx);
   T.el=c;show(c);renderTrade()}
  function chg(k,d){
   if(!T||T.st!=='trade'||T.locked||T.busy)return;
-  if(k==='money'){T.mine.money=Math.max(0,Math.min(S.money,T.mine.money+d))}
-  else{const n=Math.max(0,Math.min(have(k),(T.mine.items[k]||0)+d));if(n)T.mine.items[k]=n;else delete T.mine.items[k]}
+  {const n=Math.max(0,Math.min(have(k),(T.mine.items[k]||0)+d));if(n)T.mine.items[k]=n;else delete T.mine.items[k]}
   T.locked=false;T.theirLocked=false;
   tsend({act:'offer',to:T.peer,money:T.mine.money,items:T.mine.items});sfx('tap');renderTrade()}
  function renderTrade(){
   if(!T||T.st!=='trade'||!T.ui)return;const u=T.ui,lk=T.locked||T.busy;
   /* วาดช่องใหม่ แต่คงโฟกัส (จอย/คีย์บอร์ด) ไว้ที่ช่องลำดับเดิม */
   const fill=(g,sl)=>{const a=document.activeElement,fi=a&&g.contains(a)?[...g.children].indexOf(a.closest('.slot')||a):-1;g.replaceChildren(...sl);if(fi>=0&&g.children[fi]){try{g.children[fi].focus({preventScroll:true})}catch(e){}}};
-  u.mTxt.textContent='฿'+T.mine.money;u.mb.forEach(b=>b.disabled=lk);
   const offK=Object.keys(T.mine.items),mine=offK.map(k=>{const i=info(k),n=T.mine.items[k],sl=mcSlot(slIc(k),n,{tip:i.n+' ×'+n+' • แตะ = เอากลับ',info:u.inf,ct1:1,click:()=>chg(k,-T.q)});sl.disabled=lk;return sl});
   const mg=h('div',{});mcPad(mg,mine.length,10,5);fill(u.gm,[...mine,...mg.children]);
   const th=Object.keys(T.theirs.items).map(k=>{const i=info(k),n=T.theirs.items[k];return mcSlot(slIc(k),n,{tip:i.n+' ×'+n,info:u.inf,ct1:1,nodis:1})});
   const tg=h('div',{});mcPad(tg,th.length,10,5);fill(u.gt,[...th,...tg.children]);
-  u.tMoney.textContent=T.theirs.money?'💰 เงินที่ได้: ฿'+T.theirs.money:'💰 เงินที่ได้: —';
   fill(u.gb,T.ord.map(k=>{const i=info(k),left=Math.max(0,have(k)-(T.mine.items[k]||0)),sl=mcSlot(slIc(k),left,{tip:i.n+' ×'+left+' • แตะ = ใส่ข้อเสนอ',info:u.inf,ct1:1,click:()=>{if(left>0)chg(k,T.q)}});if(left<=0)sl.style.opacity='.35';sl.disabled=lk;return sl}));
   u.status.textContent=T.busy?'กำลังยกเลิก…':T.locked?'✅ คุณยืนยันแล้ว รอ '+T.name+' ยืนยัน':T.theirLocked?'✅ '+T.name+' ยืนยันแล้ว — ตรวจของแล้วกดยืนยันได้เลย':'เลือกของที่จะแลก แล้วกดยืนยัน (ถ้ามีใครแก้ข้อเสนอ ต้องยืนยันใหม่)';
   u.ok.disabled=lk;u.ok.textContent=T.locked?'⏳ รออีกฝ่ายยืนยัน':'✅ ยืนยัน'}
  function applyCommit(mine,theirs){
   const n=T.name;
-  spend(Math.min(S.money,mine.money));Object.keys(mine.items).forEach(k=>{const q=Math.min(have(k),mine.items[k]);if(q>0)addInv(k,-q)});
-  S.money+=theirs.money;Object.keys(theirs.items).forEach(k=>addInv(k,theirs.items[k]));
+  Object.keys(mine.items).forEach(k=>{const q=Math.min(have(k),mine.items[k]);if(q>0)addInv(k,-q)});
+  Object.keys(theirs.items).forEach(k=>addInv(k,theirs.items[k]));
   endTrade();sfx('coin');hud();try{save()}catch(e){}
   toast('🤝 แลกของกับ '+n+' สำเร็จ!\nได้รับ: '+offText(theirs).replace(/\n/g,' · '),4200)}
   /* ---------- ระบบล้ม / อุ้มไปรักษา ----------
@@ -8534,7 +8554,7 @@ function playerDeath(cause,pv){/* pv='solo'|'kid' = ตัวอย่างจ�
   const nT=performance.now(),pp=r.pp3||(r.pp3={x:q.x-16,y:q.y+4,yw:0,t:nT}),dt=Math.min(.1,(nT-pp.t)/1000);pp.t=nT;const dx=q.x-pp.x,dy=q.y-pp.y,d=Math.hypot(dx,dy)||1;let mv=false;
   if(d>240){pp.x=q.x-16;pp.y=q.y+4}else if(d>28){const sp=Math.min(d-24,(d>90?190:96)*dt);pp.x+=dx/d*sp;pp.y+=dy/d*sp;pp.yw=Math.atan2(dx,dy);mv=true}
   return{x:pp.x,y:pp.y,t:t,mv:mv,st:mv?'walk':'sit',yw:pp.yw}}
- return{sleepSpot:(o,id)=>sleepSpot(o,id),rem3d:()=>{const k=sk(),a=[];M.rp.forEach(r=>{if(r.sc===k&&r.name!==undefined){const q=rpos(r);a.push({bk:r.bk|0,bm:r.bm|0,pet:rmPet3(r,q),eatAt:r.eatAt||0,eatD:!!r.eatD,eatIc:r.eatIc||'',eatKey:r.eatKey||'',eatCol:r.eatCol||'',emK:r.emK||'',emAt:r.emAt||0,jAt:r.jAt||0,zz:r.zz|0,wc:r.wc|0,fd:r.fd|0,dn:r.dn|0,cb:r.cb||'',myid:M.id,id:r.id,name:r.name,look:r.look,x:q.x/TS,z:q.y/TS,dir:r.dir,mv:!!(r.mv||r.mov),sit:!!r.sit,tool:r.tool==='hand'&&r.hide?'':r.tool,tier:r.tier|0,fish:!!r.fish,swId:r.swId,swAt:r.swAt,wd:r.wd,um:!!r.um,uid:r.uid||r.id,va:r.va|0,vp:r.vp|0,hb:r.hb||(r.hb={})})}});return a},kids3d:()=>{const a=[],now=performance.now();if(scene==='w')M.rp.forEach(r=>{const c=r.kc;if(c&&now-(r.kcAt||0)<9000&&!(S&&S.kid&&S.pm&&r.uid&&r.uid===S.pm.uid)){const k=r.kq||c;a.push({x:k.x/TS,z:k.y/TS,d:c.d,m:!!k.mv,u:c.u,n:c.n,l:c.l})}});return a},tvWatch:()=>{if(TVON&&scene==='i')return tvCh;let c=-1;const key=sk();M.rp.forEach(r=>{if(c<0&&r.sc===key&&r.tv)c=r.tv-1});return c},pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,homeReq,_t:{rmViewers,rmWhy,onMarry,homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>{const a=FSG.map&&FSG.map[k];if(a)return a;if(FSG.gm)for(const v of FSG.gm.values()){const q=v.map&&v.map[k];if(q)return q}return null},rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
+ return{bank:{peers:bankPeers,send:bankXfer,on:()=>!!M.on},sleepSpot:(o,id)=>sleepSpot(o,id),rem3d:()=>{const k=sk(),a=[];M.rp.forEach(r=>{if(r.sc===k&&r.name!==undefined){const q=rpos(r);a.push({bk:r.bk|0,bm:r.bm|0,pet:rmPet3(r,q),eatAt:r.eatAt||0,eatD:!!r.eatD,eatIc:r.eatIc||'',eatKey:r.eatKey||'',eatCol:r.eatCol||'',emK:r.emK||'',emAt:r.emAt||0,jAt:r.jAt||0,zz:r.zz|0,wc:r.wc|0,fd:r.fd|0,dn:r.dn|0,cb:r.cb||'',myid:M.id,id:r.id,name:r.name,look:r.look,x:q.x/TS,z:q.y/TS,dir:r.dir,mv:!!(r.mv||r.mov),sit:!!r.sit,tool:r.tool==='hand'&&r.hide?'':r.tool,tier:r.tier|0,fish:!!r.fish,swId:r.swId,swAt:r.swAt,wd:r.wd,um:!!r.um,uid:r.uid||r.id,va:r.va|0,vp:r.vp|0,hb:r.hb||(r.hb={})})}});return a},kids3d:()=>{const a=[],now=performance.now();if(scene==='w')M.rp.forEach(r=>{const c=r.kc;if(c&&now-(r.kcAt||0)<9000&&!(S&&S.kid&&S.pm&&r.uid&&r.uid===S.pm.uid)){const k=r.kq||c;a.push({x:k.x/TS,z:k.y/TS,d:c.d,m:!!k.mv,u:c.u,n:c.n,l:c.l})}});return a},tvWatch:()=>{if(TVON&&scene==='i')return tvCh;let c=-1;const key=sk();M.rp.forEach(r=>{if(c<0&&r.sc===key&&r.tv)c=r.tv-1});return c},pf:id=>PFM.get(String(id||'')),user:()=>AUTH.user,isAdmin:()=>!!(AUTH.user&&AUTH.user.role==='admin'),nearPlayer,carryKey,homeReq,_t:{rmViewers,rmWhy,onMarry,homeChoice,coupleKey,sleepReq,buildUI,upd,AUTH,rmOn,rmHost,rmGuest,rmPeers,factOk,PLK,fsTick,FSG,onFact,onFarm,onTrade:m=>onTrade(m),T:()=>T,M,cleanLook},carrying:()=>!!(CY&&CY.st==='carry'),camp:{send:o=>{try{if(M.on&&M.ws&&M.ws.readyState===1){M.ws.send(JSON.stringify(Object.assign({type:'camp'},o)));return true}}catch(e){}return false},peers:()=>M.rp,id:()=>M.id,on:()=>!!M.on},homeSend:homeSendNow,homeAsk,playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest,admRoom:(act,pw,n,x)=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1)){toast('ต้องออนไลน์อยู่ในห้องก่อน');return false}M.ws.send(JSON.stringify({type:'admin',act:String(act),pw:String(pw||''),n:n|0,...(x||{})}));clearTimeout(M.admW);M.admW=setTimeout(()=>{if(M.on&&M.ws&&M.ws.readyState===1)toast('⚠️ เซิร์ฟเวอร์ไม่ตอบ — ตรวจว่าอัปโหลด room.js เวอร์ชัน v10 ขึ้น Cloudflare แล้ว',6000)},4500);return true}catch(e){return false}},kidSync:{on:()=>!!M.on,get:since=>!!(S&&S.pm)&&kSend({act:'get',uid:S.pm.uid,since}),set:(rec,since)=>!!(S&&S.pm)&&kSend(Object.assign({act:'set',uid:S.pm.uid,since},rec))},jbMenu,jbShow,jbSync,tick,draw,tap,help,digOn,strike,sk,carrier:carrierAt,carrierById,carried:()=>!!(DN.on&&DN.by),downStart,downFaint,downMove,downDrop,duelSave:()=>M.du?{hp:M.du.hp,hb:M.du.hb}:null,duelOver:()=>!!(M.du&&M.du.over),skHit,duelHeal,sendBuff:()=>{try{M.ws.send(JSON.stringify({type:'pvp:buff'}))}catch(e){}},duelOn:()=>pvpOn(),duelQuit,duelDrop,pvpOn,pvpToggle,pvpState:()=>({on:M.pvp,host:M.pvpHost,live:M.on,seen:!!M.pvpSeen}),pvpHook:f=>{M.ph=f},divorceWith,ghost:k=>{const a=FSG.map&&FSG.map[k];if(a)return a;if(FSG.gm)for(const v of FSG.gm.values()){const q=v.map&&v.map[k];if(q)return q}return null},rp:M.rp,id:M.id,room:M.room,clock,wrapped,sleepMark,slept,sleepReq,sleepDone,sleepMine:o=>sleepSpot(o,M.id),vkReset:(s,a)=>{if(M.vk&&!(s==='i'&&a==='player'))M.vk=''},soc:{posts:()=>M.posts,who:socWho,send:socSend,like:socLike,on:()=>M.on,setHook:f=>{M.sh=f}},pg:{s:PG,send:pgSend,start:pgStart,stop:pgStop},sx:{send:o=>{try{if(!(M.on&&M.ws&&M.ws.readyState===1))return false;M.ws.send(JSON.stringify(Object.assign({type:'str'},o)));return true}catch(e){return false}},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1)},dinoLive,tube:{rename:()=>{try{if(TB.ws)TB.ws.close()}catch(e){}tubeConn(true)},send:tubeSend,live:tubeLiveSet,lives:()=>TUBE.lives,lc:id=>TUBE.lc[id]||[],setLH:f=>{TUBE.lh=f},setRH:f=>{TUBE.rh=f},subs:()=>TUBE.subs,list:()=>TUBE.list,cv:id=>TUBE.cvs[id]||'',up:tubeUp,connect:()=>tubeConn(),err:()=>TB.err,retry:()=>{TB.err='';tubeConn(true);tubeHook()},on:()=>!!(TB.ws&&TB.ws.readyState===1),setHook:f=>{TUBE.h=f}},gs:{send:gsSend,rl:()=>GS.rl||{},on:()=>!!(M.on&&M.ws&&M.ws.readyState===1),st:GS,get:()=>gsSend({act:'get'}),score:(v,g)=>gsSend({act:'score',g:g||'dino',s:v|0}),pre:id=>gsSend({act:'pre',id}),unpre:id=>gsSend({act:'unpre',id}),gift:(to,id)=>gsSend({act:'gift',to,id}),lib:gsLibSync,setHook:f=>{GS.h=f}},coop:COOP}
 })();
 /* ฟังก์ชันที่นิยามไว้ใน MP แต่ถูกเรียกจากนอก MP (เดิมเป็น ReferenceError): ดึงออกมาใช้ได้ทั้งไฟล์ */
 const {playerDeath,fallCount,modalEl,cleanLook,fsOn,PLK,married,ptGuest}=MP;;
@@ -16892,9 +16912,11 @@ function bankGet(){const b=S.bank=S.bank||{bal:0,d:S.day,tot:0,log:[]};if(!Array
 .bkst{font-weight:700;font-size:15px}.bksa{font:700 32px/1.4 'Mali',sans-serif;color:#0a6b57;margin-bottom:8px}.bksr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed #d8e2de;font-size:12.5px;text-align:left}.bksr span{color:#6b7c77}.bkslip .bkbtn{margin-top:14px}
 @media (min-width:600px){.bk{display:block}.bkacts{grid-template-columns:repeat(4,1fr)}.bkcard{margin:16px}.bkacts,.bksec{margin-left:16px;margin-right:16px}}
 `;document.head.appendChild(st)})();
-let bkV='home',bkHide=false,bkSlip=null,bkAmt='';
+let bkV='home',bkHide=false,bkSlip=null,bkAmt='',bkTo=null,bkLive=null;
 function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en-US'),f=n=>'฿'+nf(n),perDay=Math.floor(Math.min(b.bal,BANK_CAP)*BANK_RATE),avail=Math.max(0,LOAN_MAX-b.debt),dpd=Math.floor(b.debt*LOAN_RATE);
  const root=h('div',{class:'bk'});c.append(root);
+ bkLive={root,ref};
+ if((bkV==='xfer'&&!bkTo)||(bkV==='xwait'&&!MP.bank.on()))bkV='home';
  const go=v=>{bkV=v;bkAmt='';if(v!=='slip')bkSlip=null;sfx('tap');ref()};
  const acct='038-'+(webHash((S.name||'x')+(S.pid||''))%9000+1000)+'-'+(webHash('b'+(S.name||''))%90000+10000);
  const stamp=()=>('00'+Math.floor(S.min/60)%24).slice(-2)+':'+('00'+Math.floor(S.min%60)).slice(-2);
@@ -16904,8 +16926,17 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
   dep:{t:'ฝากเงิน',ic:'⬇️',col:'#12a05a',max:()=>S.money,lab:'เงินสดในมือ',sub:()=>f(S.money),btn:'ยืนยันฝากเงิน',run:q=>{const bb=bankGet();S.money-=q;bb.bal+=q;bb.log.unshift('วันที่ '+S.day+' • ฝาก +'+f(q));return bb.bal}},
   wd:{t:'ถอนเงิน',ic:'⬆️',col:'#e07b00',max:()=>b.bal,lab:'ยอดในบัญชี',sub:()=>f(b.bal),btn:'ยืนยันถอนเงิน',run:q=>{const bb=bankGet();S.money+=q;bb.bal-=q;bb.log.unshift('วันที่ '+S.day+' • ถอน -'+f(q));return bb.bal}},
   loan:{t:'ขอสินเชื่อ',ic:'💳',col:'#5b4fe0',max:()=>avail,lab:'วงเงินกู้คงเหลือ',sub:()=>f(avail),btn:'ยืนยันขอกู้',run:q=>{const bb=bankGet();S.money+=q;bb.debt+=q;bb.log.unshift('วันที่ '+S.day+' • กู้ +'+f(q));return bb.debt}},
-  pay:{t:'ชำระหนี้',ic:'✅',col:'#d6342c',max:()=>Math.min(b.debt,S.money),lab:'หนี้ค้างชำระ',sub:()=>f(b.debt),btn:'ยืนยันชำระหนี้',run:q=>{const bb=bankGet();S.money-=q;bb.debt-=q;bb.log.unshift('วันที่ '+S.day+' • ชำระหนี้ -'+f(q));return bb.debt}}};
+  pay:{t:'ชำระหนี้',ic:'✅',col:'#d6342c',max:()=>Math.min(b.debt,S.money),lab:'หนี้ค้างชำระ',sub:()=>f(b.debt),btn:'ยืนยันชำระหนี้',run:q=>{const bb=bankGet();S.money-=q;bb.debt-=q;bb.log.unshift('วันที่ '+S.day+' • ชำระหนี้ -'+f(q));return bb.debt}},
+  xfer:{t:'โอนเงิน',ic:'💸',col:'#0b7bd0',max:()=>b.bal,lab:'โอนให้ '+(bkTo?bkTo.name:''),sub:()=>'ในบัญชี '+f(b.bal),btn:'ยืนยันโอน'}};
+ const doXfer=q=>{const to=bkTo;if(!to)return;if(q>b.bal)return toast('เงินในบัญชีไม่พอ');
+  if(!MP.bank.peers().some(p=>p.id===to.id))return toast('⚠️ '+to.name+' ไม่อยู่ในห้องแล้ว');
+  const slip={k:'xfer',q,to:to.name,no:refNo(),at:'วันที่ '+S.day+' เวลา '+stamp()+' น.'};
+  bkV='xwait';bkAmt='';
+  const sent=MP.bank.send(to.id,to.name,q,ok=>{const live=bkLive&&bkLive.root.isConnected;if(ok){slip.left=bankGet().bal;bkSlip=slip;bkV=live?'slip':'home'}else bkV='home';if(live)bkLive.ref()});
+  if(!sent){bkV='xfer';return toast('⚠️ กำลังโอนรายการก่อนหน้าอยู่')}
+  if(bkV==='xwait')ref()};
  const doTx=(k,q)=>{q=Math.floor(q);const K=kinds[k];if(q<=0)return;
+  if(k==='xfer')return doXfer(q);
   if(k==='dep'&&S.money<q)return toast('เงินสดไม่พอ');if(k==='wd'&&b.bal<q)return toast('เงินในบัญชีไม่พอ');
   if(k==='loan'&&q>avail)return toast('เกินวงเงินกู้');if(k==='pay'&&(q>b.debt||q>S.money))return toast(S.money<q?'เงินสดไม่พอชำระ':'ชำระเกินหนี้ค้าง');
   const left=K.run(q),bb=bankGet();bb.log.length=Math.min(bb.log.length,8);sfx('coin');hud();save();
@@ -16914,10 +16945,15 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
  /* ----- หน้าสลิป ----- */
  if(bkV==='slip'&&bkSlip){const s=bkSlip,K=kinds[s.k];
   root.append(head('ทำรายการสำเร็จ',false),h('div',{class:'bkslip'},h('div',{class:'bkok'},'✓'),h('div',{class:'bkst'},K.t+'สำเร็จ'),h('div',{class:'bksa'},f(s.q)),
-   h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),
+   h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),s.to?h('div',{class:'bksr'},h('span',{},'ผู้รับ'),h('b',{},s.to)):null,
    h('div',{class:'bksr'},h('span',{},s.k==='loan'||s.k==='pay'?'หนี้คงเหลือ':'ยอดคงเหลือ'),h('b',{},f(s.left))),h('button',{class:'bkbtn',onclick:()=>go('home')},'เสร็จสิ้น')));
   return}
- /* ----- หน้ากรอกจำนวน (ฝาก/ถอน/กู้/ชำระ) ----- */
+ /* ----- หน้าเลือกผู้รับ / รอปลายทางตอบรับ ----- */
+ if(bkV==='xferTo'){const ps=MP.bank.peers();
+  root.append(head('โอนให้เพื่อน',true),h('div',{class:'bkfm'},...(ps.length?ps.map(p=>h('button',{class:'bkbtn bkpeer',style:'background:#0b7bd0',onclick:()=>{bkTo=p;go('xfer')}},'👤 '+p.name)):[h('div',{class:'bkfi',style:'border-left-color:#0b7bd0'},h('div',{},h('b',{},'ยังไม่มีเพื่อนออนไลน์'),h('small',{},'ต้องอยู่ห้องเดียวกันถึงจะโอนได้')))]),h('button',{class:'bkbtn',style:'background:#667',onclick:()=>{sfx('tap');ref()}},'🔄 ดูรายชื่อใหม่')));
+  return}
+ if(bkV==='xwait'){root.append(head('กำลังโอน',true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:#0b7bd0'},h('span',{class:'bkfic'},'⏳'),h('div',{},h('b',{},'รอปลายทางตอบรับ…'),h('small',{},'ถ้าส่งไม่ถึงใน 10 วินาที จะคืนเงินเข้าบัญชี')))));return}
+ /* ----- หน้ากรอกจำนวน (ฝาก/ถอน/กู้/ชำระ/โอน) ----- */
  if(kinds[bkV]){const K=kinds[bkV],mx=Math.floor(K.max()),amt=Math.min(+bkAmt||0,999999),ok=amt>0&&amt<=mx,key=d=>h('button',{class:'bkk',onclick:()=>{if(d==='⌫')bkAmt=bkAmt.slice(0,-1);else if(bkAmt.length<7)bkAmt=(bkAmt+d).replace(/^0+/,'');sfx('tap');ref()}},d);
   root.append(head(K.t,true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:'+K.col},h('span',{class:'bkfic'},K.ic),h('div',{},h('small',{},K.lab),h('b',{},K.sub()))),
    h('div',{class:'bkam'+(amt>mx?' bad':'')},h('small',{},'จำนวนเงิน (บาท)'),h('div',{class:'bkav'},'฿ '+(bkAmt?nf(amt):'0'))),amt>mx?h('div',{class:'bkwr'},'เกินจำนวนที่ทำรายการได้ ('+f(mx)+')'):null,
@@ -16927,7 +16963,7 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
   return}
  /* ----- หน้าหลัก ----- */
  const logRows=b.log.map(t=>{const m=/(\d+) • (.*)$/.exec(t),txt=m?m[2]:t,am=/([+-])฿([\d,]+)/.exec(txt),sign=am?am[1]:'',val=am?'฿'+am[2]:'';let ic='🏦',col='#667';
-  if(/ฝาก|ดอกเบี้ยเข้า/.test(txt)){ic=/ดอกเบี้ย/.test(txt)?'✨':'⬇️';col='#12a05a'}else if(/ถอน/.test(txt)){ic='⬆️';col='#e07b00'}else if(/กู้/.test(txt)){ic='💳';col='#5b4fe0'}else if(/ชำระ/.test(txt)){ic='✅';col='#d6342c'}else if(/ดอกเบี้ยเงินกู้/.test(txt)){ic='📈';col='#d6342c'}
+  if(/^(โอนให้|รับโอน)/.test(txt)){ic='💸';col='#0b7bd0'}else if(/ฝาก|ดอกเบี้ยเข้า/.test(txt)){ic=/ดอกเบี้ย/.test(txt)?'✨':'⬇️';col='#12a05a'}else if(/ถอน/.test(txt)){ic='⬆️';col='#e07b00'}else if(/กู้/.test(txt)){ic='💳';col='#5b4fe0'}else if(/ชำระ/.test(txt)){ic='✅';col='#d6342c'}else if(/ดอกเบี้ยเงินกู้/.test(txt)){ic='📈';col='#d6342c'}
   const nm=txt.replace(/\s*[+-]฿[\d,]+/,'').trim()||'รายการ';
   return h('div',{class:'bktx'},h('span',{class:'bkti',style:'background:'+col+'22;color:'+col},ic),h('div',{class:'bktd'},h('b',{},nm),h('small',{},m?'วันที่ '+m[1]:'')),h('b',{class:'bkta',style:'color:'+(sign==='+'?'#12a05a':sign==='-'?'#d6342c':'#667')},sign?sign+val:val))});
  const act=(k,ic,t,col)=>h('button',{class:'bkact',onclick:()=>go(k)},h('span',{style:'background:'+col+'1f;color:'+col},ic),t);
@@ -16935,7 +16971,8 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
   h('div',{class:'bkcard'},h('div',{class:'bkcr'},h('small',{},'ยอดเงินในบัญชี'),h('button',{class:'bkeye',onclick:()=>{bkHide=!bkHide;ref()},'aria-label':'ซ่อน/แสดงยอด'},bkHide?'🙈':'👁')),
    h('div',{class:'bkbal'},bkHide?'฿ ••••••':f(b.bal)),h('div',{class:'bkcr'},h('span',{class:'bkacc'},acct),h('span',{class:'bkname'},(S.name||'ผู้ใช้').toUpperCase())),
    h('div',{class:'bkint'},'✨ ดอกเบี้ย '+(BANK_RATE*100).toFixed(1)+'%/วัน • วันนี้ ≈ +'+f(perDay)+' • สะสมแล้ว '+f(b.tot||0))),
-  h('button',{class:'bkauto'+(b.auto!==0?' on':''),style:'width:100%;margin:4px 0;padding:10px;border-radius:10px;font-weight:700',onclick:()=>{const bb=bankGet();bb.auto=bb.auto===0?1:0;sfx('tap');save();ref()}},'📲 โอนจ่ายเมื่อเงินสดไม่พอ: '+(b.auto!==0?'เปิด ✅':'ปิด')),
+  h('button',{class:'bkbtn bkxfer',style:'background:#0b7bd0;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('xferTo')},'💸 โอนให้เพื่อน'),
+  h('button',{class:'bkauto'+(b.auto!==0?' on':''),style:'width:calc(100% - 32px);margin:4px 16px;padding:10px;border-radius:12px;font-weight:700;border:0;background:#fff;color:#1d2b28',onclick:()=>{const bb=bankGet();bb.auto=bb.auto===0?1:0;sfx('tap');save();ref()}},'📲 โอนจ่ายเมื่อเงินสดไม่พอ: '+(b.auto!==0?'เปิด ✅':'ปิด')),
   h('div',{class:'bkacts'},act('dep','⬇️','ฝากเงิน','#12a05a'),act('wd','⬆️','ถอนเงิน','#e07b00'),act('loan','💳','ขอสินเชื่อ','#5b4fe0'),act('pay','✅','ชำระหนี้','#d6342c')),
   h('div',{class:'bksec'},h('div',{class:'bksh'},'💳 สินเชื่อ'),
    h('div',{class:'bkln'},h('div',{},h('small',{},'หนี้ค้างชำระ'),h('b',{style:b.debt>0?'color:#d6342c':''},bkHide?'฿ ••••':f(b.debt))),h('div',{style:'text-align:right'},h('small',{},'วงเงินคงเหลือ'),h('b',{},bkHide?'฿ ••••':f(avail)))),
