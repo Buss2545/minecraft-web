@@ -1,0 +1,22 @@
+// แบตมือถือ: อึดขึ้น • รุ่นแบตอึดซื้อได้ที่ร้าน • แบตสำรองชาร์จนอกบ้าน
+const {boot,ok,done}=require('./lib');
+(async()=>{const g=await boot(),{E,p}=g;const SHOT=process.env.SHOT;
+ const after=(min,set)=>E(`(()=>{scene='w';S.day=10;S.min=360;${set||''};S.bt=batAbs();S.bchg=0;S.min=360+${min};return batNow()})()`);
+ await E("(()=>{addInv('phone',1);S.money=20000;S.phm=0})()");
+ ok(await after(600,'S.bat=100;S.pbon=0')===67,'รุ่นมาตรฐาน: 10 ชม. เหลือ 67% (เดิม 50%)');
+ const open=async()=>{await E("shop('phone','buy')");await p.waitForTimeout(700)};await open();
+ ok(/แบตอึด/.test(await g.modal())&&/แบตสำรอง/.test(await g.modal()),'ร้านมือถือมีรุ่นแบตอึดและแบตสำรอง');if(SHOT)await p.screenshot({path:SHOT+'/bat-shop.png'});
+ const tap=async t=>{await p.locator('#modal button',{hasText:t}).first().click();await p.waitForTimeout(500)};
+ const row=async re=>{await p.evaluate(s=>{const r=new RegExp(s),els=[...document.querySelectorAll('#modal .shopRow')].filter(e=>r.test(e.textContent));const b=els[0]&&(els[0].matches('button')?els[0]:els[0].querySelector('button'));b&&b.click()},re);await p.waitForTimeout(600)};
+ await row('เปลี่ยนเป็นรุ่นแบตอึด(?!สุด)');ok(await E("S.phm===1&&S.money===17500"),'ซื้อรุ่นแบตอึด หักเงิน');
+ await row('แบตสำรองชาร์จมือถือ');ok(await E("have('powerbank')===1&&pbLeft()===200&&S.money===16700"),'ซื้อแบตสำรอง');await E("closeM()");
+ ok(await after(600,'S.bat=100;S.pbon=0')===79,'รุ่นแบตอึด: 10 ชม. เหลือ 79%');
+ ok(await after(35,'S.bat=20;S.pbon=1;S.pb=200')>=69&&await E("pbLeft()<160&&pbLeft()>140&&!!S.pbon"),'นอกบ้านต่อแบตสำรอง แบตเพิ่ม');
+ ok(await after(3000,'S.bat=10;S.pbon=1;S.pb=30')===0&&await E("pbLeft()===0&&S.pbon===0"),'แบตสำรองหมดแล้วถอดเอง');
+ ok(await E("(()=>{scene='i';S.bchg=1;S.bat=5;S.pb=0;S.min=360;S.bt=batAbs();S.min=480;batNow();const r=S.bat===100&&pbLeft()>=150;S.bchg=0;scene='w';return r})()"),'เสียบชาร์จในบ้าน เติมทั้งมือถือและแบตสำรอง');
+ await E("(()=>{S.bat=30;S.pb=200;S.pbon=0;S.bt=batAbs();phoneApp('bat')})()");await p.waitForTimeout(700);
+ ok(await p.locator('#modal button.pbbtn').count()===1,'แอปแบตมีปุ่มแบตสำรอง');await p.locator('#modal button.pbbtn').click();await p.waitForTimeout(500);
+ ok(await E("S.pbon===1")&&/ถอดแบตสำรอง/.test(await g.modal()),'ต่อแบตสำรองได้ตอนอยู่นอกบ้าน');if(SHOT)await p.screenshot({path:SHOT+'/bat-app.png'});
+ ok(await E("(()=>{const d=normState(JSON.parse(JSON.stringify(S)));return d.phm===1&&d.pbon===1&&typeof d.pb==='number'&&d.inv.powerbank===1})()"),'บันทึกเกมเก็บรุ่นและแบตสำรอง');
+ await E("closeM()");await done(g,'phone-batt');
+})();
