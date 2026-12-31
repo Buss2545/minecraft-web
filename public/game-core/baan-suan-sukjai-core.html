@@ -16188,23 +16188,101 @@ function webLotto(go){const d=h('div',{class:'ytw'}),l=S.lot=S.lot||{t:[],res:nu
  const cl=lotClaims();d.append(card('สลากที่ถูกรางวัล',h('div',{style:'white-space:pre-line'},cl.length?cl.map(x=>x.n+' • '+x.k+' ฿'+x.p.toLocaleString('en-US')+' (ขึ้นเงินก่อน '+dateStr(x.d+LOTEXP)+')').join('\n')+'\n👉 นำไปขึ้นเงินที่ธนาคาร':'ไม่มี')));
  const hs=l.hist||[];d.append(card('ผลย้อนหลัง',h('div',{style:'white-space:pre-line;font-size:13px'},hs.length?hs.map(x=>dateStr(x.d)+'  '+x.n).join('\n'):'ยังไม่มี')));
  return d}
-function webStock(go){const d=h('div',{class:'ytw'});S.stk=S.stk||{};let sel=null;
- const own=x=>S.stk[x.k]||{n:0,c:0};
- function spark(x,w,hh){const a=stkHist(x,30),cv=document.createElement('canvas');cv.width=w;cv.height=hh;cv.style.cssText='width:100%;height:'+hh+'px;display:block';const g=cv.getContext('2d'),lo=Math.min(...a),hi=Math.max(...a),sp=Math.max(.01,hi-lo),up=a[a.length-1]>=a[0];g.strokeStyle=up?'#1a9b4a':'#d6342c';g.lineWidth=2;g.beginPath();a.forEach((v,i)=>{const X=a.length>1?i/(a.length-1)*(w-4)+2:w/2,Y=hh-4-(v-lo)/sp*(hh-8);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();return cv}
- function buy(x,q){const px=stkPx(x),cost=Math.ceil(px*q*(1+STK_FEE));if(funds()<cost)return toast('เงินไม่พอ ต้องใช้ ฿'+cost.toLocaleString('en-US'));spend(cost);const o=S.stk[x.k]=own(x);o.n+=q;o.c+=cost;sfx('coin');hud();save();toast('📈 ซื้อ '+x.k+' '+q+' หุ้น ฿'+cost.toLocaleString('en-US')+' (รวมค่าธรรมเนียม 0.5%)');draw()}
- function sell(x,q){const o=own(x);q=Math.min(q,o.n);if(q<=0)return;const px=stkPx(x),got=Math.floor(px*q*(1-STK_FEE)),cs=Math.round(o.c*q/o.n);S.money+=got;o.c-=cs;o.n-=q;if(o.n<=0)delete S.stk[x.k];sfx('coin');hud();save();const pl=got-cs;toast('💰 ขาย '+x.k+' '+q+' หุ้น ได้ ฿'+got.toLocaleString('en-US')+' ('+(pl>=0?'กำไร ฿':'ขาดทุน ฿')+Math.abs(pl).toLocaleString('en-US')+')');draw()}
- function draw(){let val=0,cost=0;STK.forEach(x=>{const o=own(x);val+=o.n*stkPx(x);cost+=o.c});const pl=val-cost;
-  const top=h('div',{style:'background:#eef2f6;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12.5px;line-height:1.6'},h('div',{style:'font:700 16px Mali,sans-serif'},'📈 หุ้นแสนสุข'),h('div',{},'💰 เงินสด ฿'+S.money.toLocaleString('en-US')),h('div',{},'📦 มูลค่าหุ้นที่ถือ ฿'+Math.floor(val).toLocaleString('en-US')),h('div',{style:'color:'+stkCol(pl)},'กำไร/ขาดทุนรวม '+(pl>=0?'+':'-')+'฿'+Math.abs(Math.round(pl)).toLocaleString('en-US')),h('div',{style:'font-size:11px;opacity:.65'},'ราคาอัปเดตทุกวันในเกม (วันที่ '+S.day+') • ค่าธรรมเนียมซื้อ/ขาย 0.5% • หุ้นสมมติ ไม่มีของจริง'));
-  const movers=STK.slice().sort((a,b)=>Math.abs(stkChg(b))-Math.abs(stkChg(a)))[0],news=h('div',{style:'font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:4px solid '+stkCol(stkChg(movers))+';background:#f6f8fb;border-radius:6px'},'📰 วันนี้เด่น: '+movers.ic+' '+movers.n+' ('+movers.k+') '+stkP(stkChg(movers)));
-  const rows=STK.map(x=>{const px=stkPx(x),c=stkChg(x),o=own(x),open=sel===x.k;
-   const hd=h('div',{style:'display:flex;align-items:center;gap:8px;padding:8px;background:#f6f8fb;border-radius:10px;cursor:pointer',onclick:()=>{sel=open?null:x.k;sfx('tap');draw()}},h('span',{style:'font-size:24px'},x.ic),h('div',{style:'flex:1;min-width:0'},h('b',{style:'font-size:13px'},x.k),h('div',{style:'font-size:11px;opacity:.7'},x.n+(o.n?' • ถือ '+o.n:''))),h('div',{style:'text-align:right'},h('b',{style:'font-size:14px'},'฿'+stkF(px)),h('div',{style:'font-size:11.5px;color:'+stkCol(c)},stkP(c))));
-   if(!open)return hd;
-   const avg=o.n?o.c/o.n:0,mx=Math.floor(funds()/(px*(1+STK_FEE))),btn=(t,f,dis)=>h('button',{class:'ytb',disabled:!!dis,style:dis?'opacity:.4':'',onclick:f},t);
-   return h('div',{style:'border:2px solid #dde3ea;border-radius:12px;padding:6px;margin-bottom:2px'},hd,h('div',{style:'margin:6px 0'},spark(x,300,90),h('div',{style:'font-size:10.5px;opacity:.6;text-align:center'},'ราคา 30 วันล่าสุด')),
-    o.n?h('div',{style:'font-size:12px;margin-bottom:4px'},'ต้นทุนเฉลี่ย ฿'+stkF(avg)+' • กำไร/ขาดทุน '+(px>=avg?'+':'-')+'฿'+Math.abs(Math.round((px-avg)*o.n)).toLocaleString('en-US')):null,
-    h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px'},h('small',{style:'align-self:center;width:34px'},'ซื้อ'),btn('1',()=>buy(x,1),mx<1),btn('10',()=>buy(x,10),mx<10),btn('100',()=>buy(x,100),mx<100),btn('สูงสุด ('+mx+')',()=>buy(x,mx),mx<1)),
-    h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},h('small',{style:'align-self:center;width:34px'},'ขาย'),btn('1',()=>sell(x,1),o.n<1),btn('10',()=>sell(x,10),o.n<10),btn('ทั้งหมด ('+o.n+')',()=>sell(x,o.n),o.n<1)))});
-  d.replaceChildren(top,news,h('div',{style:'display:flex;flex-direction:column;gap:6px'},...rows),go?h('div',{style:'text-align:center;margin-top:10px'},h('button',{class:'wbtn',onclick:()=>go('sansuk://home')},'🏠 กลับหน้าแรก')):null)}
+/* ===== 📈 หุ้นแสนสุข: หน้าตาแบบแอปซื้อขายหุ้น (ตลาด / รายตัว / พอร์ต / ประวัติ) ===== */
+const STKV={tab:'mkt',sel:null,range:30,type:'candle',side:'buy',qty:100,sort:'k'};
+/* แท่งราคารายวัน: เปิด = ปิดเมื่อวาน, สูง/ต่ำ/ปริมาณ สุ่มแบบคงที่ตามชื่อหุ้น+วัน */
+function stkBars(x,n){const d=Math.max(0,(S.day|0)-1),a=stkSeries(x,d),out=[];
+ for(let i=Math.max(0,d-n+1);i<=d;i++){const r=stkRnd(webHash('bar'+x.k+':'+i)),o=i?a[i-1]:a[0],c=a[i];
+  out.push({i,o,c,h:Math.round(Math.max(o,c)*(1+r()*x.v*.6)*100)/100,l:Math.round(Math.max(.01,Math.min(o,c)*(1-r()*x.v*.6))*100)/100,vol:Math.round((4e3+r()*16e3)*(1+Math.abs(c-o)/o/x.v)*(60/(20+x.p)))*100})}
+ return out}
+const stkTick=p=>p<2?.01:p<5?.02:p<10?.05:p<25?.1:p<100?.25:p<200?.5:1;
+const stkShort=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(v);
+const stkCls=c=>c>1e-9?'up':c<-1e-9?'dn':'eq';
+const stkSign=v=>(v>0?'+':v<0?'-':'')+stkF(Math.abs(v));
+const stkCss=()=>{if(document.getElementById('stkCss'))return;const s=document.createElement('style');s.id='stkCss';s.textContent=`
+.stk{background:#0d1117;color:#e6edf3;border-radius:12px;padding:8px;font-size:12.5px;font-variant-numeric:tabular-nums;text-align:left}
+.stk .up{color:#22c55e}.stk .dn{color:#f4554e}.stk .eq{color:#f2c94c}.stk small{color:#8b98a9}
+.stk button{font:inherit;color:inherit;background:#1b222c;border:1px solid #2b3441;border-radius:8px;padding:8px;cursor:pointer;margin:0}
+.stk button:disabled{opacity:.4;cursor:default}.stk button.on{background:#2b4a7a;border-color:#4f86d9}
+.stk .flex{display:flex;gap:6px;align-items:center}.stk .flex>.grow{flex:1;min-width:0}.stk .tabs3{display:flex;gap:6px;margin:6px 0}.stk .tabs3 button{flex:1}
+.stk .tr{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr 1fr;gap:4px;align-items:center;width:100%;text-align:right;border:0;border-bottom:1px solid #212a35;border-radius:0;background:transparent;padding:8px 4px}
+.stk .tr>:first-child{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.stk .tr small{display:block;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+.stk .th{color:#8b98a9;font-size:11px;padding:4px}.stk div.tr.th{border-bottom:1px solid #2b3441}
+.stk .box{background:#151b23;border:1px solid #232c38;border-radius:10px;padding:8px;margin:6px 0}
+.stk .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stk .stats b{display:block}
+.stk .big{font-size:28px;font-weight:700;line-height:1.1}
+.stk .stkbook{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2px;text-align:center;font-size:12px}
+.stk .buy{background:#15803d;border-color:#22c55e}.stk .sell{background:#b3302b;border-color:#f4554e}
+.stk .go{width:100%;font-weight:700;font-size:14px;padding:11px}`;document.head.append(s)};
+/* กราฟแท่งเทียน/เส้น + เส้นเฉลี่ย 5 วัน + แท่งปริมาณ */
+function stkChart(x){const all=stkBars(x,STKV.range+4),a=all.slice(-STKV.range),W=640,H=300,PH=216,R=56,cv=document.createElement('canvas');
+ cv.width=W;cv.height=H;cv.style.cssText='width:100%;height:auto;display:block';cv.setAttribute('aria-label','กราฟราคา '+x.k);
+ const g=cv.getContext('2d'),lo=Math.min(...a.map(b=>b.l)),hi=Math.max(...a.map(b=>b.h)),sp=Math.max(.02,hi-lo),vm=Math.max(...a.map(b=>b.vol)),
+  Y=v=>8+(hi-v)/sp*(PH-16),step=(W-R-4)/Math.max(a.length,8),X=i=>4+step*(i+.5);
+ g.font='18px sans-serif';g.textBaseline='middle';
+ for(let j=0;j<=4;j++){const v=lo+sp*j/4,y=Y(v);g.strokeStyle='#222b36';g.lineWidth=1;g.beginPath();g.moveTo(0,y);g.lineTo(W-R,y);g.stroke();g.fillStyle='#8b98a9';g.fillText(v.toFixed(2),W-R+4,y)}
+ a.forEach((b,i)=>{const col=b.c>b.o?'#22c55e':b.c<b.o?'#f4554e':'#f2c94c',cx=X(i),bw=Math.max(2,step*.64);
+  g.globalAlpha=.45;g.fillStyle=col;const vh=b.vol/vm*(H-PH-10);g.fillRect(cx-bw/2,H-vh,bw,vh);g.globalAlpha=1;
+  if(STKV.type!=='candle')return;g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(cx,Y(b.h));g.lineTo(cx,Y(b.l));g.stroke();g.fillRect(cx-bw/2,Y(Math.max(b.o,b.c)),bw,Math.max(2,Math.abs(Y(b.o)-Y(b.c))))});
+ const line=(vals,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();vals.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke()};
+ if(STKV.type!=='candle')line(a.map(b=>b.c),'#4f86d9',3);
+ const off=all.length-a.length;line(a.map((b,i)=>{const s=all.slice(Math.max(0,i+off-4),i+off+1);return Math.min(hi,Math.max(lo,s.reduce((t,q)=>t+q.c,0)/s.length))}),'#f2c94c',1.5);
+ const last=a[a.length-1].c;g.setLineDash([6,5]);g.strokeStyle='#8b98a9';g.lineWidth=1;g.beginPath();g.moveTo(0,Y(last));g.lineTo(W-R,Y(last));g.stroke();g.setLineDash([]);
+ return cv}
+function webStock(go){stkCss();const d=h('div',{class:'ytw'});S.stk=S.stk||{};
+ const own=x=>S.stk[x.k]||{n:0,c:0},nf=n=>Math.floor(n).toLocaleString('en-US');
+ const log=(s,x,q,px,amt,pl)=>{const L=Array.isArray(S.stkLog)?S.stkLog:[];L.unshift({d:S.day,s,k:x.k,q,px,amt,pl});S.stkLog=L.slice(0,30)};
+ function buy(x,q){const px=stkPx(x),cost=Math.ceil(px*q*(1+STK_FEE));if(q<1)return;if(funds()<cost)return toast('เงินไม่พอ ต้องใช้ ฿'+nf(cost));spend(cost);const o=S.stk[x.k]=own(x);o.n+=q;o.c+=cost;log('buy',x,q,px,cost,0);sfx('coin');hud();save();toast('📈 ซื้อ '+x.k+' '+q+' หุ้น ฿'+nf(cost)+' (รวมค่าธรรมเนียม 0.5%)');draw()}
+ function sell(x,q){const o=own(x);q=Math.min(q,o.n);if(q<=0)return;const px=stkPx(x),got=Math.floor(px*q*(1-STK_FEE)),cs=Math.round(o.c*q/o.n),pl=got-cs;S.money+=got;o.c-=cs;o.n-=q;if(o.n<=0)delete S.stk[x.k];log('sell',x,q,px,got,pl);sfx('coin');hud();save();toast('💰 ขาย '+x.k+' '+q+' หุ้น ได้ ฿'+nf(got)+' ('+(pl>=0?'กำไร ฿':'ขาดทุน ฿')+nf(Math.abs(pl))+')');draw()}
+ const tap=f=>()=>{f();sfx('tap');draw()};
+ const btn=(t,f,cls,dis,extra)=>h('button',Object.assign({class:cls||'',disabled:!!dis,onclick:f},extra||{}),t);
+ const stat=(l,v,c)=>h('div',{},h('small',{},l),h('b',{class:c||''},v));
+ /* ดัชนีตลาด = ค่าเฉลี่ยการเปลี่ยนแปลงจากราคาตั้งต้นของทุกตัว */
+ const index=off=>{const day=Math.max(0,(S.day|0)-1-off);return STK.reduce((s,x)=>s+stkSeries(x,day)[day]/x.p,0)/STK.length*1000};
+ function market(){const ix=index(0),pix=index(S.day>1?1:0),dc=ix-pix,vol=STK.reduce((s,x)=>s+stkBars(x,1)[0].vol,0);
+  const head=h('div',{class:'box flex'},h('div',{class:'grow'},h('small',{},'SUKSET ดัชนีตลาดแสนสุข'),h('div',{class:'big '+stkCls(dc)},stkF(ix))),h('div',{style:'text-align:right'},h('div',{class:stkCls(dc)},(dc>0?'▲ ':dc<0?'▼ ':'● ')+stkSign(dc)+' ('+stkP(dc/pix)+')'),h('small',{},'ปริมาณรวม '+stkShort(vol))));
+  const list=STK.slice().sort((a,b)=>STKV.sort==='chg'?stkChg(b)-stkChg(a):STKV.sort==='vol'?stkBars(b,1)[0].vol-stkBars(a,1)[0].vol:a.k.localeCompare(b.k));
+  const sorts=h('div',{class:'tabs3'},...[['k','ชื่อ A–Z'],['chg','% เปลี่ยน'],['vol','ปริมาณ']].map(([k,t])=>btn(t,tap(()=>STKV.sort=k),STKV.sort===k?'on':'')));
+  const th=h('div',{class:'tr th'},h('span',{},'หลักทรัพย์'),h('span',{},'ล่าสุด'),h('span',{},'%เปลี่ยน'),h('span',{},'ปริมาณ'));
+  const rows=list.map(x=>{const b=stkBars(x,1)[0],c=stkChg(x),o=own(x);return h('button',{class:'tr stkrow',onclick:tap(()=>{STKV.sel=x.k;STKV.side='buy'})},h('span',{},x.ic+' ',h('b',{},x.k),h('small',{},x.n+(o.n?' • ถือ '+nf(o.n):''))),h('b',{class:stkCls(c)},stkF(b.c)),h('span',{class:stkCls(c)},stkP(c)),h('span',{},stkShort(b.vol)))});
+  const top=STK.slice().sort((a,b)=>Math.abs(stkChg(b))-Math.abs(stkChg(a)))[0];
+  return[head,sorts,th,...rows,h('div',{class:'box'},h('small',{},'📰 ข่าวตลาด'),h('div',{},top.ic+' '+top.n+' ('+top.k+') เคลื่อนไหวแรงสุดวันนี้ ',h('b',{class:stkCls(stkChg(top))},stkP(stkChg(top)))))]}
+ function detail(x){const bars=stkBars(x,STKV.range),b=bars[bars.length-1],pc=b.o,c=stkChg(x),px=stkPx(x),o=own(x),tk=stkTick(px);
+  const head=h('div',{class:'flex'},btn('‹ กลับ',tap(()=>STKV.sel=null),'stkback'),h('div',{class:'grow'},h('b',{style:'font-size:15px'},x.ic+' '+x.k),h('div',{},h('small',{},x.n))));
+  const price=h('div',{class:'flex',style:'margin-top:6px'},h('div',{class:'big grow '+stkCls(c)},stkF(px)),h('div',{class:stkCls(c),style:'text-align:right'},h('div',{},stkSign(px-pc)),h('div',{},stkP(c))));
+  const ctl=h('div',{class:'tabs3'},...[[7,'1 สัปดาห์'],[30,'1 เดือน'],[90,'3 เดือน']].map(([n,t])=>btn(t,tap(()=>STKV.range=n),STKV.range===n?'on':'')),btn(STKV.type==='candle'?'แท่งเทียน':'เส้น',tap(()=>STKV.type=STKV.type==='candle'?'line':'candle')));
+  const stats=h('div',{class:'box stats'},stat('เปิด',stkF(b.o),stkCls(b.o-pc)),stat('สูงสุด',stkF(b.h),stkCls(b.h-pc)),stat('ต่ำสุด',stkF(b.l),stkCls(b.l-pc)),stat('ปิดก่อนหน้า',stkF(pc)),stat('ปริมาณ',stkShort(b.vol)),stat('สูง/ต่ำ '+STKV.range+' วัน',stkF(Math.max(...bars.map(q=>q.h)))+' / '+stkF(Math.min(...bars.map(q=>q.l)))));
+  /* คิวเสนอซื้อ/ขาย 5 ระดับ */
+  const rq=stkRnd(webHash('q'+x.k+':'+S.day+':'+Math.floor((S.min||0)/30))),lot=()=>stkShort(Math.round(5+rq()*240)*100);
+  const book=h('div',{class:'box'},h('div',{class:'stkbook'},h('small',{},'ปริมาณซื้อ'),h('small',{},'ราคาเสนอซื้อ'),h('small',{},'ราคาเสนอขาย'),h('small',{},'ปริมาณขาย'),...[1,2,3,4,5].flatMap(i=>{const bid=px-tk*i,ask=px+tk*i;return[h('span',{},bid>0?lot():'-'),h('span',{class:stkCls(bid-pc)},bid>0?stkF(bid):'-'),h('span',{class:stkCls(ask-pc)},stkF(ask)),h('span',{},lot())]})));
+  /* ใบส่งคำสั่ง */
+  const isBuy=STKV.side==='buy',mx=isBuy?Math.floor(funds()/(px*(1+STK_FEE))):o.n,q=Math.max(0,Math.floor(STKV.qty)||0),gross=px*q,amt=isBuy?Math.ceil(gross*(1+STK_FEE)):Math.floor(gross*(1-STK_FEE)),can=q>0&&q<=mx;
+  const setQ=v=>tap(()=>STKV.qty=Math.max(1,Math.min(999999,v)));
+  const ticket=h('div',{class:'box'},h('div',{class:'tabs3',style:'margin-top:0'},btn('ซื้อ',tap(()=>STKV.side='buy'),isBuy?'buy':''),btn('ขาย',tap(()=>STKV.side='sell'),isBuy?'':'sell')),
+   h('div',{class:'flex'},h('small',{style:'width:56px'},'จำนวนหุ้น'),btn('−100',setQ(q-100),'',q<=1),btn('−1',setQ(q-1),'',q<=1),h('b',{class:'grow stkqty',style:'text-align:center;font-size:18px'},nf(q)),btn('+1',setQ(q+1)),btn('+100',setQ(q+100))),
+   h('div',{class:'tabs3'},...[10,100,1000].map(n=>btn(nf(n),setQ(n),q===n?'on':'')),btn('สูงสุด '+nf(mx),setQ(mx),'',mx<1)),
+   h('div',{class:'flex'},h('small',{class:'grow'},'ราคาล่าสุด × จำนวน'),h('span',{},'฿'+stkF(gross))),h('div',{class:'flex'},h('small',{class:'grow'},'ค่าธรรมเนียม 0.5%'),h('span',{},'฿'+stkF(gross*STK_FEE))),h('div',{class:'flex'},h('b',{class:'grow'},isBuy?'ต้องจ่าย':'จะได้รับ'),h('b',{},'฿'+nf(amt))),
+   h('div',{class:'flex',style:'margin:2px 0 8px'},h('small',{class:'grow'},isBuy?'อำนาจซื้อ ฿'+nf(funds()):'ถืออยู่ '+nf(o.n)+' หุ้น')),
+   btn((isBuy?'ส่งคำสั่งซื้อ ':'ส่งคำสั่งขาย ')+x.k,()=>isBuy?buy(x,q):sell(x,q),'go stkgo '+STKV.side,!can));
+  const avg=o.n?o.c/o.n:0,pl=o.n?px*o.n-o.c:0;
+  return[head,price,ctl,h('div',{class:'box',style:'padding:4px'},stkChart(x),h('small',{style:'font-size:10.5px'},'เส้นเหลือง = ค่าเฉลี่ย 5 วัน • แท่งล่าง = ปริมาณซื้อขาย')),stats,
+   o.n?h('div',{class:'box stats'},stat('ถืออยู่',nf(o.n)),stat('ต้นทุนเฉลี่ย',stkF(avg)),stat('กำไร/ขาดทุน',stkSign(pl),stkCls(pl))):null,book,ticket]}
+ function port(){let val=0,cost=0,day=0;const held=STK.filter(x=>own(x).n>0);
+  held.forEach(x=>{const o=own(x),px=stkPx(x),c=stkChg(x);val+=o.n*px;cost+=o.c;day+=o.n*(px-px/(1+c))});const pl=val-cost;
+  const head=h('div',{class:'box'},h('small',{},'มูลค่าพอร์ตรวมเงินสด'),h('div',{class:'big'},'฿'+nf(val+S.money)),h('div',{class:'stats',style:'margin-top:8px'},stat('เงินสด','฿'+nf(S.money)),stat('มูลค่าหุ้น','฿'+nf(val)),stat('ต้นทุน','฿'+nf(cost)),stat('กำไร/ขาดทุน',stkSign(pl),stkCls(pl)),stat('% พอร์ตหุ้น',cost?stkP(pl/cost):'0.00%',stkCls(pl)),stat('เปลี่ยนวันนี้',stkSign(day),stkCls(day))));
+  if(!held.length)return[head,h('div',{class:'box'},'ยังไม่มีหุ้นในพอร์ต เลือกหุ้นจากหน้า "ตลาด" แล้วกดซื้อได้เลย')];
+  return[head,h('div',{class:'tr th'},h('span',{},'หุ้น / จำนวน'),h('span',{},'ทุน/ล่าสุด'),h('span',{},'มูลค่า'),h('span',{},'กำไร/ขาดทุน')),
+   ...held.map(x=>{const o=own(x),px=stkPx(x),v=o.n*px,p=v-o.c;return h('button',{class:'tr stkrow',onclick:tap(()=>{STKV.sel=x.k;STKV.side='sell';STKV.qty=o.n})},h('span',{},h('b',{},x.k),h('small',{},nf(o.n)+' หุ้น')),h('span',{},stkF(o.c/o.n),h('small',{},stkF(px))),h('span',{},nf(v)),h('span',{class:stkCls(p)},nf(Math.abs(p))==='0'?'0':(p>0?'+':'-')+nf(Math.abs(p)),h('small',{class:stkCls(p)},stkP(p/o.c))))})]}
+ function hist(){const L=Array.isArray(S.stkLog)?S.stkLog:[];
+  if(!L.length)return[h('div',{class:'box'},'ยังไม่มีรายการซื้อขาย')];
+  return[h('div',{class:'tr th'},h('span',{},'คำสั่ง'),h('span',{},'จำนวน'),h('span',{},'ราคา'),h('span',{},'รวม')),
+   ...L.map(e=>h('div',{class:'tr'},h('span',{},h('b',{class:e.s==='buy'?'up':'dn'},(e.s==='buy'?'ซื้อ ':'ขาย ')+String(e.k)),h('small',{},'วันที่ '+(e.d|0)+' • สำเร็จ')),h('span',{},nf(e.q)),h('span',{},stkF(+e.px||0)),h('span',{},nf(e.amt),e.s==='sell'?h('small',{class:stkCls(e.pl)},(e.pl>=0?'+':'-')+nf(Math.abs(e.pl))):null)))]}
+ function draw(){const x=STK.find(s=>s.k===STKV.sel),sc=d.closest('.card');const keep=sc?sc.scrollTop:0;
+  const nav=h('div',{class:'tabs3'},...[['mkt','ตลาด'],['port','พอร์ต'],['hist','ประวัติ']].map(([k,t])=>btn(t,tap(()=>{STKV.tab=k;STKV.sel=null}),STKV.tab===k&&!x?'on':'stktab')));
+  const body=x?detail(x):STKV.tab==='port'?port():STKV.tab==='hist'?hist():market();
+  d.replaceChildren(h('div',{class:'stk'},h('div',{class:'flex'},h('b',{class:'grow',style:'font-size:15px'},'📈 หุ้นแสนสุข'),h('small',{},'วันที่ '+(S.day|0)+' • ● ตลาดเปิด')),nav,...body.filter(Boolean),h('div',{style:'text-align:center;margin-top:6px'},h('small',{},'ราคาอัปเดตทุกวันในเกม • หุ้นสมมติ ไม่มีของจริง'))),
+   ...(go?[h('div',{style:'text-align:center;margin-top:10px'},h('button',{class:'wbtn',onclick:()=>go('sansuk://home')},'🏠 กลับหน้าแรก'))]:[]));
+  if(sc)sc.scrollTop=keep}
  draw();return d}
 function webTab(b){if(!WEB)WEB={tabs:[{u:'sansuk://home',hist:[],fw:[]}],i:0};const W=WEB;if(!W.his)W.his=[];W.pn=null;const box=h('div',{class:'wbr'});b.style.padding='0';b.append(box);
  const cur=()=>W.tabs[W.i],bms=()=>(S.webBm=S.webBm||[]),isBm=u=>bms().includes(u),
