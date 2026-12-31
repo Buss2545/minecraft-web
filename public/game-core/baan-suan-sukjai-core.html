@@ -10260,7 +10260,7 @@ function almsMenu(k){const done=S.almsDay===S.day;
 function skActivity(k){const r=k.r;if(!r)return 'พักอยู่';if(r.loc==='fs'&&!r.inside)return 'ร่วมงานเทศกาล';if(r.inside)return k.t==='monk'?monkInDo(k):(k.t==='teacher'&&r.inside==='x'&&dormNow()?'พักผ่อนอยู่ที่หอพักครู':k.t==='teacher'?(teachOff(k.id)?'พักอยู่ในห้องพักครู':teaching(k.id)?'กำลังสอนวิชา'+SUBJ[curSubj().s].n:'อยู่ในห้องเรียน'):'อยู่ในห้องเรียน');if(r.loc==='alms')return 'กำลังบิณฑบาตตามบ้าน';if(r.loc==='flag')return 'ยืนเคารพธงชาติ';if(r.loc==='sweep')return 'กำลังกวาดลานวัด';if(r.loc==='drum')return 'กำลังตีกลองบอกว่าพรุ่งนี้วันพระ';if(r.loc==='water')return 'กำลังรดน้ำต้นไม้ในวัด';if(r.loc==='sit')return 'กำลังนั่งสมาธิ';return r.moving?'กำลังเดินอยู่':'อยู่ข้างนอก'}
 function skMenu(k){const st=S.npc[k.id],hr=hearts(k.id),monk=k.t==='monk';
  if(k.id==='tanto'&&!st.intro){st.intro=1;save();return say(k,TANTO_INTRO,()=>skMenu(k))}
- const head=h('div',{class:'ncard'},npcPortrait(k,3),h('div',{},h('b',{},k.name),h('div',{class:'sub'},k.job+' • '+skActivity(k)),h('div',{class:'hearts'},heartStr(hr))));
+ const head=h('div',{class:'ncard'},npcPortrait(k,3),h('div',{},h('b',{},k.name),h('div',{class:'sub'},k.job+' • '+skActivity(k)),monk?null:ecoLine(k.id),h('div',{class:'hearts'},heartStr(hr))));
  const it=[{t:'💬 คุยเล่น',fn:()=>skChat(k)},{t:(monk?'🙏 ถวายของ':'🎁 ให้ของขวัญ')+(st.gifted?' (วันนี้ให้แล้ว)':''),fn:()=>giftPick(k)}];
  if(monk){it.push({t:'🪷 ขอฟังธรรม'+(S.teachDay===S.day?' (วันนี้ฟังแล้ว)':''),fn:()=>monkTeach(k)},{t:'📜 ถามเรื่องพระวินัย',fn:()=>monkVinMenu(k)});
   if(patDay()){it.push({t:patNow()?'🕯️ ร่วมฟังสวดพระปาติโมกข์ (อุโบสถ)'+(S.patCer===S.day?' (คืนนี้ฟังแล้ว)':''):'🕯️ คืนนี้สวดพระปาติโมกข์ เวลา 20:00–22:00 น.',fn:()=>{if(!patNow())return toast('🕯️ พระสงฆ์จะประชุมสวดพระปาติโมกข์ในอุโบสถ เวลา 20:00–22:00 น. มาร่วมฟังตอนนั้นนะ',3600);closeM();patCeremony(k)}})}
@@ -10270,6 +10270,7 @@ function skMenu(k){const st=S.npc[k.id],hr=hearts(k.id),monk=k.t==='monk';
   if(monk&&S.gender==='m')it.push({t:'📝 สอบพระวินัย'+(S.examPass?' (สอบผ่านแล้ว 🏅)':S.examDay===S.day?' (วันนี้สอบแล้ว)':''),fn:()=>monkExam(k)});
   if(wanPhra()&&!festToday()&&k.r&&k.r.inside==='temple'&&S.min/60>=18&&S.min/60<20)it.push({t:'🕯️ ฟังเทศน์วันพระ'+(S.wpDay===S.day?' (วันนี้ฟังแล้ว)':''),fn:()=>{closeM();monkSermon(k)}})}
  if(monk&&k.r&&k.r.loc==='alms'&&!k.r.inside)it.push({t:'🍚 ใส่บาตร (ใช้ของในกระเป๋า)'+(S.almsDay===S.day?' (วันนี้ใส่แล้ว)':''),dis:S.almsDay===S.day||!almsAny(),fn:()=>{closeM();almsPick(k)}});
+ if(k.id in ECO_KIDS)it.push(ecoKidItem(k,()=>skMenu(k)));
  if(k.id==='pim'&&eth()==='jp')it.splice(1,0,...lsMenuItems('pim'));
  it.push({t:'ปิด',alt:1,fn:closeM});card('','',it,head)}
 
@@ -16962,19 +16963,51 @@ function spend(n){{const o=ecoShopOwner();if(o&&n>0)ecoAdd(o,n)}const short=Math
    [เงินตั้งต้น, รายได้ต่อวันจากอาชีพ] • ทุกวันมีรายได้ กินใช้ และจับจ่ายกันเอง • ซื้อของร้านเขา = เงินเข้ากระเป๋าเขา • ขายของให้ร้าน = ร้านต้องมีเงินพอ */
 const ECO_W={daeng:[15000,4000],chai:[12000,900],gafiew:[10000,900],baitoey:[9000,900],laddaa:[6000,700],mali:[8000,1500],khaohom:[4500,600],praew:[4000,500],kla:[3500,500],thee:[3000,450],tachat:[2500,300],namfon:[2200,300],phum:[1800,350],tian:[1500,150],tonkla:[600,100]};
 const ECO_SHOP={grocery:'daeng',clothes:'laddaa',flower:'mali'};
-const ecoW=id=>ECO_W[id]||[2000,300];
+const ecoW=id=>ECO_W[id]||ECO_W2[id]||[2000,300];
+const ECO_W2={cw3:[20000,1500],cs_gold:[18000,1200],cs_bank:[6000,800],cs_police:[5000,700],cs_nurse:[4500,650],ht2:[2500,350],ht4:[5000,700],ht5:[4000,600],ht7:[9000,900],ht11:[600,120],cw4:[600,120],pim:[4000,600]};
+const ECO_KIDS={kluay:'chai',fah:'daeng',ht3:''},ECO_KMAX=500;
+/* คนขาย → [ของ, ราคา] • ชาวบ้าน/ชาวเมืองจ่ายเงินให้คนขายโดยตรง */
+const ECO_GOODS={daeng:[['ข้าวสาร',45],['ของใช้ในบ้าน',60],['ไข่ไก่',35],['น้ำดื่ม',10]],gafiew:[['นมสด',25],['ข้าวกล้อง',50]],phum:[['ปลาสด',70]],mali:[['ดอกไม้',50],['พวงมาลัย',20]],laddaa:[['เสื้อผ้า',250],['ซ่อมผ้า',40]],baitoey:[['ยาสามัญ',60]],khaohom:[['งานไม้',180]],praew:[['ค่าฟิตเนส',100]],ht2:[['ขนมไทย',25]],ht4:[['กาแฟ',45]],ht8:[['ซ่อมรถ',120]],ht9:[['ตัดผม',80]],ht10:[['ค่าสามล้อ',30]],ht12:[['พวงมาลัย',20]],cw6:[['ผลไม้',40]]};
+const ECO_FOOD=['daeng','gafiew','phum','ht2','cw6','ht4'];
+const ECO_SNACK=[['น้ำหวาน',10],['ไอติม',10],['นมกล่อง',12],['ขนมปังปิ้ง',15],['ลูกชิ้นปิ้ง',20],['ขนมไทย',25]];
+function ecoPeople(){const a=[],add=(n,g)=>{if(n&&n.id&&!a.some(x=>x.id===n.id))a.push({id:n.id,name:n.name,job:n.job||'',g,kid:n.id in ECO_KIDS})};
+ NPCS.forEach(n=>add(n,'ชาวบ้าน'));SK.filter(k=>k.t!=='monk').forEach(n=>add(n,'ชาวบ้าน'));HTR.forEach(n=>add(n,'ชาวเมือง'));CTW.forEach(n=>add(n,'ชาวเมือง'));CTS.forEach(n=>add(n,'ชาวเมือง'));return a}
 function ecoSt(){let e=S.eco;if(!e||typeof e!=='object'||!e.m||typeof e.m!=='object')e=S.eco={m:{},d:S.day,you:0,npc:0};
- NPCS.forEach(n=>{const v=e.m[n.id];e.m[n.id]=(typeof v==='number'&&v>=0&&v<1e9)?Math.floor(v):ecoW(n.id)[0]});
+ const num=v=>typeof v==='number'&&v>=0&&v<1e9;
+ for(const k of ['b','buy','io'])if(!e[k]||typeof e[k]!=='object')e[k]={};
+ ecoPeople().forEach(p=>{const kid=p.kid;e.m[p.id]=num(e.m[p.id])?Math.floor(e.m[p.id]):kid?60:ecoW(p.id)[0];if(kid)e.m[p.id]=Math.min(ECO_KMAX,e.m[p.id]);e.b[p.id]=num(e.b[p.id])?Math.floor(e.b[p.id]):kid?0:ecoW(p.id)[0]});
  if(!(e.d>=0)||e.d>S.day)e.d=S.day;if(!(e.you>-1e12))e.you=0;if(!(e.npc>=0))e.npc=0;
  if(S.day-e.d>30)e.d=S.day-30;
  while(e.d<S.day){e.d++;ecoDay(e)}
  return e}
-function ecoDay(e){const ids=NPCS.map(n=>n.id),wt=ids.map(i=>i==='daeng'?5:(i==='mali'||i==='laddaa'||i==='praew'||i==='baitoey'||i==='khaohom')?2:1),tot=wt.reduce((a,b)=>a+b,0);
- e.you=0;e.npc=0;
- ids.forEach(id=>{const [base,wage]=ecoW(id);e.m[id]+=wage;e.m[id]=Math.max(0,e.m[id]-Math.round(wage*.5+Math.max(0,e.m[id]-base)*.15))});
- ids.forEach(id=>{const amt=Math.floor(e.m[id]*.08);if(amt<1)return;let r=Math.random()*tot,i=0;while(i<ids.length-1&&(r-=wt[i])>0)i++;const to=ids[i]===id?ids[(i+1)%ids.length]:ids[i];e.m[id]-=amt;e.m[to]+=amt;e.npc+=amt})}
+function ecoDay(e){const P2=ecoPeople(),rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+ e.you=0;e.npc=0;e.buy={};e.io={};
+ const pay=(id,to,name,price,q)=>{q=Math.min(q,Math.floor(e.m[id]/price));if(q<1)return;const t=q*price;e.m[id]-=t;if(to in e.m)e.m[to]+=t;e.npc+=t;const L=e.buy[id]=e.buy[id]||[],o=L.find(x=>x[2]===name);if(o){o[1]+=t;o[3]+=q;o[0]=name+' ×'+o[3]}else L.push([name+(q>1?' ×'+q:''),t,name,q])};
+ /* รายได้จากอาชีพ − ค่าน้ำค่าไฟนอกหมู่บ้าน */
+ P2.filter(p=>!p.kid).forEach(p=>{const wage=ecoW(p.id)[1];e.m[p.id]+=wage-Math.round(wage*.5)});
+ /* ค่าขนมจากผู้ปกครอง: เงินติดตัวเด็กไม่เกินวงเงิน */
+ P2.filter(p=>p.kid).forEach(p=>{const par=ECO_KIDS[p.id];let v=Math.min(ECO_KMAX-e.m[p.id],20+rnd(31));if(par)v=Math.min(v,e.m[par]||0);if(v>0){e.m[p.id]+=v;if(par)e.m[par]-=v;e.io[p.id]={got:v}}});
+ /* ซื้อของ: อาหารทุกวัน + บางวันซื้อของอื่น */
+ P2.filter(p=>!p.kid).forEach(p=>{const budget=Math.floor(e.m[p.id]*.08),shop=list=>{const sellers=list.filter(s=>s!==p.id&&s in e.m),to=pick(sellers),[n,pr]=pick(ECO_GOODS[to]);pay(p.id,to,n,pr,Math.max(1,Math.min(20,Math.floor(budget/2/pr))))};
+  shop(ECO_FOOD);if(budget>60||Math.random()<.3)shop(Object.keys(ECO_GOODS))});
+ P2.filter(p=>p.kid).forEach(p=>{for(let i=0;i<1+rnd(2);i++){const [n,pr]=pick(ECO_SNACK);pay(p.id,'daeng',n,pr,1)}});
+ /* ธนาคาร: เงินสดเหลือเยอะก็ฝาก ขัดสนก็ถอน • เด็กหยอดออมทรัพย์โรงเรียน */
+ P2.forEach(p=>{const id=p.id,io=e.io[id]=e.io[id]||{};
+  if(p.kid){if(e.m[id]>300){e.m[id]-=100;e.b[id]+=100;io.dep=100}return}
+  const base=ecoW(id)[0],hi=Math.round(base*.7),lo=Math.round(base*.35);
+  if(e.m[id]>hi){const v=Math.ceil((e.m[id]-hi)*.4);e.m[id]-=v;e.b[id]+=v;io.dep=v}else if(e.m[id]<lo&&e.b[id]>0){const v=Math.min(e.b[id],lo-e.m[id]);e.b[id]-=v;e.m[id]+=v;io.wd=v}
+  if(e.b[id]>base*6)e.b[id]-=Math.round((e.b[id]-base*6)*.1)});
+ /* ลูกของเรา (ตั้งแต่วัยเรียน): ซื้อขนมจากค่าขนมที่เราให้ */
+ const k=S.kid;if(k&&k.mn>0){const can=ECO_SNACK.filter(x=>x[1]<=k.mn);if(can.length){const [n,pr]=pick(can);k.mn-=pr;e.m.daeng+=pr;k.ate=[n,pr,e.d]}}}
 const ecoHas=id=>ecoSt().m[id]||0;
 function ecoAdd(id,n){const e=ecoSt();if(!(id in e.m))return 0;const d=Math.max(-e.m[id],Math.floor(+n||0));e.m[id]+=d;e.you-=d;return d}
+const ecoB=v=>'฿'+Math.floor(v).toLocaleString('en-US');
+const ecoBought=id=>(ecoSt().buy[id]||[]).map(x=>x[0]+' '+ecoB(x[1])).join(', ');
+function ecoLine(id){const e=ecoSt(),t=ecoBought(id);return h('div',{class:'sub ecoln'},'👛 มีเงิน '+ecoB(e.m[id]||0)+' • 🏦 ฝาก '+ecoB(e.b[id]||0),t?h('div',{},'🛍️ ซื้อวันนี้: '+t):null)}
+/* 🪙 ให้ค่าขนมเด็ก: เงินติดตัวไม่เกิน ฿500 (ใช้ได้ทั้งเด็กในหมู่บ้าน/เมือง และลูกของเรา) */
+function ecoGiveKid(name,cur,add,back){const room=Math.max(0,ECO_KMAX-cur());
+ card('🪙 ให้ค่าขนม'+name,'ตอนนี้มี '+ecoB(cur())+' • ถือได้ไม่เกิน ฿'+ECO_KMAX,[...[20,50,100].map(v=>({t:'ให้ ฿'+v,dis:v>room||funds()<v,fn:()=>{if(v>ECO_KMAX-cur()||funds()<v)return;spend(v);add(v);sfx('coin');hud();save();toast('🪙 ให้ค่าขนม'+name+' ฿'+v);ecoGiveKid(name,cur,add,back)}})),{t:'กลับ',alt:1,fn:back}])}
+const ecoKidItem=(k,back)=>({t:'🪙 ให้ค่าขนม',fn:()=>ecoGiveKid(k.name,()=>ecoHas(k.id),v=>{ecoSt().m[k.id]+=v},back)});
 /* ร้านของชาวบ้านที่กำลังเปิดอยู่ (ดูจากการ์ดร้านบนจอ) */
 const ecoShopOwner=()=>{const c=document.querySelector('#modal .card[data-shop]');return c?ECO_SHOP[c.dataset.shop.split(':')[0]]||null:null};
 /* ขายให้ร้าน: คืนจำนวนชิ้นที่ร้านมีเงินพอรับซื้อ และจ่ายเงินจากกระเป๋าเจ้าของร้าน */
@@ -17049,9 +17082,12 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
    h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),s.to?h('div',{class:'bksr'},h('span',{},'ผู้รับ'),h('b',{},s.to)):null,
    h('div',{class:'bksr'},h('span',{},s.k==='loan'||s.k==='pay'?'หนี้คงเหลือ':'ยอดคงเหลือ'),h('b',{},f(s.left))),h('button',{class:'bkbtn',onclick:()=>go('home')},'เสร็จสิ้น')));
   return}
- if(bkV==='eco'){const e=ecoSt(),ls=NPCS.map(n=>({n,v:e.m[n.id]})).sort((x,y)=>y.v-x.v),mx=Math.max(1,ls[0].v),sum=ls.reduce((s,x)=>s+x.v,0);
-  root.append(head('เงินในหมู่บ้าน',true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:#12a05a'},h('div',{},h('small',{},'ชาวบ้านถือเงินรวม'),h('b',{},f(sum)),h('small',{},'วันนี้จับจ่ายกันเอง '+f(e.npc)+' • '+(e.you<0?'คุณจ่ายให้ชาวบ้าน '+f(-e.you):'คุณได้จากชาวบ้าน '+f(e.you))))),
-   h('div',{class:'bksec',style:'margin:0'},...ls.map(x=>h('div',{class:'bkeco',style:'padding:8px 0;border-bottom:1px solid #e4eae8'},h('div',{class:'bkcr'},h('span',{},h('b',{},x.n.name),h('small',{class:'bkdim',style:'margin-left:6px'},x.n.job)),h('b',{},f(x.v))),h('div',{class:'bkbar',style:'margin:6px 0 0'},h('i',{style:'background:#12a05a;width:'+Math.round(x.v/mx*100)+'%'})))))));
+ if(bkV==='eco'){const e=ecoSt(),ls=ecoPeople().map(p=>({p,v:e.m[p.id]||0,bk:e.b[p.id]||0}));
+  const sum=k=>ls.reduce((s,x)=>s+x[k],0),sec=(title,list)=>h('div',{class:'bksec',style:'margin:0'},h('div',{class:'bksh'},title),...list.sort((x,y)=>(y.v+y.bk)-(x.v+x.bk)).map(x=>{const io=e.io[x.p.id]||{},t=ecoBought(x.p.id);
+   return h('div',{class:'bkeco',style:'padding:8px 0;border-bottom:1px solid #e4eae8'},h('div',{class:'bkcr'},h('span',{},h('b',{},x.p.name),h('small',{class:'bkdim',style:'margin-left:6px'},x.p.kid?'เด็ก':x.p.job.split(' • ')[0])),h('b',{},f(x.v))),
+    h('small',{class:'bkdim',style:'display:block'},'🏦 ฝาก '+f(x.bk)+(io.dep?' • วันนี้ฝาก '+f(io.dep):'')+(io.wd?' • วันนี้ถอน '+f(io.wd):'')+(io.got?' • ได้ค่าขนม '+f(io.got):'')),t?h('small',{class:'bkdim',style:'display:block'},'🛍️ '+t):null)}));
+  root.append(head('เงินในหมู่บ้าน',true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:#12a05a'},h('div',{},h('small',{},'เงินสดรวม / เงินฝากรวม'),h('b',{},f(sum('v'))+' / '+f(sum('bk'))),h('small',{},'วันนี้ซื้อขายกันเอง '+f(e.npc)+' • '+(e.you<0?'คุณจ่ายให้ชาวบ้าน '+f(-e.you):'คุณได้จากชาวบ้าน '+f(e.you))))),
+   sec('🧒 เด็กๆ (ถือเงินไม่เกิน ฿'+ECO_KMAX+')',ls.filter(x=>x.p.kid)),sec('🏡 ชาวบ้าน',ls.filter(x=>!x.p.kid&&x.p.g==='ชาวบ้าน')),sec('🏙️ ชาวเมือง',ls.filter(x=>!x.p.kid&&x.p.g==='ชาวเมือง'))));
   return}
  /* ----- หน้าเลือกผู้รับ / รอปลายทางตอบรับ ----- */
  if(bkV==='xferTo'){const ps=MP.bank.peers();
@@ -17302,6 +17338,7 @@ function kidMenu(){const k=S.kid,a=kidAge(),it=[];
  const fd=have('milk')?'milk':have('bmilk')?'bmilk':have('egg')?'egg':null;
  it.push({t:(a<14?'🍼 ป้อนนม':'🍚 ให้อาหาร')+' (ใช้นมหรือไข่ 1 ชิ้น) '+(k.fd===S.day?'✔':''),dis:k.fd===S.day||!fd,fn:()=>{addInv(fd,-1);k.fd=S.day;k.j=Math.min(100,(k.j||0)+8);closeM();sfx('harvest');toast(k.n+'อิ่มแล้ว ยิ้มแป้นเลย 😊')}});
  if(a>=56&&a<280)it.push({t:'📚 ติวหนังสือให้ (วันละครั้ง) '+(k.st===S.day?'✔':''),dis:k.st===S.day,fn:()=>{k.st=S.day;k.j=Math.min(100,(k.j||0)+5);addXP('job',8);closeM();sfx('tap');toast(k.n+'ตั้งใจเรียนมาก')}});
+ if(a>=56&&a<280)it.push({t:'🪙 ให้ค่าขนม (มี '+ecoB(k.mn||0)+')'+(k.ate?' • ซื้อ'+k.ate[0]:''),fn:()=>ecoGiveKid(k.n,()=>k.mn||0,v=>{k.mn=(k.mn||0)+v},kidMenu)});
  it.push({t:'ปิด',alt:1,fn:closeM});
  card((k.g==='f'?'👧 ':'👦 ')+k.n,kidStage()+' • อายุ '+a+' วัน • ความผูกพัน '+(k.j||0)+'/100'+(a>=280?'\nเรียนจบแล้ว ช่วยงานฟาร์ม ไปตลาด และรดน้ำผักให้ทุกเช้า':a>=196?'\nไปโรงเรียนวันจันทร์–ศุกร์ หลังเลิกเรียนแวะตลาดกับลานเมือง ส่วนวันหยุดช่วยงานฟาร์ม':a>=112?'\nไปโรงเรียนวันจันทร์–ศุกร์ ช่วยรดน้ำผักให้ทุกเช้า':a>=56?'\nไปโรงเรียนวันจันทร์–ศุกร์':'')+kidNowTxt(),it).querySelector('.sub').style.whiteSpace='pre-line'}
 function kidMorning(){if(!S||!S.kid||kidAge()<112||S.kid.md===S.day)return;S.kid.md=S.day;let n=0;Object.keys(S.soil).filter(k=>!S.soil[k].w).slice(0,8).forEach(k=>{S.soil[k].w=true;n++});if(n)setTimeout(()=>toast('💧 '+S.kid.n+'ช่วยรดน้ำผักให้ '+n+' แปลง',3200),7000)}
@@ -18304,10 +18341,11 @@ function htTalk(n){const st=htSt(n),hr=hearts(n.id);
  const L=[pickFresh(pool,st,tier)];if(Math.random()<.6)L.push(pickFresh(seaPool(n.id),st,'sea'+season()));say(n,L)}
 function htMenu(n){const st=htSt(n),hr=hearts(n.id),home=!!(curInt&&(curInt.id==='hth_'+n.id||curInt.id===n.rm));
  const it=[{t:'💬 คุย',fn:()=>htTalk(n)},{t:'🎁 ให้ของขวัญ'+(st.gifted?' (วันนี้ให้แล้ว)':''),fn:()=>giftPick(n)}];if(n.svc)it.unshift({t:n.svc[0],fn:()=>{closeM();CT_SVC[n.svc[1]]()}});
+ if(n.id in ECO_KIDS)it.push(ecoKidItem(n,()=>htMenu(n)));
  if(home&&hr>=3){const done=st.sn===S.day;it.push({t:'🍵 รับของว่าง (พลังงาน +15)'+(done?' (วันนี้รับแล้ว)':''),dis:done,fn:()=>{st.sn=S.day;S.energy=Math.min(maxEn(),S.energy+15);try{hud()}catch(e){}save();sfx('heart');say(n,[n.snack],()=>toast('🍵 พลังงาน +15'))}})}
  else if(home)it.push({t:'🍵 รับของว่าง (ต้องสนิท 3 ดวงใจ)',dis:1,fn:()=>{}});
  it.push({t:'ปิด',alt:1,fn:closeM});
- card('','',it,h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name),h('div',{class:'sub'},n.job+' • '+(n.rm?'ประจำที่นี่':n.t==='ct'?'มหานคร':home?'อยู่บ้าน':'เมืองต้นทาง')),h('div',{class:'hearts'},heartStr(hr)))))}
+ card('','',it,h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name),ecoLine(n.id),h('div',{class:'sub'},n.job+' • '+(n.rm?'ประจำที่นี่':n.t==='ct'?'มหานคร':home?'อยู่บ้าน':'เมืองต้นทาง')),h('div',{class:'hearts'},heartStr(hr)))))}
 function htFurn(o,f){const n=HTR_BY[o.id.slice(4)];if(!n)return false;
  if(f.t==='bed'){toast('🛏️ เตียงนอนของ'+n.name+' ผ้าห่มพับเรียบร้อย');return true}
  if(f.t==='table'){toast('🪑 '+n.tbl);return true}
@@ -19752,10 +19790,10 @@ function npcMenu(n){
   if(n.id==='chai'&&S.pm&&S.pm.st==='married'&&S.pm.uid)it.push({t:S.pm.sep?'🏠 บ้านคู่: ตอนนี้ "แยกบ้าน" (แตะเพื่อกลับไปอยู่บ้านร่วมกัน)':'🏠 บ้านคู่: ตอนนี้ "อยู่บ้านร่วมกัน" (แตะเพื่อขอแยกบ้าน)',fn:()=>{closeM();if(!(typeof MP!=='undefined'&&MP.homeReq&&MP.homeReq(S.pm.sep?0:1)))toast('ต้องอยู่ในห้องออนไลน์กับคู่ของคุณ ถึงจะตกลงเรื่องบ้านได้')}});
   if(n.id==='chai'&&divorceMates().length)it.push({t:'💔 ขอหย่า (ทะเบียนสมรส)',fn:()=>divorceMenu(n)});
   gfBtn(n,it);it.push({t:'ปิด',alt:1,fn:closeM});
-  const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},'👛 มีเงิน ฿'+ecoHas(n.id).toLocaleString('en-US')),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
+  const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),ecoLine(n.id),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr))));
   return card('','',it,head);
  }
- const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),h('div',{class:'sub'},'👛 มีเงิน ฿'+ecoHas(n.id).toLocaleString('en-US')),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr)+(S.spouse===n.id?' 💍':S.engaged===n.id?' 💞':S.dating===n.id?' 💗':''))));
+ const head=h('div',{class:'ncard'},npcPortrait(n,3),h('div',{},h('b',{},n.name+(S.bday===n.id?' 🎂':'')),h('div',{class:'sub'},n.job+' • '+npcActivity(n)),ecoLine(n.id),h('div',{class:'sub'},persLine(n)),h('div',{class:'hearts'},heartStr(hr)+(S.spouse===n.id?' 💍':S.engaged===n.id?' 💞':S.dating===n.id?' 💗':''))));
  const it=[{t:'💬 คุยเล่น',fn:()=>talk(n)},{t:'🎁 ให้ของขวัญ'+(st.gifted?' (วันนี้ให้แล้ว)':''),fn:()=>giftPick(n)}];
  if(jobBtn)it.push(jobBtn);
  if(n.id==='yuri')it.push(...lsMenuItems('yuri'));
