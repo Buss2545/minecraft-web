@@ -13,11 +13,11 @@ const {boot,ok,done,ROOT,TMP}=require('./lib');
  for(const [q,n] of [[a,'ก้อย'],[b,'ต้น']])await q.E(`(()=>{S.name='${n}';const k=bankGet();k.bal=1000;k.log=[];save()})()`);
  let peers=[];for(let i=0;i<20&&!peers.length;i++){await a.p.bringToFront();await a.p.waitForTimeout(500);await b.p.bringToFront();await b.p.waitForTimeout(500);peers=await a.E("MP.bank.peers()")}
  ok(peers.length===1,'เห็นเพื่อนในห้องให้โอน');
- const app=async()=>{await a.E("(()=>{const c=h('div',{}),go=()=>{c.replaceChildren();bankApp(c,go)};go();window.__bk=c;show(c)})()");await a.p.waitForTimeout(200)};
+ const app=async()=>{await a.E("(()=>{const c=h('div',{class:'card'}),go=()=>{c.replaceChildren();bankApp(c,go)};go();window.__bk=c;show(c)})()");await a.p.waitForTimeout(200)};
  const tap=async t=>{await a.p.locator('#modal button',{hasText:t}).first().click();await a.p.waitForTimeout(250)};
  await a.p.bringToFront();await app();
  await a.p.screenshot({path:process.env.SHOT?process.env.SHOT+'/bank-home.png':path.join(TMP,'h.png')});
- await tap('โอนให้เพื่อน');await tap('👤');
+ await tap('💸 โอนเงิน');await tap('👤');
  await tap(/^1$/);await tap(/^00$/);await tap(/^0$/);await tap('ยืนยันโอน');
  await a.p.waitForTimeout(800);await b.p.bringToFront();await b.p.waitForTimeout(500);await a.p.bringToFront();await a.p.waitForTimeout(300);
  ok(await a.E("bankGet().bal")===0,'คนโอนถูกหักจากบัญชี');

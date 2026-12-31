@@ -8279,7 +8279,7 @@ function socWho(){const a=[];M.rp.forEach(r=>{if(r.name)a.push({id:r.id,uid:r.ui
   ui.gm=h('div',{class:'mcg o5'});c.append(ui.gm);
   c.append(h('div',{class:'mcHead'},'📥 ของที่ '+T.name+' ให้'));
   ui.gt=h('div',{class:'mcg o5'});c.append(ui.gt);
-  c.append(h('div',{class:'sub'},'💸 จะให้เงินกัน: เปิดแอปธนาคาร → โอนให้เพื่อน'));
+  c.append(h('div',{class:'sub'},'💸 จะให้เงินกัน: เปิดแอปธนาคาร → โอนเงิน'));
   c.append(h('div',{class:'mcHead'},'🎒 กระเป๋า (แตะ = ใส่ข้อเสนอ)'));
   ui.gb=h('div',{class:'mcg o5'});c.append(ui.gb,ui.inf);
   if(!T.ord.length)c.append(h('div',{class:'sub'},'(ยังไม่มีไอเทมในกระเป๋า)'));
@@ -17036,9 +17036,11 @@ function ecoGive(n,amt){const e=ecoSt(),b=bankGet();amt=Math.floor(+amt||0);if(!
  if(feel==='hate'){ecoPts(n,-10);ecoLog(n.name+' โอนคืนให้ ฿'+amt.toLocaleString('en-US'));save();return{feel,d:-10,msg:'“ขอบใจนะ แต่รับเงินแบบนี้ไม่ได้จริงๆ โอนคืนให้แล้ว”'}}
  b.bal-=amt;e.b[n.id]+=amt;e.you-=amt;const d=feel==='love'?(amt>=100?25:10):(amt>=100?10:4);ecoPts(n,d);ecoLog('โอนให้ '+n.name+' -฿'+amt.toLocaleString('en-US'));save();hud();
  return{feel,d,msg:feel==='love'?'“จริงเหรอ! ขอบคุณมากๆ เลย กำลังอยากได้พอดี”':'“ได้รับแล้วนะ ขอบคุณจ้า”'}}
-function ecoGiveMenu(n,back){const b=bankGet();if(ecoSent(n.id))return card('💸 โอนเงินให้'+n.name,'วันนี้โอนไปแล้ว พรุ่งนี้ค่อยโอนใหม่',[{t:'กลับ',alt:1,fn:back}]);
- card('💸 โอนเงินให้'+n.name,'เงินในบัญชีธนาคารของเรา '+ecoB(b.bal),[...[20,100,500].map(v=>({t:'โอน ฿'+v,dis:v>b.bal,fn:()=>{const r=ecoGive(n,v);if(!r)return;sfx(r.d>0?'coin':'tap');card('📱 '+n.name,r.msg+'\n\n'+(r.d>0?'💗 ความชอบเพิ่มขึ้น':'💔 ความชอบลดลง'),[{t:'ตกลง',fn:back}]).querySelector('.sub').style.whiteSpace='pre-line'}})),{t:'กลับ',alt:1,fn:back}])}
-const ecoXferItem=(n,back)=>({t:'💸 โอนเงินให้ (มือถือ)',fn:()=>ecoGiveMenu(n,back)});
+function ecoGiveMenu(n,back){if(ecoSent(n.id))return card('💸 โอนเงินให้'+n.name,'วันนี้โอนไปแล้ว พรุ่งนี้ค่อยโอนใหม่',[{t:'กลับ',alt:1,fn:back}]);
+ bkTo={id:n.id,name:n.name,npc:1};bkV='xfer';bkAmt='';
+ const c=h('div',{class:'card pop'}),body=h('div',{}),ref=()=>{body.replaceChildren();bankApp(body,ref)};
+ c.append(body,h('button',{class:'b alt',onclick:()=>{sfx('tap');bkV='home';back()}},'กลับไปคุยต่อ'));ref();show(c)}
+const ecoXferItem=(n,back)=>({t:'💸 โอนเงินให้ (แอปธนาคาร)',fn:()=>ecoGiveMenu(n,back)});
 /* เงินที่ชาวบ้านโอนมาให้ รอเรากดรับในแอปธนาคาร */
 const ECO_WHY=['ขอบคุณที่ช่วยเหลือกันนะ','ค่าขนมจ้า เก็บไว้กินอะไรอร่อยๆ','แบ่งกำไรวันนี้ให้','คืนน้ำใจคราวก่อน'];
 function ecoOffer(e){const l=ecoPeople().filter(p=>!p.kid&&S.npc[p.id]&&hearts(p.id)>=4&&e.b[p.id]>=50&&!e.in.some(o=>o.id===p.id));
@@ -17109,6 +17111,8 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
   pay:{t:'ชำระหนี้',ic:'✅',col:'#d6342c',max:()=>Math.min(b.debt,S.money),lab:'หนี้ค้างชำระ',sub:()=>f(b.debt),btn:'ยืนยันชำระหนี้',run:q=>{const bb=bankGet();S.money-=q;bb.debt-=q;bb.log.unshift('วันที่ '+S.day+' • ชำระหนี้ -'+f(q));return bb.debt}},
   xfer:{t:'โอนเงิน',ic:'💸',col:'#0b7bd0',max:()=>b.bal,lab:'โอนให้ '+(bkTo?bkTo.name:''),sub:()=>'ในบัญชี '+f(b.bal),btn:'ยืนยันโอน'}};
  const doXfer=q=>{const to=bkTo;if(!to)return;if(q>b.bal)return toast('เงินในบัญชีไม่พอ');
+  if(to.npc){const r=ecoGive(to,q);if(!r)return toast('วันนี้โอนให้'+to.name+'ไปแล้ว');
+   bkSlip={k:'xfer',q,to:to.name,no:refNo(),at:'วันที่ '+S.day+' เวลา '+stamp()+' น.',left:b.bal,msg:r.msg,d:r.d};bkAmt='';bkV='slip';sfx(r.d>0?'coin':'tap');return ref()}
   if(!MP.bank.peers().some(p=>p.id===to.id))return toast('⚠️ '+to.name+' ไม่อยู่ในห้องแล้ว');
   const slip={k:'xfer',q,to:to.name,no:refNo(),at:'วันที่ '+S.day+' เวลา '+stamp()+' น.'};
   bkV='xwait';bkAmt='';
@@ -17125,7 +17129,7 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
  /* ----- หน้าสลิป ----- */
  if(bkV==='slip'&&bkSlip){const s=bkSlip,K=kinds[s.k];
   root.append(head('ทำรายการสำเร็จ',false),h('div',{class:'bkslip'},h('div',{class:'bkok'},'✓'),h('div',{class:'bkst'},K.t+'สำเร็จ'),h('div',{class:'bksa'},f(s.q)),
-   h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),s.to?h('div',{class:'bksr'},h('span',{},'ผู้รับ'),h('b',{},s.to)):null,
+   h('div',{class:'bksr'},h('span',{},'วันที่-เวลา'),h('b',{},s.at)),h('div',{class:'bksr'},h('span',{},'เลขที่รายการ'),h('b',{},s.no)),h('div',{class:'bksr'},h('span',{},'บัญชี'),h('b',{},acct)),s.to?h('div',{class:'bksr'},h('span',{},'ผู้รับ'),h('b',{},s.to)):null,s.msg?h('div',{class:'bksr',style:'display:block'},h('b',{},s.msg),h('div',{},s.d>0?'💗 ความชอบเพิ่มขึ้น':'💔 เขาโอนคืน • ความชอบลดลง')):null,
    h('div',{class:'bksr'},h('span',{},s.k==='loan'||s.k==='pay'?'หนี้คงเหลือ':'ยอดคงเหลือ'),h('b',{},f(s.left))),h('button',{class:'bkbtn',onclick:()=>go('home')},'เสร็จสิ้น')));
   return}
  if(bkV==='eco'){const e=ecoSt(),ls=ecoPeople().map(p=>({p,v:e.m[p.id]||0,bk:e.b[p.id]||0}));
@@ -17136,8 +17140,13 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
    sec('🧒 เด็กๆ (ถือเงินไม่เกิน ฿'+ECO_KMAX+')',ls.filter(x=>x.p.kid)),sec('🏡 ชาวบ้าน',ls.filter(x=>!x.p.kid&&x.p.g==='ชาวบ้าน')),sec('🏙️ ชาวเมือง',ls.filter(x=>!x.p.kid&&x.p.g==='ชาวเมือง'))));
   return}
  /* ----- หน้าเลือกผู้รับ / รอปลายทางตอบรับ ----- */
- if(bkV==='xferTo'){const ps=MP.bank.peers();
-  root.append(head('โอนให้เพื่อน',true),h('div',{class:'bkfm'},...(ps.length?ps.map(p=>h('button',{class:'bkbtn bkpeer',style:'background:#0b7bd0',onclick:()=>{bkTo=p;go('xfer')}},'👤 '+p.name)):[h('div',{class:'bkfi',style:'border-left-color:#0b7bd0'},h('div',{},h('b',{},'ยังไม่มีเพื่อนออนไลน์'),h('small',{},'ต้องอยู่ห้องเดียวกันถึงจะโอนได้')))]),h('button',{class:'bkbtn',style:'background:#667',onclick:()=>{sfx('tap');ref()}},'🔄 ดูรายชื่อใหม่')));
+ if(bkV==='xferTo'){const ps=MP.bank.peers(),e=ecoSt(),hv=id=>S.npc[id]?hearts(id):0;
+  const npcs=ecoPeople().filter(p=>!p.kid&&p.id in e.b).sort((x,y)=>hv(y.id)-hv(x.id));
+  const row=(p,sub,dis,cls)=>h('button',{class:'bkbtn '+cls,disabled:!!dis,style:'background:#fff;color:#1d2b28;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;text-align:left'+(dis?';opacity:.5':''),onclick:()=>{bkTo=p;go('xfer')}},h('span',{},'👤 '+p.name),h('small',{class:'bkdim'},sub));
+  root.append(head('โอนเงิน',true),h('div',{class:'bkfm'},h('div',{class:'bksh'},'🌐 เพื่อนออนไลน์'),...(ps.length?ps.map(p=>row(p,'ผู้เล่น',false,'bkpeer')):[h('small',{class:'bkdim'},'ยังไม่มีเพื่อนอยู่ในห้องเดียวกัน')]),
+   h('button',{class:'bkbtn',style:'background:#667;margin:4px 0',onclick:()=>{sfx('tap');ref()}},'🔄 ดูรายชื่อใหม่'),
+   h('div',{class:'bksh',style:'margin-top:8px'},'🏡 ชาวบ้านและชาวเมือง'),h('small',{class:'bkdim'},'โอนได้คนละครั้งต่อวัน • บางคนไม่ชอบรับเงิน'),
+   ...npcs.map(p=>row({id:p.id,name:p.name,npc:1},ecoSent(p.id)?'โอนแล้ววันนี้':(hv(p.id)?'♥ '+hv(p.id):p.job.split(' • ')[0]),ecoSent(p.id),'bknpc'))));
   return}
  if(bkV==='xwait'){root.append(head('กำลังโอน',true),h('div',{class:'bkfm'},h('div',{class:'bkfi',style:'border-left-color:#0b7bd0'},h('span',{class:'bkfic'},'⏳'),h('div',{},h('b',{},'รอปลายทางตอบรับ…'),h('small',{},'ถ้าส่งไม่ถึงใน 10 วินาที จะคืนเงินเข้าบัญชี')))));return}
  /* ----- หน้ากรอกจำนวน (ฝาก/ถอน/กู้/ชำระ/โอน) ----- */
@@ -17160,7 +17169,7 @@ function bankApp(c,ref){const b=bankGet(),nf=n=>Math.floor(n).toLocaleString('en
    h('div',{class:'bkint'},'✨ ดอกเบี้ย '+(BANK_RATE*100).toFixed(1)+'%/วัน • วันนี้ ≈ +'+f(perDay)+' • สะสมแล้ว '+f(b.tot||0))),
   ...(ecoSt().in.length?[h('div',{class:'bksec bkin'},h('div',{class:'bksh'},'💌 เงินโอนรอรับ'),...ecoSt().in.map((o,i)=>{const n=ecoPeople().find(p=>p.id===o.id);return h('div',{style:'padding:6px 0;border-bottom:1px solid #e4eae8'},h('div',{class:'bkcr'},h('span',{},h('b',{},n?n.name:'?')),h('b',{},f(o.amt))),h('small',{class:'bkdim'},'“'+ECO_WHY[o.why|0]+'”'),
    h('div',{style:'display:flex;gap:6px;margin-top:4px'},h('button',{class:'bkbtn bktake',style:'background:#12805a;margin:0;flex:1',onclick:()=>{ecoAnswer(i,true);ref()}},'รับไว้'),h('button',{class:'bkbtn',style:'background:#778;margin:0;flex:1',onclick:()=>{ecoAnswer(i,false);ref()}},'ส่งคืน')))}))]:[]),
-  h('button',{class:'bkbtn bkxfer',style:'background:#0b7bd0;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('xferTo')},'💸 โอนให้เพื่อน'),
+  h('button',{class:'bkbtn bkxfer',style:'background:#0b7bd0;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('xferTo')},'💸 โอนเงิน'),
   h('button',{class:'bkbtn bkecob',style:'background:#12805a;margin:4px 16px;width:calc(100% - 32px)',onclick:()=>go('eco')},'📊 เงินในหมู่บ้าน'),
   h('button',{class:'bkauto'+(b.auto!==0?' on':''),style:'width:calc(100% - 32px);margin:4px 16px;padding:10px;border-radius:12px;font-weight:700;border:0;background:#fff;color:#1d2b28',onclick:()=>{const bb=bankGet();bb.auto=bb.auto===0?1:0;sfx('tap');save();ref()}},'📲 โอนจ่ายเมื่อเงินสดไม่พอ: '+(b.auto!==0?'เปิด ✅':'ปิด')),
   h('div',{class:'bkacts'},act('dep','⬇️','ฝากเงิน','#12a05a'),act('wd','⬆️','ถอนเงิน','#e07b00'),act('loan','💳','ขอสินเชื่อ','#5b4fe0'),act('pay','✅','ชำระหนี้','#d6342c')),
