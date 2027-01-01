@@ -13174,8 +13174,8 @@ function phBuild(){
 function phClose(){if(!phEl||!phEl.isConnected)return;clearTimeout(phTm);const p=phEl.querySelector('.phone');if(p.classList.contains('out'))return;p.classList.add('out');setTimeout(()=>{if(phEl&&phEl.isConnected)closeM()},220)}
 function phFill(o,anim){
  const scr=phEl.querySelector('.phscr'),ob=scr.querySelector('.phbody'),sc=ob&&ob.dataset.k===(phTab||'home')?ob.scrollTop:0,
-  hr=S.min/60,tm=gclk(),dead=batNow()<=0,app=PHAPPS.find(a=>a.k===(dead?(phTab='bat'):phTab));
- scr.className='phscr '+phWall(hr);scr.style.background=app?app.c:'';
+  hr=S.min/60,tm=gclk(),dead=batNow()<=0,app=PHAPPS.find(a=>a.k===(dead?(phTab='bat'):phLow()&&PH_LOW.includes(phTab)?(phTab=null):phTab));
+ scr.className='phscr '+phWall(hr);scr.style.background=app?app.c:'';scr.style.filter=phLow()?'grayscale(1) contrast(.85)':'';
  const st=h('div',{class:'phst'},h('b',{class:'gclk'},tm),h('span',{class:'phsg'},h('i'),h('i'),h('i'),h('i'),h('u',{},batIc()))),
   bar=h('div',{class:'phbar',onclick:()=>{sfx('tap');if(app&&!dead){phTab=null;phFill(null,'home')}else phClose()}},h('i'));
  let main;
@@ -13183,7 +13183,8 @@ function phFill(o,anim){
   const wd=h('div',{class:'phwd'},h('div',{class:'phbig'},tm),h('div',{class:'phdt'},'วัน'+DAYN[dow()]+'ที่ '+dayIn()+' • '+SEASONS[season()]),h('div',{class:'phwx'},(S.rain?'🌧️ ฝนตก':(hr>=19||hr<6?'🌙 ท้องฟ้าโปร่ง':'☀️ แจ่มใส'))+'  💰 ฿'+S.money)),
    grid=h('div',{class:'phgrid'});
   PHAPPS.forEach((a,i)=>{const bd=a.k==='soc'&&!(S.social&&S.social.pd===S.day)?h('b',{class:'bd'},'1'):(a.k==='health'&&S.hunread>0?h('b',{class:'bd'},String(Math.min(9,S.hunread))):null);
-   grid.append(h('button',{class:'phic','aria-label':a.n,onclick:e=>{sfx('tap');const r=e.currentTarget.getBoundingClientRect(),s=scr.getBoundingClientRect();phTab=a.k;phFill({x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2},'open')}},
+   const off=phLow()&&PH_LOW.includes(a.k);
+   grid.append(h('button',{class:'phic'+(off?' phoff':''),style:off?'opacity:.35':'','aria-label':a.n,onclick:e=>{if(off){sfx('err');return toast('เครื่องแบตไม่จำกัดเปิดแอปนี้ไม่ได้ สลับเครื่องได้ที่แอปแบตเตอรี่')}sfx('tap');const r=e.currentTarget.getBoundingClientRect(),s=scr.getBoundingClientRect();phTab=a.k;phFill({x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2},'open')}},
     h('div',{class:'t',style:'background:'+a.c+';animation-delay:'+(.05*i)+'s'},a.ic,bd),h('span',{},a.n)))});
   main=h('div',{class:'phhm',style:anim==='home'?'':'animation:none'},wd,grid);
  }else{
@@ -13797,23 +13798,29 @@ function smsApp(c){const m=smsGet(),x=(m.bad?SMS_BAD:SMS_OK)[m.i],ref=()=>phoneA
 const batAbs=()=>S.day*1500+S.min;
 /* รุ่นมือถือ: [ชื่อ, ราคา, ใช้ได้กี่นาทีเกม, ชาร์จเต็มกี่นาทีเกม] • แบตสำรอง: จุ 200% (ชาร์จมือถือได้ 2 รอบ) ใช้ได้ทุกที่ เติมเองตอนเสียบชาร์จในบ้าน */
 const PH_MOD=[['รุ่นมาตรฐาน',500,1800,90],['รุ่นแบตอึด',2500,2880,70],['รุ่นโปร แบตอึดสุด',6000,4320,45]],PB_PRICE=800,PB_CAP=200;
-const phMod=()=>PH_MOD[S&&S.phm>0?Math.min(PH_MOD.length-1,S.phm|0):0];
+/* ♾️ เครื่องแบตไม่จำกัด: แลกกับคุณภาพ (จอขาวดำ แอปหนักๆ ใช้ไม่ได้) • ♾️ แอดมิน (S.batInf): แบตไม่หมดโดยใช้ได้ครบทุกแอป */
+const PH_INF=1500,PH_LOW=['soc','web','cam','stk','strm'];
+const phLow=()=>!!(S&&S.phinf&&S.phinfOwn),batInf=()=>!!(S&&(S.batInf||phLow()));
+const phUseInf=v=>{batNow();S.phinf=v?1:0;S.bt=batAbs();S.bchg=0;S.pbon=0;save();toast(v?'📱 ใช้เครื่องแบตไม่จำกัดแล้ว (จอขาวดำ บางแอปใช้ไม่ได้)':'📱 กลับมาใช้เครื่องหลักแล้ว')};
+const phMod=()=>phLow()?['เครื่องแบตไม่จำกัด (จอเรียบง่าย)',PH_INF,1800,90]:PH_MOD[S&&S.phm>0?Math.min(PH_MOD.length-1,S.phm|0):0];
 const pbLeft=()=>S&&have('powerbank')?Math.max(0,Math.min(PB_CAP,typeof S.pb==='number'?S.pb:PB_CAP)):0;
 function batNow(){if(!S)return 100;if(typeof S.bat!=='number')S.bat=100;if(typeof S.bt!=='number')S.bt=batAbs();
+ if(batInf()){S.bat=100;S.bt=batAbs();S.bchg=0;S.pbon=0;return 100}
  const dt=Math.max(0,Math.min(6000,batAbs()-S.bt));
  if(dt>0){const M2=phMod(),fill=100/M2[3];let r;
   if(S.bchg){const ch=scene==='w'?Math.min(dt,45):dt;r=ch*fill;if(scene==='w')S.bchg=0;if(have('powerbank'))S.pb=Math.min(PB_CAP,pbLeft()+ch*fill)}
   else{r=-dt*(100/M2[2]);if(S.pbon&&pbLeft()>0){const give=Math.max(0,Math.min(dt*fill,pbLeft(),100-Math.max(0,S.bat+r)));r+=give;S.pb=pbLeft()-give}}
   S.bat=Math.max(0,Math.min(100,S.bat+r));S.bt=batAbs();if(S.pbon&&pbLeft()<=0)S.pbon=0}
  return Math.round(S.bat)}
-const batIc=()=>{const b=batNow();return(S.bchg||S.pbon?'🔌':b<=15?'🪫':'🔋')+b+'%'};
-function batApp(c){const b=batNow(),home=scene!=='w',on=!!S.bchg,M2=phMod(),hrs=Math.round(M2[2]/60),pb=have('powerbank'),pon=!!S.pbon;
+const batIc=()=>{const b=batNow();if(batInf())return'🔋∞';return(S.bchg||S.pbon?'🔌':b<=15?'🪫':'🔋')+b+'%'};
+function batApp(c){const b=batNow(),home=scene!=='w',on=!!S.bchg,M2=phMod(),hrs=Math.round(M2[2]/60), pb=have('powerbank'),pon=!!S.pbon,inf=batInf(),sw=S.phinfOwn?h('button',{class:'b alt phswap',style:'text-align:center;margin-top:6px',onclick:()=>{phUseInf(!phLow());phoneApp('bat')}},phLow()?'📱 กลับไปใช้เครื่องหลัก':'♾️ สลับไปใช้เครื่องแบตไม่จำกัด'):null;
+ if(inf){c.append(h('div',{class:'row',style:'flex-direction:column;align-items:flex-start;gap:4px'},h('b',{style:'font-size:22px'},'🔋 ∞'),h('span',{style:'font-size:12.5px'},'📱 '+M2[0]),h('span',{style:'font-size:12.5px'},'แบตไม่มีวันหมด ไม่ต้องชาร์จ'+(phLow()?' • แลกกับจอขาวดำ และใช้แอป แสนสุข เบราว์เซอร์ กล้อง หุ้น สตรีมเมอร์ ไม่ได้':' (แอดมินเปิดไว้)')),...(sw?[sw]:[])));return}
  c.append(h('div',{class:'row',style:'flex-direction:column;align-items:flex-start;gap:4px'},
   h('b',{style:'font-size:22px'},(on||pon?'🔌 ':b<=15?'🪫 ':'🔋 ')+b+'%'),
   h('span',{style:'font-size:12.5px'},'📱 '+M2[0]),
   h('span',{style:'font-size:12.5px'},b<=0?'แบตหมด เครื่องดับ — เสียบชาร์จที่บ้าน'+(pb?' หรือต่อแบตสำรอง':'')+'ก่อนถึงจะใช้แอปอื่นได้':on?'กำลังชาร์จ • เต็มใน ~'+M2[3]+' นาทีเกม':pon?'กำลังชาร์จจากแบตสำรอง เดินไปไหนก็ได้':'ใช้ได้ราว '+hrs+' ชม.เกมถ้าไม่ชาร์จ • ไลฟ์นอกบ้านกินแบต 20%'),
   h('button',{class:'b',style:'text-align:center;margin-top:6px',disabled:!home&&!on,onclick:()=>{if(scene==='w'&&!S.bchg){toast('ต้องอยู่ในบ้านถึงจะเสียบชาร์จได้');sfx('err');return}batNow();S.bchg=S.bchg?0:1;S.bt=batAbs();save();sfx('tap');phoneApp('bat')}},on?'🔌 ถอดสายชาร์จ':home?'🔌 เสียบชาร์จ':'อยู่นอกบ้าน ชาร์จไม่ได้'),
-  pb?h('button',{class:'b pbbtn',style:'text-align:center;margin-top:6px',disabled:!pon&&(pbLeft()<=0||on),onclick:()=>{batNow();S.pbon=S.pbon?0:1;S.bt=batAbs();save();sfx('tap');phoneApp('bat')}},(pon?'⏏️ ถอดแบตสำรอง':'🔋 ชาร์จจากแบตสำรอง')+' (เหลือ '+Math.round(pbLeft())+'%)'):h('span',{style:'font-size:12px'},'มีแบตสำรองขายที่ร้านมือถือ ใช้ชาร์จตอนอยู่นอกบ้านได้')))}
+  pb?h('button',{class:'b pbbtn',style:'text-align:center;margin-top:6px',disabled:!pon&&(pbLeft()<=0||on),onclick:()=>{batNow();S.pbon=S.pbon?0:1;S.bt=batAbs();save();sfx('tap');phoneApp('bat')}},(pon?'⏏️ ถอดแบตสำรอง':'🔋 ชาร์จจากแบตสำรอง')+' (เหลือ '+Math.round(pbLeft())+'%)'):h('span',{style:'font-size:12px'},'มีแบตสำรองขายที่ร้านมือถือ ใช้ชาร์จตอนอยู่นอกบ้านได้'),...(sw?[sw]:[])))}
 function strLiveIrl(ref,b){const t=strGet();
  if(batNow()<20){toast('🪫 แบตเหลือไม่ถึง 20% ไลฟ์ไม่ได้ ไปชาร์จที่บ้านก่อน');sfx('err');return}
  if(scene!=='w'){toast('ออกไปนอกบ้านก่อนถึงจะไลฟ์สดจากมือถือได้');sfx('err');return}
@@ -21451,6 +21458,8 @@ function shop(id,tab){
    else rowBuy(c,'📱 โทรศัพท์มือถือ',500,()=>{addInv('phone',1);toast('ได้โทรศัพท์แล้ว! แตะ 📱 มุมขวาบน');ref()});
    if(have('phone'))PH_MOD.forEach((m,i)=>{if(!i)return;const cur=S.phm|0;if(cur>=i)shopItem(c,{ic:'📱',nm:'มือถือ'+m[0],ds:'ใช้ได้ '+m[2]/60+' ชม.เกม • ชาร์จเต็ม '+m[3]+' นาทีเกม',btn:cur===i?'✔ ใช้อยู่':'✔ มีรุ่นดีกว่าแล้ว',dis:true});
     else rowBuy(c,'📱 เปลี่ยนเป็น'+m[0]+' (ใช้ได้ '+m[2]/60+' ชม.เกม • ชาร์จเต็ม '+m[3]+' นาที)',m[1],()=>{batNow();S.phm=i;save();toast('ได้มือถือ'+m[0]+'แล้ว! แบตอึดขึ้น');ref()})});
+   if(have('phone')){if(S.phinfOwn)shopItem(c,{ic:'♾️',nm:'เครื่องแบตไม่จำกัด',ds:'จอขาวดำ บางแอปใช้ไม่ได้ • สลับได้ที่นี่หรือแอปแบตเตอรี่',btn:phLow()?'ใช้เครื่องหลัก':'สลับมาใช้',fn:()=>{phUseInf(!phLow());ref()}});
+    else rowBuy(c,'♾️ เครื่องแบตไม่จำกัด (จอขาวดำ ใช้โซเชียล เบราว์เซอร์ กล้อง หุ้น สตรีมไม่ได้)',PH_INF,()=>{S.phinfOwn=1;phUseInf(true);ref()})}
    if(have('powerbank'))shopItem(c,{ic:'🔋',nm:'แบตสำรอง',ds:'ต่อได้จากแอปแบตเตอรี่ • เติมเองตอนเสียบชาร์จที่บ้าน',btn:'✔ มีแล้ว',dis:true});
    else rowBuy(c,'🔋 แบตสำรอง (ชาร์จมือถือนอกบ้านได้ 2 รอบ)',PB_PRICE,()=>{addInv('powerbank',1);S.pb=PB_CAP;toast('ได้แบตสำรองแล้ว! ต่อได้ที่แอปแบตเตอรี่ในมือถือ');ref()});
    if(have('radio'))shopItem(c,{ic:'📻',nm:'วิทยุออนไลน์',ds:'เปิด/ปิดได้ในกระเป๋า (แตะไอเทมวิทยุ)',btn:'✔ มีแล้ว',dis:true});
@@ -22257,6 +22266,7 @@ function adminPanel(){const done=m=>{save();hud();updTools();toast('✅ '+m)},B=
   B('bal','🌬️ แอดมินลม: '+(S.windOv?'ตั้งเอง ลม'+WDIR8[S.windOv.i]+' '+S.windOv.s+'%':'อัตโนมัติ'),()=>{const v=prompt('ตั้งลม: ทิศ(0-7: 0เหนือ 1ตอ.เฉียงเหนือ 2ตะวันออก 3ตอ.เฉียงใต้ 4ใต้ 5ตต.เฉียงใต้ 6ตะวันตก 7ตต.เฉียงเหนือ) เว้นวรรค ความแรง(0-100)\nเช่น 6 70 • เว้นว่าง = อัตโนมัติ');if(v===null)return;const p=v.trim().split(/\s+/).map(Number);if(!v.trim())delete S.windOv;else if(p.length>=2&&p[0]>=0&&p[0]<=7&&p[1]>=0&&p[1]<=100)S.windOv={i:Math.round(p[0]),s:Math.round(p[1])};else return toast('รูปแบบไม่ถูก เช่น 6 70');save();closeM();adminPanel();toast('✅ ตั้งลมแล้ว')}),
   B('bal','⚖️ รางวัลหวย: '+bal().lot+'%',()=>balSet('lot','เงินรางวัลหวย เป็น % — 100 = ปกติ',0,400)),
   B('bal','⚖️ เงินเทศกาล/แต่งงาน/ของขวัญ: '+bal().fest+'%',()=>balSet('fest','เงินจากเทศกาล ประกวดผลผลิต งานแต่งงาน และของขวัญความสนิท เป็น % — 100 = ปกติ',0,400)),
+  B('bal','🔋 แบตมือถือไม่จำกัด (แอดมิน): '+(S.batInf?'เปิด':'ปิด'),()=>{batNow();S.batInf=S.batInf?0:1;S.bt=batAbs();save();closeM();adminPanel()}),
   B('bal','🔄 สลับอุปกรณ์อัตโนมัติ: '+(OPT.autoTool?'เปิด':'ปิด'),()=>{OPT.autoTool=OPT.autoTool?0:1;persistOpt();AT.sig='';closeM();adminPanel()}),
   B('bal','🎣 ดึงปลาอัตโนมัติ: '+(OPT.autoReel?'เปิด':'ปิด')+arLabel(),()=>{OPT.autoReel=OPT.autoReel?0:1;persistOpt();closeM();adminPanel()}),
   B('bal','🎣 ดึงปลาอัตโนมัติ: รอบละ '+bal().arMax+' ครั้ง',()=>balSet('arMax','ดึงปลาอัตโนมัติ ใช้ติดต่อกันได้กี่ครั้งต่อรอบ (ค่าเดิม 20)',1,999)),
