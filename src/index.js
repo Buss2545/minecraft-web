@@ -1,7 +1,8 @@
 import { GameRoom } from "./room.js";
+import { ZedRoom } from "./zed.js";
 import { AccountHub, authApi, whoami, getLocks, profileOf, guestLeft, gidOf } from "./auth.js";
 
-export { GameRoom, AccountHub };
+export { GameRoom, AccountHub, ZedRoom };
 
 const UID_OK = /^[A-Za-z0-9_\-]{6,40}$/;
 // ส่งต่อคำขอให้ห้อง/DO พร้อมตัวตนที่ "เซิร์ฟเวอร์ตรวจแล้ว" (ลบหัว x-auth-* ที่ผู้ใช้ส่งมาเองทิ้งก่อนเสมอ กันปลอมสิทธิ์)
@@ -180,6 +181,12 @@ export default {
         })
       );
       return Response.json({ rooms, max: ROOM_MAX }, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (url.pathname.startsWith("/zed/")) { // เกมซอมบี้: ห้องตามรหัสที่ผู้เล่นตั้งเอง
+      const code = url.pathname.slice(5);
+      if (!/^[A-Z0-9]{4,8}$/.test(code)) return new Response("bad room", { status: 400 });
+      return env.ZED_ROOMS.get(env.ZED_ROOMS.idFromName(code)).fetch(request);
     }
 
     if (url.pathname.startsWith("/ws/")) {
