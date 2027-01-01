@@ -106,6 +106,10 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
 #title .sws .pill{padding:3px 9px;font-size:12px;min-width:30px}
 #title .sws .sel{outline:3px solid #c0442a;outline-offset:1px}
 .sws.step{align-items:center;flex-wrap:nowrap}.sws.step b{flex:1;text-align:center;font-size:12px;line-height:1.3}
+
+#ctx{display:none;position:fixed;right:6px;top:56px;z-index:3;flex-direction:column;gap:4px;width:min(170px,44vw);max-height:calc(100vh - 310px);overflow:auto;padding:8px;background:linear-gradient(#fbeecb,#efd59c);color:#3a2410;border:3px solid #5a2d0c;border-radius:10px;box-shadow:0 5px 0 #0007;touch-action:pan-y}
+#ctx b{text-align:center;font-size:13px}#ctx button{flex:none;padding:5px 7px;font-size:12px;line-height:1.35;text-align:left}#ctx button.pad{outline:3px solid #c0442a}
+@media (max-height:480px){#ctx{top:8px;max-height:calc(100vh - 70px);right:200px;width:190px}}
 </style>
 </head>
 <body>
@@ -115,8 +119,9 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
   <div id="top"><button id="bBag">กระเป๋า</button><button id="bMap">แผนที่</button><button id="bMenu">เมนู</button></div>
   <div id="goal"></div><div id="msg"></div><div id="prompt"></div>
   <div id="tools"></div>
+  <div id="ctx"></div>
   <div id="stick"><div id="knob"></div></div>
-  <div id="acts"><button id="bAtk">ทำ</button><button id="bUse">ใช้</button><button id="bBar">กั้น</button><button id="bSneak">ย่อง</button><button id="bRun">วิ่ง</button></div>
+  <div id="acts"><button id="bAtk">ทำ</button><button id="bUse">เลือก</button><button id="bBar">กั้น</button><button id="bSneak">ย่อง</button><button id="bRun">วิ่ง</button></div>
 </div>
 <div id="ov"><div id="box"></div></div>
 <div id="title"><div class="card">
@@ -132,7 +137,7 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
   <input id="code" maxlength="8" placeholder="เช่น SONG99" autocapitalize="characters">
   <button id="bJoin">เข้าห้อง</button>
   <p id="tmsg" style="margin-top:8px;color:#ff9d86"></p>
-  <p style="opacity:.7;font-size:12px;margin-top:12px">คอม: เดิน WASD • วิ่ง Shift • ย่อง C • โจมตี คลิก/Space • ใช้ E • กั้น B • กระเป๋า I • แผนที่ M</p>
+  <p style="opacity:.7;font-size:12px;margin-top:12px">คอม: เมนูเลือก Q หรือคลิกขวา • เดิน WASD • วิ่ง Shift • ย่อง C • โจมตี คลิก/Space • ใช้ E • กั้น B • กระเป๋า I • แผนที่ M</p>
   <p style="margin-top:10px"><a href="/" style="color:#b9d0a8">กลับหน้าแรก</a></p>
 </div></div>
 <script>
@@ -247,8 +252,15 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- การกระทำต่อโลก (เจ้าของห้องเป็นผู้ตัดสิน คนอื่นส่งคำขอไป) ---------- */
 function act(a){if(isHost())applyAct(a,MYID);else send(Object.assign({to:HOSTID},a))}
 function applyAct(a,from){
- if(a.t==='door'){const d=doorOf(a.x,a.y);if(!d||d.br)return;
-  if(a.op==='toggle'){if(d.pl)return;d.o=d.o?0:1}else if(a.op==='bar'&&d.pl<3){d.pl++;d.o=0;d.hp+=70;noise(a.x,a.y,9)}sendWorld();checkStage()}
+ if(a.t==='door'){const d=doorOf(a.x,a.y);if(!d)return;const win=T(a.x,a.y)==='W';if(d.br&&!win)return;
+  if(a.op==='toggle'){if(d.pl||d.br)return;d.o=d.o?0:1;noise(a.x,a.y,3)}
+  else if(a.op==='bar'&&d.pl<3){d.pl++;d.o=0;d.hp=Math.max(0,d.hp)+70;noise(a.x,a.y,9)}
+  else if(a.op==='unbar'&&d.pl>0){d.pl--;d.hp=Math.max(1,d.hp-70);noise(a.x,a.y,7);reply(from,{t:'got',k:'plank'})}
+  else if(a.op==='smash'&&win&&!d.br&&!d.pl){d.br=1;d.o=0;noise(a.x,a.y,14)}
+  else if(a.op==='clear'&&win&&d.br)d.cl=1;
+  else if(a.op==='bash'&&!win&&!d.o){d.hp-=num(a.dmg,1,60);noise(a.x,a.y,14);if(d.pl&&d.hp<d.pl*70)d.pl--;if(d.hp<=0){d.br=1;d.pl=0}}
+  else return;
+  sendWorld();checkStage()}
  else if(a.t==='take'){const l=W.loot[a.c];if(!l)return;const i=l.indexOf(a.k);if(i<0)return;l.splice(i,1);reply(from,{t:'got',k:a.k});sendWorld()}
  else if(a.t==='put'){const l=W.loot[a.c];if(l&&IT[a.k]){l.push(a.k);sendWorld()}}
  else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg;z.stun=.35;move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'})}}
@@ -256,7 +268,7 @@ function applyAct(a,from){
  else if(a.t==='ate'){W.flags[a.w]=1;checkStage()}
  else if(a.t==='ev'){if(a.e==='radio'&&W.stage===1)setStage(2);else if(a.e==='luang'&&W.stage===2)setStage(3);else if(a.e==='abx'&&W.stage===3){setStage(4);reply(from,{t:'used',k:'abx'})}else if(a.e==='boat'&&W.stage===5){setStage(6);reply(from,{t:'used',k:'fuel'})}}}
 function reply(to,m){if(to===MYID)onMsg(Object.assign({from:MYID},m));else send(Object.assign({to},m))}
-const templeBars=()=>{const b=BLD.find(q=>q.name==='ศาลาวัดบางสนธยา');let n=0;for(const k in W.doors){const [x,y]=k.split(',').map(Number);if(W.doors[k].pl&&!W.doors[k].br&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)n++}return n};
+const templeBars=()=>{const b=BLD.find(q=>q.name==='ศาลาวัดบางสนธยา');let n=0;for(const k in W.doors){const [x,y]=k.split(',').map(Number);if(W.doors[k].pl&&(!W.doors[k].br||T(x,y)==='W')&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)n++}return n};
 function checkStage(){if(W.stage===0&&W.flags.ate&&W.flags.drank)setStage(1);if(W.stage===4&&templeBars()>=3&&!W.flags.night){W.flags.night=W.day+(W.min>=6*60?1:0);if(W.min<19*60&&W.min>=6*60)W.min=19*60;sendWorld();for(let i=0;i<8;i++)spawnZombie(nearSpawn(44,28,9));say('ค่ำแล้ว… เฝ้าศาลาให้ถึงเช้า')}}
 function noise(x,y,r){for(const z of Z)if(dist(z.x,z.y,x,y)<r){z.st=1;z.tx=x+Math.random()-.5;z.ty=y+Math.random()-.5;z.forget=9}}
 
@@ -292,8 +304,8 @@ function hostStep(dt){
   const sp=(z.st===2?(isNight()?2.15:1.65):z.st===1?1.25:.45)*dt;z.dir=[dx/l,dy/l];
   /* ติดประตู/หน้าต่าง → ทุบ */
   const ax=Math.floor(z.x+z.dir[0]*.55),ay=Math.floor(z.y+z.dir[1]*.55),c=T(ax,ay);
-  if((c==='D'||c==='W')&&z.st){const d=doorOf(ax,ay);if(!d.br&&!d.o){if(z.cd<=0){z.cd=1.1;d.hp-=7;if(d.pl&&d.hp<d.pl*70)d.pl--;if(d.hp<=0){d.br=1;d.pl=0}sendWorld(1)}continue}
-   if(c==='W'&&d.br){const nx=ax+.5+(ax+.5-z.x>0?.9:-.9)*Math.abs(z.dir[0]>z.dir[1]?1:0);if(z.cd<=0){z.cd=1.6;const ox=z.x,oy=z.y,vx=Math.round(z.dir[0]),vy=vx?0:Math.sign(z.dir[1]);z.x=ax+.5+vx;z.y=ay+.5+vy;if(blocked(z.x,z.y,.2)){z.x=ox;z.y=oy}}continue}}
+  if((c==='D'||c==='W')&&z.st){const d=doorOf(ax,ay);if(d.pl>0||(!d.br&&!d.o)){if(z.cd<=0){z.cd=1.1;d.hp-=7;if(d.pl&&d.hp<d.pl*70)d.pl--;if(d.hp<=0){d.br=1;d.pl=0}sendWorld(1)}continue}
+   if(c==='W'&&(d.br||d.o)){const nx=ax+.5+(ax+.5-z.x>0?.9:-.9)*Math.abs(z.dir[0]>z.dir[1]?1:0);if(z.cd<=0){z.cd=1.6;const ox=z.x,oy=z.y,vx=Math.round(z.dir[0]),vy=vx?0:Math.sign(z.dir[1]);z.x=ax+.5+vx;z.y=ay+.5+vy;if(blocked(z.x,z.y,.2)){z.x=ox;z.y=oy}}continue}}
   if(!move(z,z.dir[0]*sp,z.dir[1]*sp,.22)){if(z.st===0){z.tx=z.x;z.ty=z.y}else move(z,z.dir[1]*sp,-z.dir[0]*sp,.22)}
   for(const o of Z){if(o===z)continue;const ox=z.x-o.x,oy=z.y-o.y,od=ox*ox+oy*oy;if(od<.16&&od>1e-4)move(z,ox*dt,oy*dt,.22)}
  }}
@@ -309,20 +321,23 @@ function hurt(d,why){if(P.dead)return;P.hp-=d;P.sleep=0;search=null;if(P.hp<=0)d
 function die(why){P.dead=1;P.hp=0;
  const near=CONT.map((c,i)=>[i,dist(P.x,P.y,c.x+.5,c.y+.5)]).sort((a,b)=>a[1]-b[1])[0][0];
  P.bag.forEach(k=>act({t:'put',c:near,k}));P.bag=[];P.wp=null;store.del(SAVE+'_char');sendMe();if(isHost())saveGame();
- panel('<h2>คุณตายแล้ว</h2><p>'+esc(P.name)+' '+esc(why||'ไม่รอด')+' • อยู่ได้ถึงวันที่ '+W.day+' • กำจัดซอมบี้ '+P.kills+' ตัว</p><p>ของในกระเป๋าถูกทิ้งไว้ในตู้หรือรถที่ใกล้ที่สุด เนื้อเรื่องของเมืองยังดำเนินต่อ</p><div class="two"><button class="main" id="againM">เริ่มใหม่เป็นภัทร</button><button class="main" id="againF">เริ่มใหม่เป็นมิลิน</button></div>','dead');
- $('#againM').onclick=()=>respawn('m');$('#againF').onclick=()=>respawn('f')}
-function respawn(g){P=newChar(g);seenStage=W.stage;close();say('ตัวละครใหม่ตื่นขึ้นในหอพัก');for(const z of Z)if(dist(z.x,z.y,P.x,P.y)<9){z.x=30;z.y=22}saveGame()}
+ panel('<h2>คุณตายแล้ว</h2><p>'+esc(P.name)+' '+esc(why||'ไม่รอด')+' • อยู่ได้ถึงวันที่ '+W.day+' • กำจัดซอมบี้ '+P.kills+' ตัว</p><p>ของในกระเป๋าถูกทิ้งไว้ในตู้หรือรถที่ใกล้ที่สุด เนื้อเรื่องของเมืองยังดำเนินต่อ</p><button class="main" id="again" style="width:100%">กลับหน้าแรก สร้างตัวละครใหม่</button>','dead');
+ $('#again').onclick=toTitle}
+/* ล้างการแต่งตัวเดิม แล้วโหลดหน้าแรกใหม่ (เมืองยังเก็บไว้ เลือกเข้าต่อหรือเริ่มเมืองใหม่ได้) */
+function toTitle(){store.del('zed_look');store.del(SAVE+'_char');store.set('zed_died',{code:NET?NET.code:''});location.reload()}
 function selfStep(dt){
  if(P.dead)return;
+ if(P.climb){const c=P.climb;c.t=Math.min(1,c.t+dt/c.dur);P.x=c.fx+(c.tx-c.fx)*c.t;P.y=c.fy+(c.ty-c.fy)*c.t;P.hop=Math.sin(c.t*Math.PI)*20;P.mv=1;if(c.t>=1){P.climb=null;P.hop=0;P.mv=0;if(c.cut){P.bleed=Math.min(100,P.bleed+30);say('โดนเศษกระจกบาด!');hurt(6,'เสียเลือดจากเศษกระจก')}}return}
  let ix=stick[0],iy=stick[1];
  if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  const gp=navigator.getGamepads&&[...navigator.getGamepads()].find(Boolean);if(gp){if(Math.abs(gp.axes[0])>.2)ix+=gp.axes[0];if(Math.abs(gp.axes[1])>.2)iy+=gp.axes[1];padButtons(gp)}
  const m=Math.min(1,Math.hypot(ix,iy));P.mv=m>.1&&!paused?1:0;
- if(P.mv){P.sleep=0;search=null;const wx=ix+iy,wy=iy-ix,l=Math.hypot(wx,wy);const running=(P.run||keys.ShiftLeft||keys.ShiftRight)&&P.sta>3&&!P.sneak;
+ if(P.mv){P.sleep=0;closeCtx();if(search){search=null;say('หยุดค้น')}const wx=ix+iy,wy=iy-ix,l=Math.hypot(wx,wy);const running=(P.run||keys.ShiftLeft||keys.ShiftRight)&&P.sta>3&&!P.sneak;
   let sp=(P.sneak?1.4:running?3.9:2.5)*m;if(bagW()>BAG_MAX)sp*=.5;if(P.sta<15||P.slp<10||P.hp<25)sp*=.75;
   P.dir=[wx/l,wy/l];move(P,P.dir[0]*sp*dt,P.dir[1]*sp*dt,.27);P.anim+=dt*sp*3.2;
   if(running){P.sta-=dt*9;P.noiseT=(P.noiseT||0)-dt;if(P.noiseT<=0){P.noiseT=.7;act({t:'noise',x:P.x,y:P.y,r:6})}}}
- if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=Math.min(100,P.sta+dt*(P.hun>20&&P.thi>20?7:2.5));
+ if(P.mv)P.sit=0;
+ if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=(P.sit?Math.min(100,P.sta+dt*9):P.sta);if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=Math.min(100,P.sta+dt*(P.hun>20&&P.thi>20?7:2.5));
  P.hun=Math.max(0,P.hun-dt*.115);P.thi=Math.max(0,P.thi-dt*.17);
  if(P.sleep){P.slp=Math.min(100,P.slp+dt*4);P.hp=Math.min(100,P.hp+dt*.8);if(Z.some(z=>dist(z.x,z.y,P.x,P.y)<4)){P.sleep=0;say('สะดุ้งตื่น! มีอะไรอยู่ใกล้ๆ')}else if(P.slp>=100){P.sleep=0;say('ตื่นนอนแล้ว สดชื่น')}}
  else P.slp=Math.max(0,P.slp-dt*.085);
@@ -336,7 +351,7 @@ function selfStep(dt){
  if(search){search.t-=dt;if(search.t<=0){const c=search.c;search=null;openCont(c)}}
  if((keys.Space||mouse&&mouse.down)&&!paused)attack()}
 function attack(){
- if(!P||P.dead||paused||P.cd>0)return;P.sleep=0;search=null;
+ if(!P||P.dead||paused||P.cd>0||P.climb)return;P.sleep=0;search=null;
  const w=P.wp?IT[P.wp][3]:{dmg:9,rng:.95,cd:.5,push:1};
  let gun=w.gun;if(gun&&!count('ammo')){say('กระสุนหมด');P.cd=.5;return}
  const rng=w.rng;let best=null,bd=rng+.35;
@@ -349,32 +364,65 @@ function attack(){
   if(P.wp){P.dur[P.wp]=(P.dur[P.wp]??w.dur)-1;if(P.dur[P.wp]<=0){say(iname(P.wp)+' พังแล้ว');delete P.dur[P.wp];lose(P.wp)}}}
  else if(!gun){const ax=Math.floor(P.x+P.dir[0]*.8),ay=Math.floor(P.y+P.dir[1]*.8),c=T(ax,ay);if(c==='W'){const d=doorOf(ax,ay);if(!d.br&&!d.pl)say('ใช้ปุ่ม "ใช้/ค้น" ที่ประตู หรือ "กั้น" ที่หน้าต่าง')}}}
 /* สิ่งที่อยู่ตรงหน้า */
+/* มองถึงไหม: ไม่มีกำแพง หน้าต่าง หรือประตูปิดคั่นอยู่ */
+function reach(tx,ty){for(let i=1;i<10;i++){const x=Math.floor(P.x+(tx+.5-P.x)*i/10),y=Math.floor(P.y+(ty+.5-P.y)*i/10);if(x===tx&&y===ty)return true;const c=T(x,y);if(c==='#'||c==='W'||(c==='D'&&solidAt(x,y)))return false}return true}
 function focus(){
  if(!P||P.dead)return null;const fx=P.x+P.dir[0]*.7,fy=P.y+P.dir[1]*.7;
  if(dist(P.x,P.y,LUANG.x,LUANG.y)<1.5)return {k:'luang',label:'คุยกับหลวงตา'};
  if((W.stage===5||W.stage===6)&&dist(P.x,P.y,28.5,50.5)<2)return {k:'boat',label:W.stage===5?'สตาร์ทเรือ':'เครื่องกำลังอุ่น'};
  let best=null,bd=1.55;
- for(let y=(P.y|0)-1;y<=(P.y|0)+1;y++)for(let x=(P.x|0)-1;x<=(P.x|0)+1;x++){const c=T(x,y);if(!'DckCBS'.includes(c))continue;const d=dist(x+.5,y+.5,fx,fy)+(dist(x+.5,y+.5,P.x,P.y)>1.5?9:0);if(d<bd){bd=d;best={x,y,c}}}
+ for(let y=(P.y|0)-1;y<=(P.y|0)+1;y++)for(let x=(P.x|0)-1;x<=(P.x|0)+1;x++){const c=T(x,y);if(!'DWFckCBS'.includes(c)||!reach(x,y))continue;const d=dist(x+.5,y+.5,fx,fy)+(dist(x+.5,y+.5,P.x,P.y)>1.5?9:0);if(d<bd){bd=d;best={x,y,c}}}
  if(!best)return null;const {x,y,c}=best;
  if(c==='D'){const d=doorOf(x,y);if(d.br)return null;return {k:'door',x,y,label:d.pl?'ประตูถูกตอกปิดอยู่':d.o?'ปิดประตู':'เปิดประตู'}}
+ if(c==='W')return {k:'win',x,y,label:'หน้าต่าง'};
+ if(c==='F')return {k:'fence',x,y,label:'ปีนรั้ว'};
  if(c==='B')return {k:'bed',label:P.sleep?'ลุกจากเตียง':'นอนพัก'};
  if(c==='S')return {k:'stove',label:'ใช้เตา'};
  const ci=CONT.findIndex(q=>q.x===x&&q.y===y);return {k:'cont',c:ci,label:c==='C'?'ค้นรถ':c==='k'?'ค้นตู้เย็น':'ค้นตู้'}}
 function use(){
- if(!P||P.dead||paused)return;const f=focus();if(!f)return;
+ if(!P||P.dead||paused||P.climb)return;const f=focus();if(!f)return;
  if(f.k==='door'){act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}
- else if(f.k==='cont'){search={c:f.c,t:.9};say('กำลังค้น…')}
+ else if(f.k==='cont'){if(search&&search.c===f.c)return;search={c:f.c,t:.9};say('กำลังค้น…')}
+ else if(f.k==='win'||f.k==='fence')openCtx()
  else if(f.k==='bed'){P.sleep=P.sleep?0:1;if(P.sleep)say(Object.keys(PEERS).length?'หลับอยู่ (เวลาเร่งเมื่อทุกคนหลับ)':'หลับอยู่…')}
  else if(f.k==='stove')openBag(true);
  else if(f.k==='boat'){if(W.stage!==5)return;if(!count('bkey'))return say('ยังไม่มีกุญแจเรือ (ป้อมตำรวจ)');if(!count('fuel'))return say('ยังไม่มีน้ำมันเรือ (โกดังท่าเรือ)');act({t:'ev',e:'boat'})}
  else if(f.k==='luang'){if(W.stage===2)act({t:'ev',e:'luang'});else if(W.stage===3){if(count('abx'))act({t:'ev',e:'abx'});else talk(['หลวงตาบุญ: ยาปฏิชีวนะอยู่ที่คลินิกนะโยม ระวังตัวด้วย'])}
   else talk([W.stage<2?'หลวงตาบุญ: เจริญพรโยม พักก่อนเถอะ':W.stage===4?'หลวงตาบุญ: ปิดทางเข้าศาลาให้ได้สามจุด แล้วเฝ้าให้ถึงเช้า':'หลวงตาบุญ: เรืออยู่ที่ท่านะโยม ขอให้ปลอดภัย'])}}
-function barricade(){
- if(!P||P.dead||paused)return;let best=null,bd=1.6;
+function barricade(at){
+ if(!P||P.dead||paused||P.climb)return;let best=null,bd=1.6;
  for(let y=(P.y|0)-1;y<=(P.y|0)+1;y++)for(let x=(P.x|0)-1;x<=(P.x|0)+1;x++){const c=T(x,y);if(c!=='D'&&c!=='W')continue;const d=dist(x+.5,y+.5,P.x+P.dir[0]*.5,P.y+P.dir[1]*.5);if(d<bd){bd=d;best=[x,y]}}
+ if(Array.isArray(at))best=at;
  if(!best)return say('ต้องยืนติดประตูหรือหน้าต่าง');const d=doorOf(...best);
- if(d.br)return say('พังจนกั้นไม่ได้แล้ว');if(d.pl>=3)return say('ตอกเต็มแล้ว');if(!count('hammer'))return say('ต้องมีค้อน');if(!count('plank'))return say('ต้องมีแผ่นไม้');if(count('nail')<2)return say('ต้องมีตะปู 2 ตัว');
+ if(d.br&&T(...best)!=='W')return say('พังจนกั้นไม่ได้แล้ว');if(d.pl>=3)return say('ตอกเต็มแล้ว');if(!count('hammer'))return say('ต้องมีค้อน');if(!count('plank'))return say('ต้องมีแผ่นไม้');if(count('nail')<2)return say('ต้องมีตะปู 2 ตัว');
  lose('plank');lose('nail');lose('nail');act({t:'door',x:best[0],y:best[1],op:'bar'});beep(300,.05,'square',.2);say('ตอกไม้แล้ว ('+Math.min(3,d.pl+(isHost()?0:1))+'/3)')}
+/* ปลายทางอีกฝั่งของหน้าต่าง/รั้ว */
+function overSpot(x,y){const alongX='#DWF'.includes(T(x-1,y))||'#DWF'.includes(T(x+1,y));const tx=alongX?x+.5:x+.5+(P.x<x+.5?1:-1),ty=alongX?y+.5+(P.y<y+.5?1:-1):y+.5;return blocked(tx,ty,.2)?null:{tx,ty}}
+function climb(x,y){const s=overSpot(x,y);if(!s)return say('อีกฝั่งมีของขวางอยู่');const d=T(x,y)==='W'?doorOf(x,y):null;search=null;
+ P.climb={fx:P.x,fy:P.y,tx:s.tx,ty:s.ty,t:0,dur:P.sta<15?1.4:.8,cut:!!(d&&d.br&&!d.cl&&Math.random()<.4)};P.dir=[Math.sign(Math.round(s.tx-P.x)),Math.sign(Math.round(s.ty-P.y))];P.sta=Math.max(0,P.sta-6);P.sneak=0;beep(160,.1,'triangle',.1)}
+function shove(){if(P.cd>0)return;P.cd=.8;P.swing=.22;P.sta=Math.max(0,P.sta-7);let n=0;for(const z of Z){const d=dist(z.x,z.y,P.x,P.y);if(d<1.4&&n<3){n++;act({t:'hit',id:z.id,dmg:2,kx:(z.x-P.x)/(d||1)*.9,ky:(z.y-P.y)/(d||1)*.9})}}say(n?'ผลักออกไป':'ไม่มีอะไรให้ผลัก')}
+/* เมนูเลือกการกระทำแบบ Project Zomboid: ไม่หยุดเวลา เดินแล้วปิดเอง */
+let ctx=null;
+function ctxList(){
+ const f=focus(),L=[];const tools=()=>count('hammer')&&count('plank')&&count('nail')>=2;
+ if(f&&(f.k==='door'||f.k==='win')){const {x,y}=f,d=doorOf(x,y),win=f.k==='win',send=(op,extra)=>()=>{act(Object.assign({t:'door',x,y,op},extra));beep(220,.08,'square',.06)};
+  if(!d.br&&!d.pl)L.push([d.o?'ปิด':'เปิด',send('toggle')]);
+  if(win){if(!d.br&&!d.pl)L.push(['ทุบกระจก',send('smash')]);if(d.br&&!d.cl)L.push(['เก็บเศษกระจกออก',send('clear')]);if((d.o||d.br)&&!d.pl)L.push([d.br&&!d.cl?'ปีนข้าม (เสี่ยงโดนบาด)':'ปีนข้าม',()=>climb(x,y)])}
+  if((!d.br||win)&&d.pl<3)L.push(['ตอกไม้กั้น',()=>barricade([x,y]),!tools()]);
+  if(d.pl>0)L.push(['งัดไม้กั้นออก',send('unbar'),!count('hammer')]);
+  if(!win&&!d.br&&!d.o){const w=P.wp&&P.wp!=='pistol'?IT[P.wp][3]:null;L.push([w?'ฟันประตูด้วย'+iname(P.wp):'พังประตู (ต้องถืออาวุธ)',()=>{P.swing=.22;P.sta=Math.max(0,P.sta-8);act({t:'door',x,y,op:'bash',dmg:w.dmg});beep(110,.12,'sawtooth',.18)},!w])}}
+ else if(f&&f.k==='fence')L.push(['ปีนรั้ว',()=>climb(f.x,f.y)]);
+ else if(f)L.push([f.label,use]);
+ L.push(['ผลักซอมบี้',shove]);
+ if(P.bleed>0)L.push(['พันแผล',()=>useItem('band'),!count('band')]);
+ L.push([P.sit?'ลุกขึ้น':'นั่งพัก (ฟื้นแรง)',()=>{P.sit=P.sit?0:1}]);
+ L.push(['ตะโกนล่อซอมบี้',()=>{act({t:'noise',x:P.x,y:P.y,r:16});say('เฮ้! ทางนี้!');beep(300,.25,'square',.2)}]);
+ return {title:f?f.label:'ตัวเรา',L}}
+function openCtx(){if(!P||P.dead||paused||P.climb)return;const c=ctxList();ctx={L:c.L,at:0};const el=$('#ctx');
+ el.innerHTML='<b>'+esc(c.title)+'</b>'+c.L.map(([t,,off],i)=>'<button type="button" data-a="'+i+'"'+(off?' disabled':'')+'>'+esc(t)+'</button>').join('')+'<button type="button" data-a="-1">ยกเลิก</button>';
+ el.style.display='flex';el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickCtx(+b.dataset.a))}
+function pickCtx(i){const c=ctx;closeCtx();if(c&&c.L[i]&&!c.L[i][2]&&!paused&&!P.dead)c.L[i][1]()}
+function closeCtx(){if(!ctx)return;ctx=null;$('#ctx').style.display='none'}
 function useItem(k){
  const [nm,,type,e]=IT[k];
  if(type==='weapon'){P.wp=P.wp===k?null:k;return}
@@ -385,7 +433,7 @@ function useItem(k){
 
 /* ---------- หน้าต่างต่างๆ ---------- */
 let ovKind='';
-function panel(html,kind){ovKind=kind;$('#box').innerHTML=html;$('#ov').style.display='flex';paused=true;for(const k in keys)delete keys[k];if(mouse)mouse.down=0}
+function panel(html,kind){search=null;closeCtx();ovKind=kind;$('#box').innerHTML=html;$('#ov').style.display='flex';paused=true;for(const k in keys)delete keys[k];if(mouse)mouse.down=0}
 function close(){$('#ov').style.display='none';paused=false;ovKind=''}
 const closeBtn='<button id="x" style="width:100%;margin-top:10px">ปิด</button>';
 const grouped=a=>{const m=new Map();a.forEach(k=>m.set(k,(m.get(k)||0)+1));return [...m]};
@@ -444,7 +492,7 @@ let AC=null,muted=0;function beep(f,d,type,v){if(muted)return;try{AC=AC||new (wi
 
 /* ---------- เครือข่าย ---------- */
 function send(m){if(NET&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(m))}
-function sendMe(){if(NET&&P)send({t:'me',look:P.look,x:+P.x.toFixed(2),y:+P.y.toFixed(2),dx:+P.dir[0].toFixed(2),dy:+P.dir[1].toFixed(2),g:P.g,name:P.name,mv:P.mv,sneak:P.sneak,sleep:P.sleep,dead:P.dead,swing:P.swing>0?1:0,wp:P.wp})}
+function sendMe(){if(NET&&P)send({t:'me',look:P.look,hop:+(P.hop||0).toFixed(0),sit:P.sit,x:+P.x.toFixed(2),y:+P.y.toFixed(2),dx:+P.dir[0].toFixed(2),dy:+P.dir[1].toFixed(2),g:P.g,name:P.name,mv:P.mv,sneak:P.sneak,sleep:P.sleep,dead:P.dead,swing:P.swing>0?1:0,wp:P.wp})}
 let worldDirty=0;function sendWorld(soft){if(soft){worldDirty=1;return}worldDirty=0;if(NET&&isHost())send({t:'world',w:W});refreshCont()}
 function sendSnap(){const pl=Object.values(PEERS).filter(p=>p.x!==undefined);if(!pl.length)return;send({t:'snap',min:W.min|0,day:W.day,boat:+W.boat.toFixed(1),z:Z.filter(z=>pl.some(p=>dist(z.x,z.y,p.x,p.y)<22)||dist(z.x,z.y,P.x,P.y)<22).map(z=>[z.id,+z.x.toFixed(2),+z.y.toFixed(2),+z.dir[0].toFixed(1),+z.dir[1].toFixed(1),z.st,z.col,z.hp|0])})}
 function refreshCont(){if(ovKind==='cont')openCont(talkQ.ci)}
@@ -454,7 +502,7 @@ function onMsg(m){
  if(m.t==='join'){PEERS[f]=PEERS[f]||{id:f};say('มีเพื่อนเข้าห้อง');if(isHost()&&W){send({t:'world',w:W,to:f})}sendMe()}
  else if(m.t==='leave'){const q=PEERS[f];delete PEERS[f];if(q)say((q.name||'เพื่อน')+' ออกจากห้อง')}
  else if(m.t==='host'){HOSTID=m.id;if(isHost()){say('คุณเป็นเจ้าของห้องแล้ว');for(const z of Z){z.tx=z.x;z.ty=z.y;z.cd=1;z.think=0;z.stun=0;z.forget=0}W.zid=Math.max(W.zid,...Z.map(z=>z.id+1),1)}}
- else if(m.t==='me'){const q=PEERS[f]=PEERS[f]||{id:f};Object.assign(q,{x:num(m.x,0,N),y:num(m.y,0,N),dir:[num(m.dx,-1,1),num(m.dy,-1,1)],g:m.g==='f'?'f':'m',look:cleanLook(m.look,m.g==='f'?'f':'m'),name:String(m.name||'').slice(0,14),mv:!!m.mv,sneak:!!m.sneak,sleep:!!m.sleep,dead:!!m.dead,swing:!!m.swing,wp:IT[m.wp]?m.wp:null})}
+ else if(m.t==='me'){const q=PEERS[f]=PEERS[f]||{id:f};Object.assign(q,{x:num(m.x,0,N),y:num(m.y,0,N),dir:[num(m.dx,-1,1),num(m.dy,-1,1)],g:m.g==='f'?'f':'m',look:cleanLook(m.look,m.g==='f'?'f':'m'),name:String(m.name||'').slice(0,14),mv:!!m.mv,sneak:!!m.sneak,hop:num(m.hop,0,24),sit:!!m.sit,sleep:!!m.sleep,dead:!!m.dead,swing:!!m.swing,wp:IT[m.wp]?m.wp:null})}
  else if(m.t==='world'&&f===HOSTID&&!isHost()){W=m.w;refreshCont();if(!running)startNet();else if(!P.dead&&ovKind!=='talk')showStory()}
  else if(m.t==='snap'&&f===HOSTID&&!isHost()&&W){W.min=m.min;W.day=m.day;W.boat=m.boat;const old=new Map(Z.map(z=>[z.id,z]));Z=m.z.map(a=>{const z=old.get(a[0])||{id:a[0],x:a[1],y:a[2]};z.nx=a[1];z.ny=a[2];z.dir=[a[3],a[4]];z.st=a[5];z.col=a[6];z.hp=a[7];return z})}
  else if(m.t==='got'&&IT[m.k]){gain(m.k);beep(520,.05,'sine',.12)}
@@ -509,7 +557,7 @@ function drawHud(){
  const c=[];if(P.bleed>0)c.push('เลือดออก');if(P.inf>0)c.push('ติดเชื้อ');if(P.sick>0)c.push('ท้องเสีย');if(P.hun<15)c.push('หิวมาก');if(P.thi<15)c.push('คอแห้ง');if(P.slp<15)c.push('ง่วงมาก');if(bagW()>BAG_MAX)c.push('แบกหนัก');c.unshift('ถือ: '+(P.wp?iname(P.wp)+(P.wp==='pistol'?' ('+count('ammo')+')':''):'มือเปล่า'));$('#cond').textContent=c.join(' • ');
  $('#goal').textContent=STAGES[W.stage].goal+(W.stage===6?' (เหลือ '+Math.max(0,Math.ceil(W.boat))+' วิ)':'')+(W.stage===4?' • กั้นแล้ว '+Math.min(3,templeBars())+'/3':'');
  $('#msg').innerHTML=msgs.map(m=>'<div>'+esc(m.t)+'</div>').join('<br>');
- const f=focus(),pr=$('#prompt');pr.style.display=f&&!paused?'block':'none';if(f)pr.textContent=(IN.touch?'':'E • ')+f.label;
+ const f=focus(),pr=$('#prompt');pr.style.display=f&&!paused&&!ctx?'block':'none';if(f)pr.textContent=(IN.touch?'':'E • ')+f.label;
  $('#bAtk').textContent=!foeNear()&&f?(f.k==='cont'?'ค้น':f.k==='door'?'ประตู':'ทำ'):'ตี';drawTools();
  $('#bSneak').classList.toggle('on',!!P.sneak);$('#bRun').classList.toggle('on',!!P.run)}
 
@@ -551,9 +599,9 @@ function wallParts(x,y,low){
  if(c==='#'){box(x,y,h,'#d8c9a2','#b7a681','#93845f');if(!low){const a=sx(x,y+1),q=sy(x,y+1);poly([a,q-42,a+32,q-26,a+32,q-31,a,q-47],b?b.roof:'#765')}return}
  const d=W.doors[doorKey(x,y)]||{o:0,pl:0,br:0};
  if(c==='D')return doorParts(x,y,d,low);
- if(c==='W'){box(x,y,low?6:13,'#cdbd96','#b7a681','#93845f');if(!low){if(d.br){g.fillStyle='#93845f'}else box(x,y,20,'#b9dbe4','#8fb9c8aa','#739fb0aa',.06,13);box(x,y,9,'#d8c9a2','#b7a681','#93845f',0,33)}}
+ if(c==='W'){box(x,y,low?6:13,'#cdbd96','#b7a681','#93845f');if(!low){if(d.br){if(!d.cl){const a=sx(x,y+1),q=sy(x,y+1)-13;poly([a+3,q+1,a+9,q-9,a+13,q+6],'#cfeaf2cc');poly([a+22,q+11,a+26,q-1,a+31,q+15],'#cfeaf2cc');poly([a+6,q-17,a+15,q-8,a+17,q-12],'#cfeaf2cc')}}else if(d.o){box(x,y,9,'#b9dbe4','#8fb9c8aa','#739fb0aa',.06,24);box(x,y,2,'#eee6cc','#d8c9a2','#b7a681',0,23)}else box(x,y,20,'#b9dbe4','#8fb9c8aa','#739fb0aa',.06,13);box(x,y,9,'#d8c9a2','#b7a681','#93845f',0,33)}}
  else{diamond(x,y,'#7d6a4c');if(d.br){box(x,y,3,'#6a4a2c','#5a3d22','#4a3019',.18)}else if(d.o){box(x,y,low?7:34,'#a5713f','#8a5a2e','#6d4522',.4)}else box(x,y,low?8:34,'#b07c46','#8a5a2e','#6d4522',.07)}
- if(d.pl&&!d.br){const a=sx(x,y+1),q=sy(x,y+1);for(let i=0;i<d.pl;i++){const o=(low?2:12)+i*(low?3:9);poly([a-1,q-o,a+33,q-o+17,a+33,q-o+12,a-1,q-o-5],'#d9a95e')}}}
+ if(d.pl){const a=sx(x,y+1),q=sy(x,y+1);for(let i=0;i<d.pl;i++){const o=(low?2:12)+i*(low?3:9);poly([a-1,q-o,a+33,q-o+17,a+33,q-o+12,a-1,q-o-5],'#d9a95e')}}}
 function furn(x,y,c){
  if(c==='T'){const a=sx(x+.5,y+.5),b=sy(x+.5,y+.5),v=(x*7+y*13)%5,R=(cx,cy,w,h,col)=>{g.fillStyle=col;g.fillRect(a+cx,b+cy,w,h)},blob=(cx,cy,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(a+cx,b+cy,r,0,7);g.fill()};
   g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+2,20,9,0,0,7);g.fill();R(-5,-26,10,28,'#6b4526');R(-5,-26,3,28,'#85592f');R(-9,0,18,3,'#5a3a1f');
@@ -680,7 +728,7 @@ function person(e,kind){
  const moving=z?e.st:e.mv,t=performance.now()/(z?(e.st===2?130:260):125)+(e.id||0),step=moving?(t|0)%4:0;
  if(z){const sway=Math.sin(performance.now()/(e.st===2?150:420)+(e.id||0))*(e.st===2?.13:.07);g.save();g.translate(a,b);g.rotate(sway);g.translate(-a,-b);
   chibi(a,b,Object.assign({zombie:1,torn:i%2===0,skin:ZSKIN[i],side,sg,back,step,mad:e.st===2},ZKIND[i]));g.restore();return}
- chibi(a,b,Object.assign({},lk,{g:e.g,side,sg,back,step,sink:e.sneak?7:0}));
+ chibi(a,b-(e.hop||0),Object.assign({},lk,{g:e.g,side,sg,back,step,sink:e.sit?11:e.sneak?7:0}));
  const oy=e.sneak?7:0;
  if(e.wp||e.swing>0){const w=e.wp,ang=e.swing>0?.9:-.5;g.save();g.translate(a+sg*13,b-18+oy);g.rotate(sg*ang);
   if(w==='pistol'){g.fillStyle='#1b1f22';g.fillRect(0,-4,sg*15,6);g.fillRect(sg*1,0,sg*5,7)}
@@ -744,6 +792,8 @@ const IN={touch:matchMedia('(pointer:coarse)').matches};
 const typing=e=>e.target&&e.target.tagName==='INPUT';
 addEventListener('keydown',e=>{if(typing(e)||!running)return;
  if(e.code==='Escape'){if(ovKind&&ovKind!=='dead')close();else if(!ovKind)openMenu();return}
+ if(ctx&&!paused){if(/^Digit[1-9]$/.test(e.code)){pickCtx(+e.code[5]-1);return}if(e.code==='Escape'||e.code==='KeyQ'){closeCtx();return}}
+ if(!paused&&running&&e.code==='KeyQ'){openCtx();return}
  if(!paused&&running&&/^Digit[1-8]$/.test(e.code)){useTool(+e.code[5]-1);return}
  if(paused){if((e.code==='KeyI'&&ovKind==='bag')||(e.code==='KeyM'&&ovKind==='map')||(e.code==='KeyE'&&ovKind==='cont'))close();return}
  keys[e.code]=1;if(e.repeat)return;
@@ -762,9 +812,9 @@ st.addEventListener('pointerdown',e=>{sid=e.pointerId;st.setPointerCapture(sid);
 const stickEnd=e=>{if(e.pointerId===sid){sid=null;stick=[0,0];knob.style.transform=''}};st.addEventListener('pointerup',stickEnd);st.addEventListener('pointercancel',stickEnd);
 const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(running)fn()});
 let atkHold=null;tap('#bAtk',()=>{clearInterval(atkHold);if(!foeNear()&&focus()){use();return}attack();atkHold=setInterval(attack,120)});for(const ev of ['pointerup','pointercancel','pointerleave'])$('#bAtk').addEventListener(ev,()=>clearInterval(atkHold));
-tap('#bUse',use);tap('#bBar',barricade);tap('#bSneak',()=>{P.sneak=P.sneak?0:1;P.run=0});tap('#bRun',()=>{P.run=P.run?0:1;P.sneak=0});
+tap('#bUse',()=>ctx?closeCtx():openCtx());tap('#bBar',barricade);tap('#bSneak',()=>{P.sneak=P.sneak?0:1;P.run=0});tap('#bRun',()=>{P.run=P.run?0:1;P.sneak=0});
 $('#bBag').onclick=()=>openBag(false);$('#bMap').onclick=openMap;$('#bMenu').onclick=openMenu;
-let padPrev=[];function padButtons(gp){const b=gp.buttons.map(q=>q.pressed),hit=i=>b[i]&&!padPrev[i];if(hit(0))use();if(b[2]||b[7])attack();if(hit(1))P.sneak=P.sneak?0:1;if(hit(3))openBag(false);if(hit(5))barricade();if(hit(9))openMenu();P.run=b[6]?1:P.padRun?0:P.run;P.padRun=b[6]?1:0;padPrev=b}
+let padPrev=[];function padButtons(gp){const b=gp.buttons.map(q=>q.pressed),hit=i=>b[i]&&!padPrev[i];if(ctx){const n=ctx.L.length;if(hit(12))ctx.at=(ctx.at+n-1)%n;if(hit(13))ctx.at=(ctx.at+1)%n;$('#ctx').querySelectorAll('button').forEach((q,i)=>q.classList.toggle('pad',i===ctx.at));if(hit(0))pickCtx(ctx.at);if(hit(1)||hit(4))closeCtx();padPrev=b;return}if(hit(4))openCtx();if(hit(0))use();if(b[2]||b[7])attack();if(hit(1))P.sneak=P.sneak?0:1;if(hit(3))openBag(false);if(hit(5))barricade();if(hit(9))openMenu();P.run=b[6]?1:P.padRun?0:P.run;P.padRun=b[6]?1:0;padPrev=b}
 
 /* ---------- หน้าแรก ---------- */
 function pickG(x){sel=x;LOOK=loadLook(x);drawOpts();$('#gm').classList.toggle('on',x==='m');$('#gf').classList.toggle('on',x==='f');$('#nm').placeholder=x==='m'?'ภัทร':'มิลิน'}
@@ -785,10 +835,12 @@ $('#pvTurn').onclick=()=>{pvDir=(pvDir+1)%4;drawPv()};
 $('#pvRnd').onclick=()=>{for(const k of Object.keys(PAL))LOOK[k]=pick(PAL[k]);LOOK.hs=pick(HSTY)[0];LOOK.skirt=irnd(2);LOOK.acc=pick(['','','glasses','cap']);saveLook();drawOpts()};
 $('#gm').onclick=()=>pickG('m');$('#gf').onclick=()=>pickG('f');pickG('m');
 const sv=store.get(SAVE);$('#bCont').style.display=sv&&sv.w&&!sv.w.won?'block':'none';
+const died=store.get('zed_died');if(died){store.del('zed_died');$('#tmsg').textContent='ตัวละครเดิมตายแล้ว แต่งตัวละครใหม่ได้เลย';if(died.code)$('#code').value=died.code;$('#bCont').textContent='เข้าเมืองเดิมด้วยตัวละครใหม่'}
 $('#bCont').onclick=()=>{const s=store.get(SAVE);if(s)begin(s.w,store.get(SAVE+'_char'))};
 $('#bNew').onclick=()=>{if(store.get(SAVE)&&!confirm('เริ่มใหม่จะลบเซฟเดิม ยืนยันไหม'))return;store.del(SAVE);store.del(SAVE+'_char');begin(null)};
 $('#bJoin').onclick=()=>{const c=$('#code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return $('#tmsg').textContent='รหัสห้องต้องมีอย่างน้อย 4 ตัว (A-Z, 0-9)';if(NET)return;connect(c)};
 addEventListener('pagehide',saveGame);
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(running){aim(e);openCtx()}});
 buildMap();requestAnimationFrame(frame);
 if(location.hash==='#join')setTimeout(()=>{const c=$('#code');c.scrollIntoView({block:'center'});c.focus()},50);
 </script>

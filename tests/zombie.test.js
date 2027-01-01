@@ -44,7 +44,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await E(p,"Z=[];W.boat=.2");await w(p,700);ok(await E(p,"W.stage===7"),'หนีรอด');await skip(p);ok(await E(p,"ovKind==='win'"),'จอจบเกม');
  /* ตายจริง */
  await E(p,"close();die('ทดสอบ')");ok(await E(p,"ovKind==='dead'&&!localStorage.getItem(SAVE+'_char')"),'ตายแล้วตัวละครหาย');
- await p.click('#againF');await w(p,300);ok(await E(p,"P.g==='f'&&!P.dead&&W.stage===7"),'เริ่มตัวละครใหม่ในโลกเดิม');
+ await p.click('#again');await w(p,700);ok(await E(p,"!running&&$('#tmsg').textContent.includes('ตายแล้ว')"),'ตายแล้วกลับหน้าแรก');await p.click('#gf');await p.click('#bNew');await w(p,300);ok(await E(p,"P.g==='f'&&!P.dead&&W.stage===0"),'สร้างตัวละครใหม่เริ่มเกมได้');
  const f=await open({viewport:{width:900,height:600}});await f.evaluate(()=>localStorage.clear());await f.click('#gf');await f.click('#bNew');await w(f,300);
  ok(await E(f,"P.g==='f'&&talkQ.lines.join().includes('แม่')"),'บทเปิดของฝั่งหญิงต่างจากชาย');
  ok(await E(f,"STAGES.every(s=>s.m.length&&s.f.length&&s.m.join()!==s.f.join()||s.goal==='รอดแล้ว!')"),'ทุกช่วงมีบทสองแบบ');
