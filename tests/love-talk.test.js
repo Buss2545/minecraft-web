@@ -10,7 +10,7 @@ for(let i=0;i<10&&await E('!!CS.on');i++){await E('CS.skp()');await p.waitForTim
 ok(await E(`!(${btn})`),'จบฉากแล้วไม่มีปุ่มค้าง');
 await E("_b.click();confess(NPC.mali)");await p.waitForTimeout(500);
 ok(await E("S.inv.bouquet===2&&!CS.on"),'กดซ้ำไม่เสียช่อและไม่เล่นฉากอีก');
-const say=async()=>{await E("closeM();window._s=[];if(!window._say){window._say=say;say=(n,L,f)=>{window._s=L.slice();}}ordTalk(NPC.mali)");return E("JSON.stringify(window._s)")};
+const say=async()=>{await E("closeM();window._s=[];S.npc.mali.ordSaid=S.day;/* กันใบสั่งของแบบสุ่มแทรกคำพูด */if(!window._say){window._say=say;say=(n,L,f)=>{window._s=L.slice();}}ordTalk(NPC.mali)");return E("JSON.stringify(window._s)")};
 await E("S.npc.mali.ev4=S.npc.mali.ev8=true;S.npc.mali.said=S.npc.mali.said2=0;S.ill=null");
 let t=JSON.parse(await say());ok(await E(`LOVETALK.mali.d.includes(${JSON.stringify(t[0])})`),'เป็นแฟน: คุยครั้งแรกของวันได้คำพูดแฟน');
 await E("S.dating=null;S.spouse='mali';S.npc.mali.said=S.npc.mali.said2=0");
