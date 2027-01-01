@@ -35,7 +35,7 @@ function withAuth(request, user, dropUid, prof) {
 }
 
 // หน้าเกมที่แอดมินล็อกได้ (farm = บ้านสวนสุขใจ รวมออนไลน์/แยกจอ • life = ลิขิตชีวิต)
-const GAME_PAGES = { "/game-core/baan-suan-sukjai-core": "farm", "/game-core/split": "farm", "/game-core/likhit-chiwit": "life" };
+const GAME_PAGES = { "/game-core/baan-suan-sukjai-core": "farm", "/game-core/split": "farm", "/game-core/likhit-chiwit": "life", "/zombie": "zed", "/zombie/index": "zed" };
 const esc = (t) => String(t || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function lockedPage(name, msg) {
   const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)} ปิดชั่วคราว</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#22305a;color:#fff;font:18px/1.6 system-ui,sans-serif;text-align:center;padding:24px}main{max-width:420px}h1{margin:0 0 8px;font-size:1.6rem}p{margin:0 0 18px;opacity:.9}a{display:inline-block;padding:12px 22px;border-radius:12px;background:#e8a317;color:#22305a;font-weight:700;text-decoration:none}</style></head><body><main><h1>🔒 ${esc(name)} ปิดอยู่ชั่วคราว</h1><p>${esc(msg) || "แอดมินล็อกเกมนี้ไว้ก่อน ยังเข้าเล่นไม่ได้ในตอนนี้"}</p><a href="/">กลับหน้าแรก</a></main></body></html>`;
@@ -45,7 +45,7 @@ function guestEndPage(name) {
   const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>หมดเวลาทดลองเล่น</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1c2340;color:#f4ead0;font:17px/1.7 Pridi,Tahoma,sans-serif;text-align:center;padding:24px}main{max-width:420px}h1{font-size:26px;margin:0 0 10px}a{display:inline-block;margin-top:14px;background:#e8b84a;color:#2b1d12;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:700}</style></head><body><main><h1>หมดเวลาทดลองเล่น ${esc(name)}</h1><p>ผู้ที่ยังไม่มีบัญชีเล่นได้ชั่วคราวเท่านั้น สมัครสมาชิกฟรีเพื่อเล่นต่อ และเก็บเซฟไว้ออนไลน์ได้ด้วย (เซฟในเครื่องนี้ไม่หาย)</p><a href="/">ไปสมัครสมาชิก</a></main></body></html>`;
   return new Response(html, { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
-const GAME_NAME = { farm: "บ้านสวนสุขใจ", life: "ลิขิตชีวิต" };
+const GAME_NAME = { farm: "บ้านสวนสุขใจ", life: "ลิขิตชีวิต", zed: "คืนสุดท้ายที่บางสนธยา" };
 
 const ROOM_COUNT = 10; // จำนวนห้องที่เปิดให้เล่น
 const ROOM_MAX = 6;
@@ -186,7 +186,15 @@ export default {
     if (url.pathname.startsWith("/zed/")) { // เกมซอมบี้: ห้องตามรหัสที่ผู้เล่นตั้งเอง
       const code = url.pathname.slice(5);
       if (!/^[A-Z0-9]{4,8}$/.test(code)) return new Response("bad room", { status: 400 });
-      return env.ZED_ROOMS.get(env.ZED_ROOMS.idFromName(code)).fetch(request);
+      const ZL = (await getLocks(env)).zed;
+      const { user } = await whoami(env, request, "");
+      const admin = !!user && user.role === "admin";
+      if (ZL && ZL.on && !admin) return new Response("locked", { status: 503 });
+      if (!user && (await guestLeft(env, gidOf(request))) <= 0) return new Response("guest-limit", { status: 403 });
+      const headers = new Headers(request.headers);
+      headers.delete("x-zed-admin"); // ห้ามผู้เล่นส่งมาเอง
+      if (admin) headers.set("x-zed-admin", "1");
+      return env.ZED_ROOMS.get(env.ZED_ROOMS.idFromName(code)).fetch(new Request(request, { headers }));
     }
 
     if (url.pathname.startsWith("/ws/")) {

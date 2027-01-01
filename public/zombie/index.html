@@ -32,6 +32,8 @@ input{font:inherit;color:#fff;background:#18201b;border:1px solid #6d7c64;border
 #acts button{height:52px;padding:0;font-size:13px;background:#1f2b23e0}
 #bAtk{grid-column:span 2;height:60px!important;background:#8c3b2ae0!important;font-weight:700}
 .on{background:#6b7d3a!important}
+#guestChip{left:50%!important;top:4px!important;bottom:auto!important;transform:translateX(-50%);font-size:11px!important;width:max-content;max-width:calc(100vw - 16px);text-align:center}
+@media (max-width:700px){#guestChip{left:auto!important;right:8px;top:54px!important;transform:none;max-width:min(200px,calc(100vw - 188px))}}
 #ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#050806b8;padding:12px;z-index:5}
 #box{background:#1a231d;border:1px solid #697860;border-radius:14px;width:min(480px,100%);max-height:100%;overflow:auto;padding:16px;touch-action:pan-y}
 #box h2{font-size:18px;margin-bottom:8px}
@@ -385,7 +387,8 @@ function connect(code){
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/zed/'+code);NET={ws,code};$('#tmsg').textContent='กำลังเชื่อมต่อ…';
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==='hi'){MYID=m.id;HOSTID=m.host;PEERS={};(m.peers||[]).forEach(i=>PEERS[i]={id:i});if(isHost()){const s=store.get(SAVE+'_room_'+code);begin(s&&s.w||null)}else $('#tmsg').textContent='รอข้อมูลเมืองจากเจ้าของห้อง…'}else onMsg(m)};
- ws.onclose=e=>{if(!NET||NET.ws!==ws)return;if(!running){$('#tmsg').textContent=e.code===4001?'ห้องเต็มแล้ว (สูงสุด 4 คน)':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';NET=null}else{NET=null;PEERS={};MYID=HOSTID=1;say('หลุดจากห้อง เล่นต่อแบบคนเดียว')}}}
+ ws.onclose=e=>{if(!NET||NET.ws!==ws)return;if(e.code===4003){NET=null;running=false;document.body.innerHTML='<p style="padding:40px 20px;text-align:center">🔒 แอดมินปิดเกมนี้ไว้ชั่วคราว<br><a style="color:#ffd86b" href="/">กลับหน้าแรก</a></p>';return}
+  if(!running){$('#tmsg').textContent=e.code===4001?'ห้องเต็มแล้ว (สูงสุด 4 คน)':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';NET=null}else{NET=null;PEERS={};MYID=HOSTID=1;say('หลุดจากห้อง เล่นต่อแบบคนเดียว')}}}
 function startNet(){P=newChar(sel,$('#nm').value.trim());startLoop()}
 
 /* ---------- เริ่มเกม / บันทึก ---------- */
@@ -400,7 +403,9 @@ function startLoop(){$('#title').style.display='none';$('#hud').style.display='b
 function saveGame(){if(!W||!P||!isHost()||!running)return;if(NET){store.set(SAVE+'_room_'+NET.code,{w:W});return}store.set(SAVE,{w:W});if(!P.dead)store.set(SAVE+'_char',P)}
 let last=0,netT=0,snapT=0,saveT=0,hudT=0;
 function step(dt){
- if(!running)return;const solo=!NET;
+ if(!running)return;
+ if(window._paused){saveGame();running=false;if(NET){const ws=NET.ws;NET=null;ws.close()}return} /* หมดเวลาทดลองเล่น */
+ const solo=!NET;
  if(!(solo&&paused)){selfStep(dt);if(isHost())hostStep(dt);else for(const z of Z){if(z.nx!==undefined){z.x+=(z.nx-z.x)*Math.min(1,dt*10);z.y+=(z.ny-z.y)*Math.min(1,dt*10)}}}
  netT-=dt;if(netT<=0){netT=.1;sendMe()}
  if(NET&&isHost()){snapT-=dt;if(snapT<=0){snapT=.12;sendSnap();if(worldDirty)sendWorld()}}
@@ -548,5 +553,7 @@ addEventListener('pagehide',saveGame);
 buildMap();requestAnimationFrame(frame);
 if(location.hash==='#join')setTimeout(()=>{const c=$('#code');c.scrollIntoView({block:'center'});c.focus()},50);
 </script>
+<script>window.GUEST_NOTE='สมัครสมาชิกฟรีเพื่อเล่นต่อ เมืองที่เล่นไว้ในเครื่องนี้ยังอยู่'</script>
+<script src="/guest-timer.js"></script>
 </body>
 </html>

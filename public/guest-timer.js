@@ -5,14 +5,14 @@
   function el(css,html){var d=document.createElement('div');d.style.cssText=css;if(html)d.innerHTML=html;document.body.appendChild(d);return d}
   function fmt(s){var m=Math.ceil(s/60);return m>=60?Math.floor(m/60)+' ชม. '+(m%60)+' นาที':m+' นาที'}
   function showChip(){
-    if(!chip)chip=el('position:fixed;left:8px;bottom:8px;z-index:99998;background:rgba(28,35,64,.88);color:#f4ead0;font:13px/1.4 Pridi,Tahoma,sans-serif;padding:5px 10px;border-radius:14px;pointer-events:none');
+    if(!chip){chip=el('position:fixed;left:8px;bottom:8px;z-index:99998;background:rgba(28,35,64,.88);color:#f4ead0;font:13px/1.4 Pridi,Tahoma,sans-serif;padding:5px 10px;border-radius:14px;pointer-events:none');chip.id='guestChip'}
     chip.textContent='⏳ ทดลองเล่น เหลือ '+fmt(left)+' • สมัครสมาชิกเพื่อเล่นไม่จำกัด';
     chip.style.background=left<=300?'rgba(160,40,30,.92)':'rgba(28,35,64,.88)';
   }
   function end(){
     clearInterval(timer);if(chip)chip.remove();if(over)return;
     over=el('position:fixed;inset:0;z-index:99999;background:rgba(14,18,38,.94);display:grid;place-items:center;padding:24px;text-align:center;color:#f4ead0;font:17px/1.7 Pridi,Tahoma,sans-serif',
-      '<div style="max-width:420px"><div style="font-size:40px">🌾</div><h2 style="margin:6px 0 8px;font-size:24px">หมดเวลาทดลองเล่นแล้ว</h2><p style="margin:0 0 14px">สมัครสมาชิกฟรีเพื่อเล่นต่อ ความคืบหน้าในเครื่องนี้ยังอยู่ และอัปโหลดเป็นเซฟออนไลน์ได้หลังสมัคร</p><a href="/" target="_top" style="display:inline-block;background:#e8b84a;color:#2b1d12;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:700">ไปสมัครสมาชิก</a></div>');
+      '<div style="max-width:420px"><div style="font-size:40px">🌾</div><h2 style="margin:6px 0 8px;font-size:24px">หมดเวลาทดลองเล่นแล้ว</h2><p style="margin:0 0 14px">'+(window.GUEST_NOTE||'สมัครสมาชิกฟรีเพื่อเล่นต่อ ความคืบหน้าในเครื่องนี้ยังอยู่ และอัปโหลดเป็นเซฟออนไลน์ได้หลังสมัคร')+'</p><a href="/" target="_top" style="display:inline-block;background:#e8b84a;color:#2b1d12;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:700">ไปสมัครสมาชิก</a></div>');
     try{window._paused=true}catch(e){}
   }
   function apply(j){

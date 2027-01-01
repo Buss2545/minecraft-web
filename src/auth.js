@@ -86,7 +86,7 @@ export class AccountHub extends DurableObject {
     if (p === "/admin-lock") {
       if (user.role !== "admin") return reply({ ok: false, err: "perm" }, 403);
       const r = await this.core.locksSet({ game: d.game, on: !!d.on, msg: d.msg });
-      if (r.ok) await this.core.logAct({ by: user.username, act: d.on ? "ล็อกเกม" : "เปิดเกม", target: d.game === "farm" ? "บ้านสวนสุขใจ" : "ลิขิตชีวิต", x: d.msg });
+      if (r.ok) await this.core.logAct({ by: user.username, act: d.on ? "ล็อกเกม" : "เปิดเกม", target: d.game === "farm" ? "บ้านสวนสุขใจ" : d.game === "zed" ? "คืนสุดท้ายที่บางสนธยา" : "ลิขิตชีวิต", x: d.msg });
       return reply(r, r.ok ? 200 : 400);
     }
     if (p === "/friend-add" || p === "/friend-answer" || p === "/friend-remove" || p === "/friend-list") {
@@ -194,7 +194,7 @@ export async function getLocks(env, fresh) {
     lockCache = { t: now, v: j.locks };
     return j.locks;
   } catch {
-    return lockCache.v || { farm: { on: false, msg: "" }, life: { on: false, msg: "" } };
+    return lockCache.v || { farm: { on: false, msg: "" }, life: { on: false, msg: "" }, zed: { on: false, msg: "" } };
   }
 }
 export async function profileOf(env, uid) {

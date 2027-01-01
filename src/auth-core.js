@@ -657,10 +657,10 @@ export class AuthCore {
   async locksGet() {
     const l = (await this.st.get("cfg:locks")) || {};
     const one = (g) => ({ on: !!(l[g] && l[g].on), msg: String((l[g] && l[g].msg) || "").slice(0, 200) });
-    return { farm: one("farm"), life: one("life") };
+    return { farm: one("farm"), life: one("life"), zed: one("zed") };
   }
   async locksSet({ game, on, msg }) {
-    if (game !== "farm" && game !== "life") return { ok: false, err: "game" };
+    if (game !== "farm" && game !== "life" && game !== "zed") return { ok: false, err: "game" };
     const l = await this.locksGet();
     l[game] = { on: !!on, msg: Array.from(String(msg || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").trim()).slice(0, 200).join("") };
     await this.st.put("cfg:locks", l);
