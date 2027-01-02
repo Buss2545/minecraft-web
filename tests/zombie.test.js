@@ -29,7 +29,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await E(p,"P.bag=['cloth','cloth'];openBag(false)");await p.click('[data-c="0"]');ok(await E(p,"count('band')===1&&count('cloth')===0"),'ประดิษฐ์ผ้าพันแผล');await E(p,"close()");
  /* ต่อสู้ */
  await E(p,"P.x=10.5;P.y=13.5;P.dir=[1,0];P.bag=['axe'];P.wp='axe';Z=[];spawnZombie({x:11.5,y:13.5});Z[0].hp=40;P.cd=0;attack()");ok(await E(p,"Z.length===0&&P.kills===1&&P.dur.axe===59"),'ฟันซอมบี้ตาย อาวุธสึก');
- await E(p,"Z=[];P.hp=100;spawnZombie({x:11.1,y:13.5})");await w(p,1200);ok(await E(p,"P.hp<100"),'ซอมบี้กัดเรา');
+ await E(p,"Z=[];P.hp=100;spawnZombie({x:11.1,y:13.5})");await w(p,2300);ok(await E(p,"P.hp<100"),'ซอมบี้กัดเรา');
  /* ซอมบี้ทุบประตู และกั้นไม้ช่วยให้ทนขึ้น */
  await E(p,"Z=[];P.hp=100;P.bleed=0;P.inf=0;P.x=9.5;P.y=10.5;P.bag=['hammer','plank','nail','nail'];P.dir=[0,1];barricade()");
  ok(await E(p,"doorOf(9,11).pl===1&&count('plank')===0&&solidAt(9,11)"),'ตอกไม้กั้นประตู');

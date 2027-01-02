@@ -39,7 +39,15 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await E("Z=[];const c=W.corpses[0];P.x=c.x;P.y=c.y;P.bag=[]");ok(await E("focus().label.startsWith('ค้นศพ')"),'ยืนที่ศพแล้วค้นได้');
  await E("use()");await w(1200);await p.click('#all');await w(200);ok(await E("count('axe')===1&&W.corpses[0].loot.length===0"),'เก็บของคืนจากศพ');
  /* ปุ่มผลักแยก */
- await E("Z=[];P.cd=0;P.sta=100;spawnZombie({x:P.x+.9,y:P.y});Z[0].hp=50");const d0=await E("Math.hypot(Z[0].x-P.x,Z[0].y-P.y)");await p.click('#bShove');ok(await E("Z[0].hp===48&&!ctx")&&await E("Math.hypot(Z[0].x-P.x,Z[0].y-P.y)")>d0,'ปุ่มผลักกดครั้งเดียวผลักได้');
+ await E("Z=[];P.cd=0;P.sta=100;spawnZombie({x:P.x+.9,y:P.y});Z[0].hp=50");const d0=await E("Math.hypot(Z[0].x-P.x,Z[0].y-P.y)");await p.click('#bShove');ok(await E("Z[0].hp===48&&!ctx&&Z[0].stun>.9")&&await E("Math.hypot(Z[0].x-P.x,Z[0].y-P.y)")>d0,'ปุ่มผลักกดครั้งเดียวผลักได้');
  ok(await E("(()=>{const r=[...document.querySelectorAll('#acts button,#stick,#tools')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>a.left>=0&&a.right<=innerWidth&&r.every((b,j)=>i===j||a.right<=b.left+4||b.right<=a.left+4||a.bottom<=b.top+4||b.bottom<=a.top+4))})()"),'ปุ่มใหม่ไม่ทับกัน');
+ /* สตั้นและการกัด */
+ await E("hostStep=window._hs||hostStep");await p.reload();await p.click('#bNew');await E("close();Z=[];DIFF[1].day=0;DIFF[1].night=0");
+ await E("P.x=6.5;P.y=7.5;P.dir=[1,0];P.bag=['axe'];P.wp='axe';P.cd=0;spawnZombie({x:7.4,y:7.5});Z[0].hp=200;Math.random=()=>.01;attack()");
+ ok(await E("Z[0].down===1&&Z[0].stun>2"),'ขวานฟาดล้มและมึน');const h=await E("Z[0].hp");await E("P.cd=0;attack()");ok(await E("Z[0].hp")===h-72,'ตีซ้ำตอนล้มแรงขึ้น');
+ await w(900);ok(await E("P.hp===100"),'ซอมบี้ที่ล้มกัดไม่ได้');
+ await E("Z[0].stun=0;Z[0].down=0;Z[0].cd=0;Z[0].st=2;Z[0].think=9;Z[0].x=7.2;Z[0].y=7.5");await w(250);ok(await E("Z[0].wind>0&&P.hp===100"),'ง้างก่อนกัด ยังไม่เจ็บ');
+ await E("P.cd=0;shove()");await w(700);ok(await E("P.hp===100&&!Z[0].wind"),'ผลักสวนตอนง้าง ไม่โดนกัด');
+ await E("P.grace=0;P.hp=100;for(let i=0;i<5;i++)onMsg({t:'bite',dmg:8,from:MYID})");ok(await E("P.hp===92"),'โดนรุมพร้อมกันเจ็บทีเดียว');
  await done({b,errs},'zombie-pz');
 })();

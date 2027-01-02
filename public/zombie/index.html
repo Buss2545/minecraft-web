@@ -153,8 +153,8 @@ const IT={
  can:['ปลากระป๋อง',.4,'food',{hun:32}],noodle:['บะหมี่ห่อ',.2,'food',{hun:18,thi:-6}],sticky:['ข้าวเหนียวหมูแห้ง',.3,'food',{hun:40}],banana:['กล้วยตาก',.2,'food',{hun:16}],soup:['บะหมี่ต้มร้อนๆ',.4,'food',{hun:55,thi:20,hp:5}],
  water:['น้ำขวด',.6,'drink',{thi:40}],soda:['น้ำอัดลม',.4,'drink',{thi:24,slp:8}],dirty:['น้ำคลอง',.6,'drink',{thi:30,sick:1}],coffee:['กาแฟกระป๋อง',.3,'drink',{thi:10,slp:28}],
  band:['ผ้าพันแผล',.1,'med',{bleed:-100}],anti:['ยาฆ่าเชื้อ',.2,'med',{inf:-18}],abx:['ยาปฏิชีวนะ',.1,'med',{inf:-60}],para:['ยาแก้ปวด',.1,'med',{hp:22}],
- knife:['มีดทำครัว',.5,'weapon',{dmg:22,rng:1.1,cd:.45,dur:35}],pipe:['ท่อนเหล็ก',1.6,'weapon',{dmg:28,rng:1.35,cd:.7,dur:70,push:1}],axe:['ขวานดับเพลิง',2.2,'weapon',{dmg:48,rng:1.35,cd:.85,dur:60}],spear:['หอกทำเอง',1.4,'weapon',{dmg:34,rng:1.8,cd:.65,dur:25}],
- pistol:['ปืนพก',1,'weapon',{dmg:90,rng:9,cd:.55,gun:1,dur:80}],ammo:['กระสุนปืนพก (นัด)',.05,'ammo'],
+ knife:['มีดทำครัว',.5,'weapon',{dmg:22,rng:1.1,cd:.45,dur:35,st:.45,kd:.1}],pipe:['ท่อนเหล็ก',1.6,'weapon',{dmg:28,rng:1.35,cd:.7,dur:70,push:1,st:.9,kd:.3}],axe:['ขวานดับเพลิง',2.2,'weapon',{dmg:48,rng:1.35,cd:.85,dur:60,st:1.1,kd:.35}],spear:['หอกทำเอง',1.4,'weapon',{dmg:34,rng:1.8,cd:.65,dur:25,st:.8,kd:.15}],
+ pistol:['ปืนพก',1,'weapon',{dmg:90,rng:9,cd:.55,gun:1,dur:80,st:.7,kd:.4}],ammo:['กระสุนปืนพก (นัด)',.05,'ammo'],
  plank:['แผ่นไม้',1,'mat'],nail:['ตะปู',.05,'mat'],cloth:['เศษผ้า',.1,'mat'],tape:['เทปกาว',.2,'mat'],stick:['ด้ามไม้',.6,'mat'],
  hammer:['ค้อน',1,'tool'],torch:['ไฟฉาย',.4,'tool'],radio:['วิทยุทรานซิสเตอร์',.8,'quest'],batt:['ถ่านไฟฉาย',.2,'quest'],fuel:['แกลลอนน้ำมันเรือ',3,'quest'],bkey:['กุญแจเรือ',.1,'quest']};
 const iname=k=>IT[k][0],BAG_MAX=18;
@@ -297,7 +297,7 @@ function applyAct(a,from){
   sendWorld();checkStage()}
  else if(a.t==='take'){const l=lootOf(a.c);if(!l)return;const i=l.indexOf(a.k);if(i<0)return;l.splice(i,1);if(typeof a.c==='number'&&!W.rt[a.c])W.rt[a.c]=nowMin()+diff().refill;reply(from,{t:'got',k:a.k});sendWorld()}
  else if(a.t==='put'){const l=W.loot[a.c];if(l&&IT[a.k]){l.push(a.k);sendWorld()}}
- else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg;z.stun=.35;move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'})}}
+ else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg*(z.down>0?1.5:1);z.stun=Math.max(z.stun,num(a.st,.1,3));z.wind=0;z.cd=Math.max(z.cd,.6);if(a.kd){z.down=1;z.stun=Math.max(z.stun,2.4)}move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'})}}
  else if(a.t==='noise')noise(a.x,a.y,a.r);
  else if(a.t==='ate'){W.flags[a.w]=1;checkStage()}
  else if(a.t==='ev'){if(a.e==='radio'&&W.stage===1)setStage(2);else if(a.e==='luang'&&W.stage===2)setStage(3);else if(a.e==='abx'&&W.stage===3){setStage(4);reply(from,{t:'used',k:'abx'})}else if(a.e==='boat'&&W.stage===5){setStage(6);reply(from,{t:'used',k:'fuel'})}}}
@@ -320,7 +320,9 @@ function hostStep(dt){
  const D=diff(),want=(isNight()?D.night:D.day)+pl.length*3;if(Z.length<want&&Math.random()<dt*(isNight()?.7:.25))spawnZombie();
  flowT-=dt;if(flowT<=0){flowT=.45;buildFlow(pl)}
  for(const z of Z){
-  z.cd-=dt;if(z.stun>0){z.stun-=dt;continue}
+  z.cd-=dt;if(z.stun>0){z.stun-=dt;if(z.stun<=0)z.down=0;continue}
+  /* ง้างก่อนกัด: ถอยทันหรือตีสวนได้ */
+  if(z.wind>0){z.wind-=dt;if(z.wind<=0){z.wind=0;const t=pl.find(p=>p.id===z.prey);if(t&&dist(z.x,z.y,t.x,t.y)<1.05){z.cd=1.9;reply(t.id,{t:'bite',dmg:Math.round((4+irnd(5))*D.bite)})}else z.cd=.5}continue}
   z.think-=dt;
   let tgt=null,td=99;for(const p of pl){const d=dist(z.x,z.y,p.x,p.y);if(d<td){td=d;tgt=p}}
   if(z.think<=0){z.think=.3+Math.random()*.3;
@@ -334,7 +336,7 @@ function hostStep(dt){
   if(z.st&&tgt&&flow[tgt.id]&&(z.st===2||td<14)){const f=flow[tgt.id],cx=z.x|0,cy=z.y|0;let best=f[cy*NW+cx],bx=null;
    if(best>1){for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=f[(cy+b)*NW+cx+a];if(v>=0&&v<best){best=v;bx=[cx+a+.5,cy+b+.5]}}if(bx){gx=bx[0];gy=bx[1]}}}
   const dx=gx-z.x,dy=gy-z.y,l=Math.hypot(dx,dy);
-  if(z.st===2&&tgt&&td<.85){z.dir=[(tgt.x-z.x)/(td||1),(tgt.y-z.y)/(td||1)];if(z.cd<=0){z.cd=1.3;reply(tgt.id,{t:'bite',dmg:Math.round((6+irnd(8))*D.bite)})}continue}
+  if(z.st===2&&tgt&&td<.85){z.dir=[(tgt.x-z.x)/(td||1),(tgt.y-z.y)/(td||1)];if(z.cd<=0){z.wind=.7;z.prey=tgt.id}continue}
   if(l<.2){if(z.st===1)z.st=0;continue}
   const sp=(z.st===2?(isNight()?2.15:1.65):z.st===1?1.25:.45)*dt*D.spd;z.dir=[dx/l,dy/l];
   /* ติดประตู/หน้าต่าง → ทุบ */
@@ -360,7 +362,7 @@ function die(why){P.dead=1;P.hp=0;
 /* ล้างการแต่งตัวเดิม แล้วโหลดหน้าแรกใหม่ (เมืองยังเก็บไว้ เลือกเข้าต่อหรือเริ่มเมืองใหม่ได้) */
 function toTitle(){store.del('zed_look');store.del(SAVE+'_char');store.set('zed_died',{code:NET?NET.code:''});location.reload()}
 function selfStep(dt){
- if(P.dead)return;
+ if(P.dead)return;P.grace=Math.max(0,(P.grace||0)-dt);
  if(P.climb){const c=P.climb;c.t=Math.min(1,c.t+dt/c.dur);P.x=c.fx+(c.tx-c.fx)*c.t;P.y=c.fy+(c.ty-c.fy)*c.t;P.hop=Math.sin(c.t*Math.PI)*20;P.mv=1;if(c.t>=1){P.climb=null;P.hop=0;P.mv=0;if(c.cut){P.bleed=Math.min(100,P.bleed+30);say('โดนเศษกระจกบาด!');hurt(6,'เสียเลือดจากเศษกระจก')}}return}
  let ix=stick[0],iy=stick[1];
  if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
@@ -386,15 +388,15 @@ function selfStep(dt){
  if((keys.Space||mouse&&mouse.down)&&!paused)attack()}
 function attack(){
  if(!P||P.dead||paused||P.cd>0||P.climb)return;P.sleep=0;search=null;
- const w=P.wp?IT[P.wp][3]:{dmg:9,rng:.95,cd:.5,push:1};
+ const w=P.wp?IT[P.wp][3]:{dmg:9,rng:.95,cd:.5,push:1,st:.55,kd:0};
  let gun=w.gun;if(gun&&!count('ammo')){say('กระสุนหมด');P.cd=.5;return}
  const rng=w.rng;let best=null,bd=rng+.35;
  for(const z of Z){const d=dist(z.x,z.y,P.x,P.y);if(d>bd)continue;const dot=((z.x-P.x)*P.dir[0]+(z.y-P.y)*P.dir[1])/(d||1);if(d>.8&&dot<(gun?.75:.2)&&!IN.touch)continue;if(!los(P.x,P.y,z.x,z.y))continue;best=z;bd=d}
  P.cd=w.cd*(P.sta<10?1.7:1);P.swing=.22;P.sta=Math.max(0,P.sta-(gun?1:4));
  if(gun){lose('ammo');act({t:'noise',x:P.x,y:P.y,r:22});beep(90,.18,'square',.25)}else beep(180,.06,'sawtooth',.05);
  if(best){const d=dist(best.x,best.y,P.x,P.y)||1;P.dir=[(best.x-P.x)/d,(best.y-P.y)/d];
-  const k=w.push?.55:.28;act({t:'hit',id:best.id,dmg:w.dmg*(P.sneak&&best.st<2?2:1),kx:P.dir[0]*k,ky:P.dir[1]*k});beep(120,.07,'triangle',.18);
-  if(!isHost())best.stun=.35;
+  const k=w.push?.55:.28,kd=Math.random()<w.kd?1:0;act({t:'hit',id:best.id,st:w.st,kd,dmg:w.dmg*(P.sneak&&best.st<2?2:1),kx:P.dir[0]*k,ky:P.dir[1]*k});beep(120,.07,'triangle',.18);
+  if(!isHost()){best.stun=w.st;if(kd)best.down=1}
   if(P.wp){P.dur[P.wp]=(P.dur[P.wp]??w.dur)-1;if(P.dur[P.wp]<=0){say(iname(P.wp)+' พังแล้ว');delete P.dur[P.wp];lose(P.wp)}}}
  else if(!gun){const ax=Math.floor(P.x+P.dir[0]*.8),ay=Math.floor(P.y+P.dir[1]*.8),c=T(ax,ay);if(c==='W'){const d=doorOf(ax,ay);if(!d.br&&!d.pl)say('ใช้ปุ่ม "ใช้/ค้น" ที่ประตู หรือ "กั้น" ที่หน้าต่าง')}}}
 /* สิ่งที่อยู่ตรงหน้า */
@@ -436,7 +438,7 @@ function barricade(at){
 function overSpot(x,y){const alongX='#DWF'.includes(T(x-1,y))||'#DWF'.includes(T(x+1,y));const tx=alongX?x+.5:x+.5+(P.x<x+.5?1:-1),ty=alongX?y+.5+(P.y<y+.5?1:-1):y+.5;return blocked(tx,ty,.2)?null:{tx,ty}}
 function climb(x,y){const s=overSpot(x,y);if(!s)return say('อีกฝั่งมีของขวางอยู่');const d=T(x,y)==='W'?doorOf(x,y):null;search=null;
  P.climb={fx:P.x,fy:P.y,tx:s.tx,ty:s.ty,t:0,dur:P.sta<15?1.4:.8,cut:!!(d&&d.br&&!d.cl&&Math.random()<.4)};P.dir=[Math.sign(Math.round(s.tx-P.x)),Math.sign(Math.round(s.ty-P.y))];P.sta=Math.max(0,P.sta-6);P.sneak=0;beep(160,.1,'triangle',.1)}
-function shove(){if(!P||P.dead||paused||P.climb||P.cd>0)return;P.sleep=0;search=null;P.cd=.8;P.swing=.22;P.sta=Math.max(0,P.sta-7);let n=0;for(const z of Z){const d=dist(z.x,z.y,P.x,P.y);if(d<1.4&&n<3){n++;act({t:'hit',id:z.id,dmg:2,kx:(z.x-P.x)/(d||1)*.9,ky:(z.y-P.y)/(d||1)*.9})}}say(n?'ผลักออกไป':'ไม่มีอะไรให้ผลัก')}
+function shove(){if(!P||P.dead||paused||P.climb||P.cd>0)return;P.sleep=0;search=null;P.cd=.8;P.swing=.22;P.sta=Math.max(0,P.sta-7);let n=0;for(const z of Z){const d=dist(z.x,z.y,P.x,P.y);if(d<1.4&&n<3){n++;act({t:'hit',id:z.id,dmg:2,st:1.1,kd:Math.random()<.3?1:0,kx:(z.x-P.x)/(d||1)*.9,ky:(z.y-P.y)/(d||1)*.9})}}say(n?'ผลักออกไป':'ไม่มีอะไรให้ผลัก')}
 /* เมนูเลือกการกระทำแบบ Project Zomboid: ไม่หยุดเวลา เดินแล้วปิดเอง */
 let ctx=null;
 function ctxList(){
@@ -532,21 +534,21 @@ let AC=null,muted=0;function beep(f,d,type,v){if(muted)return;try{AC=AC||new (wi
 function send(m){if(NET&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(m))}
 function sendMe(){if(NET&&P)send({t:'me',look:P.look,hop:+(P.hop||0).toFixed(0),sit:P.sit,x:+P.x.toFixed(2),y:+P.y.toFixed(2),dx:+P.dir[0].toFixed(2),dy:+P.dir[1].toFixed(2),g:P.g,name:P.name,mv:P.mv,sneak:P.sneak,sleep:P.sleep,dead:P.dead,swing:P.swing>0?1:0,wp:P.wp})}
 let worldDirty=0;function sendWorld(soft){if(soft){worldDirty=1;return}worldDirty=0;if(NET&&isHost())send({t:'world',w:W});refreshCont()}
-function sendSnap(){const pl=Object.values(PEERS).filter(p=>p.x!==undefined);if(!pl.length)return;send({t:'snap',min:W.min|0,day:W.day,boat:+W.boat.toFixed(1),z:Z.filter(z=>pl.some(p=>dist(z.x,z.y,p.x,p.y)<22)||dist(z.x,z.y,P.x,P.y)<22).map(z=>[z.id,+z.x.toFixed(2),+z.y.toFixed(2),+z.dir[0].toFixed(1),+z.dir[1].toFixed(1),z.st,z.col,z.hp|0])})}
+function sendSnap(){const pl=Object.values(PEERS).filter(p=>p.x!==undefined);if(!pl.length)return;send({t:'snap',min:W.min|0,day:W.day,boat:+W.boat.toFixed(1),z:Z.filter(z=>pl.some(p=>dist(z.x,z.y,p.x,p.y)<22)||dist(z.x,z.y,P.x,P.y)<22).map(z=>[z.id,+z.x.toFixed(2),+z.y.toFixed(2),+z.dir[0].toFixed(1),+z.dir[1].toFixed(1),z.st,z.col,z.hp|0,z.down?2:z.stun>0?1:0,z.wind>0?1:0])})}
 function refreshCont(){if(ovKind==='cont')openCont(talkQ.ci)}
 const num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?v:a;
 function onMsg(m){
  const f=m.from;
  if(m.t==='join'){PEERS[f]=PEERS[f]||{id:f};say('มีเพื่อนเข้าห้อง');if(isHost()&&W){send({t:'world',w:W,to:f})}sendMe()}
  else if(m.t==='leave'){const q=PEERS[f];delete PEERS[f];if(q)say((q.name||'เพื่อน')+' ออกจากห้อง')}
- else if(m.t==='host'){HOSTID=m.id;if(isHost()){say('คุณเป็นเจ้าของห้องแล้ว');for(const z of Z){z.tx=z.x;z.ty=z.y;z.cd=1;z.think=0;z.stun=0;z.forget=0}W.zid=Math.max(W.zid,...Z.map(z=>z.id+1),1)}}
+ else if(m.t==='host'){HOSTID=m.id;if(isHost()){say('คุณเป็นเจ้าของห้องแล้ว');for(const z of Z){z.tx=z.x;z.ty=z.y;z.cd=1;z.think=0;z.stun=0;z.down=0;z.wind=0;z.forget=0}W.zid=Math.max(W.zid,...Z.map(z=>z.id+1),1)}}
  else if(m.t==='me'){const q=PEERS[f]=PEERS[f]||{id:f};Object.assign(q,{x:num(m.x,0,NW),y:num(m.y,0,NH),dir:[num(m.dx,-1,1),num(m.dy,-1,1)],g:m.g==='f'?'f':'m',look:cleanLook(m.look,m.g==='f'?'f':'m'),name:String(m.name||'').slice(0,14),mv:!!m.mv,sneak:!!m.sneak,hop:num(m.hop,0,24),sit:!!m.sit,sleep:!!m.sleep,dead:!!m.dead,swing:!!m.swing,wp:IT[m.wp]?m.wp:null})}
  else if(m.t==='world'&&f===HOSTID&&!isHost()){W=m.w;fixWorld();refreshCont();if(!running)startNet();else if(!P.dead&&ovKind!=='talk')showStory()}
- else if(m.t==='snap'&&f===HOSTID&&!isHost()&&W){W.min=m.min;W.day=m.day;W.boat=m.boat;const old=new Map(Z.map(z=>[z.id,z]));Z=m.z.map(a=>{const z=old.get(a[0])||{id:a[0],x:a[1],y:a[2]};z.nx=a[1];z.ny=a[2];z.dir=[a[3],a[4]];z.st=a[5];z.col=a[6];z.hp=a[7];return z})}
+ else if(m.t==='snap'&&f===HOSTID&&!isHost()&&W){W.min=m.min;W.day=m.day;W.boat=m.boat;const old=new Map(Z.map(z=>[z.id,z]));Z=m.z.map(a=>{const z=old.get(a[0])||{id:a[0],x:a[1],y:a[2]};z.nx=a[1];z.ny=a[2];z.dir=[a[3],a[4]];z.st=a[5];z.col=a[6];z.hp=a[7];z.down=a[8]===2?1:0;z.stun=a[8]?1:0;z.wind=a[9]?1:0;return z})}
  else if(m.t==='got'&&IT[m.k]){gain(m.k);beep(520,.05,'sine',.12)}
  else if(m.t==='used')lose(m.k);
  else if(m.t==='killed'){P.kills++}
- else if(m.t==='bite'&&P&&!P.dead){const d=num(m.dmg,0,30);beep(70,.22,'sawtooth',.2);if(Math.random()<.35*diff().bite)P.bleed=Math.min(100,P.bleed+45);if(Math.random()<(P.inf?.05:.12)*diff().inf){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
+ else if(m.t==='bite'&&P&&!P.dead&&!(P.grace>0)){P.grace=1.1;const d=num(m.dmg,0,30);beep(70,.22,'sawtooth',.2);if(Math.random()<.22*diff().bite)P.bleed=Math.min(100,P.bleed+30);if(Math.random()<(P.inf?.03:.07)*diff().inf){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
  else if(isHost()&&['door','take','put','hit','noise','ate','ev'].includes(m.t))applyAct(m,f)}
 function connect(code){
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/zed/'+code);NET={ws,code};$('#tmsg').textContent='กำลังเชื่อมต่อ…';
@@ -779,13 +781,16 @@ const defLook=g=>g==='f'?{hs:'long',skin:'#f5d5b0',hair:'#2b1d12',top:'#c85a80',
 function cleanLook(o,g){const r=defLook(g);if(!o||typeof o!=='object')return r;if(HSIDS.has(o.hs))r.hs=o.hs;for(const k of ['skin','hair','top','bot'])if(/^#[0-9a-f]{6}$/i.test(o[k]))r[k]=o[k];if(o.coat===''||/^#[0-9a-f]{6}$/i.test(o.coat))r.coat=o.coat;r.skirt=o.skirt?1:0;r.acc=o.acc==='glasses'||o.acc==='cap'?o.acc:'';return r}
 const ZSKIN=['#8fa578','#7f9886','#9ca582','#86987a','#93aa8e'];
 const ZKIND=[{top:'#d8d4c4',bot:'#33384a',hair:'#2c3026',hs:'short',tie:1},{top:'#7a665c',bot:'#4a4438',hair:'#3a3a30',hs:'short',bald:1,ribs:1},{top:'#5c6e78',bot:'#3a3a34',hair:'#4a3a28',hs:'curly',hunch:1,oneArm:1},{top:'#6c5268',bot:'#4a3548',hair:'#1f1f22',hs:'long',skirt:1,g:'f'},{top:'#52685a',bot:'#45453c',hair:'#5a5448',hs:'spiky',apron:1}];
+/* ดาววนเหนือหัว = มึน */
+function stars(x,y){const t=performance.now()/160;g.fillStyle='#ffe45a';for(let i=0;i<3;i++){const a=t+i*2.1;g.fillRect(x+Math.cos(a)*12-2,y+Math.sin(a)*4-2,4,4)}}
 function person(e,kind){
  if(kind==='body'){person(Object.assign({},e,{dead:1}),'p');if(e.loot.length&&P&&dist(P.x,P.y,e.x,e.y)<5)label('ศพ '+e.name,sx(e.x,e.y),sy(e.x,e.y)-26,'#ffb0a0');return}
  const a=sx(e.x,e.y),b=sy(e.x,e.y),z=kind==='z',dir=e.dir||[1,0],dx=dir[0]-dir[1],dy=dir[0]+dir[1],sg=dx>=0?1:-1,side=Math.abs(dx)>Math.abs(dy)*1.15,back=!side&&dy<0,i=(e.col||0)%5,lk=z?null:cleanLook(e.look,e.g);
  if(e.dead||e.sleep){g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+2,22,9,0,0,7);g.fill();poly([a-16,b-7,a+13,b+8,a+22,b+1,a-7,b-14],lk?lk.coat||lk.top:'#d07a2c');poly([a+13,b+8,a+26,b+15,a+33,b+10,a+22,b+1],lk?lk.bot:'#33486a');g.fillStyle=lk?lk.skin:'#e0ac7a';g.fillRect(a-27,b-21,14,14);g.fillStyle=lk?lk.hair:'#1d1712';g.fillRect(a-30,b-23,10,12);if(e.sleep&&!e.dead)label('z z',a,b-28,'#cfe0ff');return}
  const moving=z?e.st:e.mv,t=performance.now()/(z?(e.st===2?130:260):125)+(e.id||0),step=moving?(t|0)%4:0;
+ if(z&&e.down){g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+2,22,9,0,0,7);g.fill();const k=ZKIND[i];poly([a-16,b-7,a+13,b+8,a+22,b+1,a-7,b-14],k.top);poly([a+13,b+8,a+26,b+15,a+33,b+10,a+22,b+1],k.bot);g.fillStyle=ZSKIN[i];g.fillRect(a-27,b-21,14,14);g.fillStyle=k.hair;g.fillRect(a-30,b-23,k.bald?3:10,12);stars(a-18,b-30);return}
  if(z){const sway=Math.sin(performance.now()/(e.st===2?150:420)+(e.id||0))*(e.st===2?.13:.07);g.save();g.translate(a,b);g.rotate(sway);g.translate(-a,-b);
-  chibi(a,b,Object.assign({zombie:1,torn:i%2===0,skin:ZSKIN[i],side,sg,back,step,mad:e.st===2},ZKIND[i]));g.restore();return}
+  chibi(a,b,Object.assign({zombie:1,torn:i%2===0,skin:ZSKIN[i],side,sg,back,step,mad:e.st===2},ZKIND[i]));g.restore();if(e.stun>0)stars(a,b-62);return}
  chibi(a,b-(e.hop||0),Object.assign({},lk,{g:e.g,side,sg,back,step,sink:e.sit?11:e.sneak?7:0}));
  const oy=e.sneak?7:0;
  if(e.wp||e.swing>0){const w=e.wp,ang=e.swing>0?.9:-.5;g.save();g.translate(a+sg*13,b-18+oy);g.rotate(sg*ang);
@@ -818,7 +823,7 @@ function draw(){
   if(kind==='l'){chibi(a,b,{skin:'#d8a576',top:'#e08a26',bot:'#c97618',hair:'#777',bald:1,coat:'#b8651a',step:0,sg:1});label('หลวงตาบุญ',a,b-68,'#ffd98a');return}
   person(o,kind==='z'||kind==='body'?kind:'h');
   if(kind==='p'&&o!==P)label(o.name||'เพื่อน',a,b-70,'#8fd8ff');
-  if(kind==='z'&&o.st===2)label('!',a,b-70,'#ff7a5a')};
+  if(kind==='z'&&!(o.stun>0)){if(o.wind>0)label('!! จะกัด',a,b-70,'#ff3a2a');else if(o.st===2)label('!',a,b-70,'#ff7a5a')}};
  for(let s=x0+y0;s<=x1+y1;s++){
   for(let x=Math.max(x0,s-y1);x<=Math.min(x1,s-y0);x++){const y=s-x,c=MAP[y][x];if(!vis(x,y))continue;
    const b=bldAt(x,y);
