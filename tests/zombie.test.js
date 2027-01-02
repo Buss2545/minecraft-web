@@ -26,7 +26,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  /* กินดื่ม → บทต่อไป */
  await E(p,"P.bag.push('can','water');P.hun=40;P.thi=40;useItem('can');useItem('water')");ok(await E(p,"P.hun>70&&P.thi>70&&W.stage===1"),'กินและดื่มแล้วเนื้อเรื่องเดินต่อ');await skip(p);
  /* ประดิษฐ์ */
- await E(p,"P.bag=['cloth','cloth'];openBag(false)");await p.click('[data-c="0"]');ok(await E(p,"count('band')===1&&count('cloth')===0"),'ประดิษฐ์ผ้าพันแผล');await E(p,"close()");
+ await E(p,"P.bag=['cloth','cloth'];bagTab='craft';openBag(false)");await p.click('[data-c="0"]');ok(await E(p,"count('band')===1&&count('cloth')===0"),'ประดิษฐ์ผ้าพันแผล');await E(p,"close()");
  /* ต่อสู้ */
  await E(p,"P.x=10.5;P.y=13.5;P.dir=[1,0];P.bag=['axe'];P.wp='axe';Z=[];spawnZombie({x:11.5,y:13.5});Z[0].hp=40;P.cd=0;attack()");ok(await E(p,"Z.length===0&&P.kills===1&&P.dur.axe===59"),'ฟันซอมบี้ตาย อาวุธสึก');
  await E(p,"Z=[];P.hp=100;spawnZombie({x:11.1,y:13.5})");await w(p,2300);ok(await E(p,"P.hp<100"),'ซอมบี้กัดเรา');
@@ -35,7 +35,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  ok(await E(p,"doorOf(9,11).pl===1&&count('plank')===0&&solidAt(9,11)"),'ตอกไม้กั้นประตู');
  const hp0=await E(p,"doorOf(9,11).hp");await E(p,"spawnZombie({x:9.5,y:12.4});Z[0].st=1;Z[0].tx=9.5;Z[0].ty=10.5;Z[0].forget=20");await w(p,1500);ok(await E(p,"doorOf(9,11).hp")<hp0,'ซอมบี้ทุบประตู');
  /* เนื้อเรื่องจนจบ */
- await E(p,"Z=[];P.hp=100;P.bag=['radio','batt'];openBag(false)");await p.click('[data-u="radio"]');ok(await E(p,"W.stage===2"),'ฟังวิทยุ');await skip(p);
+ await E(p,"Z=[];P.hp=100;P.bag=['radio','batt'];bagTab='items';openBag(false)");await p.click('[data-u="radio"]');ok(await E(p,"W.stage===2"),'ฟังวิทยุ');await skip(p);
  const talkL=async()=>{await E(p,"Z=[];P.x=44.5;P.y=38.6;P.dir=[0,-1];use()")};
  await talkL();ok(await E(p,"W.stage===3"),'คุยกับหลวงตา');await skip(p);await E(p,"P.bag=['abx']");await talkL();ok(await E(p,"W.stage===4&&count('abx')===0"),'ส่งยา');await skip(p);
  await E(p,"for(const [x,y] of [[44,34],[38,39],[41,34]]){act({t:'door',x,y,op:'bar'})}");ok(await E(p,"templeBars()===3&&!!W.flags.night&&W.min>=19*60"),'กั้นศาลาครบ เข้าสู่กลางคืน');

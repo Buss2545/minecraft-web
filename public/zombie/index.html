@@ -116,6 +116,18 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
 #doll .es{border:2px dashed #8a5a2a66;background:#00000012;opacity:.75}#doll img{width:26px;height:26px;image-rendering:pixelated;flex:none}
 #sk{margin-top:12px}#sk summary{font-weight:700;cursor:pointer}.meter{height:7px;border-radius:5px;background:#0000002a;overflow:hidden;margin-top:2px}.meter i{display:block;height:100%;background:#5a9a3a}
 .chk{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chk button{padding:3px 8px;font-size:11px}.chk button.on{background:linear-gradient(#8fc257,#5f9636);color:#fff}
+#box .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:8px 0;position:sticky;top:-18px;z-index:1;padding:4px 0;background:#fbeecb}
+#box .tabs button{padding:6px 0;font-size:12px;min-width:0}#box .tabs button.on,#fig button.sel{outline:3px solid #c0442a;outline-offset:-1px}
+#box .tabs button.on{background:linear-gradient(#8fc257,#5f9636);color:#fff;outline:0}
+#box .sub{margin:8px 0 0;font-weight:700}
+.zones,.vit{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:11px;text-align:center}.zones span,.vit span{background:#fff6da;border:1px solid #8a5a2a;border-radius:7px;padding:2px}
+#fig{display:grid;grid-template-columns:repeat(4,58px);grid-template-rows:48px 72px 72px;gap:4px;justify-content:center;margin:10px 0}
+#fig button{padding:2px;font-size:11px;background:#e8c9a0;border-radius:10px}
+#fig .z-head{grid-area:1/2/2/4;border-radius:24px;margin:0 28px}#fig .z-torso{grid-area:2/2/3/4}#fig .z-arml{grid-area:2/1/3/2}#fig .z-armr{grid-area:2/4/3/5}#fig .z-legl{grid-area:3/2/4/3}#fig .z-legr{grid-area:3/3/4/4}
+#fig .cut{background:#f0b060}#fig .hurt{background:#d8513f;color:#fff}#fig .band{background:#fff;border-style:dashed}
+.meds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.meds button{display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;line-height:1.2}.meds img,.doing img{width:28px;height:28px;image-rendering:pixelated}.meds small{display:block;font-weight:400;font-size:10px}
+.doing{display:flex;align-items:center;gap:10px;padding:10px}.doing img{animation:jab .45s ease-in-out infinite alternate}@keyframes jab{to{transform:translate(8px,6px) rotate(25deg)}}
+.doing span{flex:1}.doing i{display:block;height:8px;border-radius:5px;background:#5a9a3a;animation:fill .9s linear forwards}@keyframes fill{from{width:0}to{width:100%}}
 </style>
 </head>
 <body>
@@ -163,6 +175,7 @@ const IT={
  pistol:['ปืนพก',1,'weapon',{dmg:90,rng:9,cd:.55,gun:'ammo',dur:80,st:.7,kd:.4}],ammo:['กระสุนปืนพก (นัด)',.05,'ammo'],
  plank:['แผ่นไม้',1,'mat'],nail:['ตะปู',.05,'mat'],cloth:['เศษผ้า',.1,'mat'],tape:['เทปกาว',.2,'mat'],stick:['ด้ามไม้',.6,'mat'],
  hammer:['ค้อน',1,'tool'],torch:['ไฟฉาย',.4,'tool'],radio:['วิทยุทรานซิสเตอร์',.8,'quest'],batt:['ถ่านไฟฉาย',.2,'quest'],fuel:['แกลลอนน้ำมันเรือ',3,'quest'],bkey:['กุญแจเรือ',.1,'quest'],
+ syringe:['ยาฉีดต้านเชื้อ',.1,'med',{inf:-40,hp:8}],
  cap:['หมวกแก๊ป',.2,'wear',{slot:'head',def:.03,col:'#c0392b'}],helmet:['หมวกกันน็อก',1,'wear',{slot:'head',def:.14,col:'#2f6fb0'}],hardhat:['หมวกนิรภัย',.6,'wear',{slot:'head',def:.09,col:'#f0c330'}],
  tshirt:['เสื้อยืด',.2,'wear',{slot:'body',def:.01,col:'#4a9a8a'}],raincoat:['เสื้อกันฝน',.5,'wear',{slot:'body',def:.04,col:'#e8c820'}],jacket:['แจ็กเก็ตหนัง',1.2,'wear',{slot:'body',def:.1,col:'#4a3020'}],police:['เครื่องแบบตำรวจ',.6,'wear',{slot:'body',def:.06,col:'#6a5230'}],nurse:['ชุดพยาบาล',.4,'wear',{slot:'body',def:.02,col:'#e8eef4'}],mech:['ชุดช่าง',.7,'wear',{slot:'body',def:.06,col:'#3a5a8a'}],
  vest:['เสื้อเกราะ',2.5,'wear',{slot:'armor',def:.28,col:'#2c3428'}],cardarm:['เกราะกระดาษลัง',1.2,'wear',{slot:'armor',def:.12,col:'#b8925a'}],
@@ -186,7 +199,7 @@ let MAP=[],BLD=[],CONT=[],BASE=[];
 /* ทับแผนที่ตั้งต้นด้วยต้นไม้ที่ถูกตัดและของที่ผู้เล่นสร้าง */
 function applyMap(){MAP=BASE.map(r=>r.slice());for(const k in W.cut){const [x,y]=k.split(',').map(Number);if(MAP[y]&&MAP[y][x]==='T')MAP[y][x]='.'}for(const k in W.built){const [x,y]=k.split(',').map(Number);if(MAP[y])MAP[y][x]=W.built[k].t}}
 const T=(x,y)=>(x<0||y<0||x>=NW||y>=NH)?'~':MAP[y][x];
-const LOOT={home:['can','noodle','water','banana','cloth','cloth','knife','para','coffee','tape','tshirt','jeans','sneaker','cap','bat','jacket','satchel','raincoat'],mart:['can','noodle','water','water','soda','coffee','banana','sticky','batt','tape'],clinic:['band','band','anti','anti','para','abx','cloth','water','nurse','gloves'],
+const LOOT={home:['can','noodle','water','banana','cloth','cloth','knife','para','coffee','tape','tshirt','jeans','sneaker','cap','bat','jacket','satchel','raincoat'],mart:['can','noodle','water','water','soda','coffee','banana','sticky','batt','tape'],clinic:['band','band','anti','anti','para','abx','cloth','water','nurse','gloves','syringe'],
  tools:['plank','plank','nail','nail','nail','tape','stick','pipe','hammer','torch','gloves','hardhat','boots','mech','machete'],food:['noodle','sticky','water','knife','can','dirty','soda'],police:['ammo','ammo','para','torch','pipe','band','vest','police','helmet','boots','shell','shotgun'],school:['water','banana','cloth','stick','tape','band','satchel','tshirt','bat','sneaker'],ware:['plank','nail','stick','can','axe','cloth','log','backpack','boots','gloves'],car:['water','can','cloth','coffee','tape','pipe','soda','helmet','jacket','backpack','bat'],
  fridge:['water','water','soda','soda','can','banana','sticky','soup','coffee','noodle','dirty']};
 function buildMap(){
@@ -232,6 +245,15 @@ const doorOf=(x,y)=>{const c=T(x,y);if(c!=='D'&&c!=='W')return null;const k=door
 function solidAt(x,y){const c=T(x,y);if(c==='D'){const d=W.doors[doorKey(x,y)];return !(d&&(d.o||d.br))||!!(d&&d.pl&&!d.o&&!d.br)}if(c==='W'){return true}return SOLID.has(c)}
 const blocked=(x,y,r=.27)=>solidAt(Math.floor(x-r),Math.floor(y-r))||solidAt(Math.floor(x+r),Math.floor(y-r))||solidAt(Math.floor(x-r),Math.floor(y+r))||solidAt(Math.floor(x+r),Math.floor(y+r));
 function move(e,dx,dy,r){if(dx&&!blocked(e.x+dx,e.y,r))e.x+=dx;else dx=0;if(dy&&!blocked(e.x,e.y+dy,r))e.y+=dy;else dy=0;return dx||dy}
+/* เดินชนมุมช่องประตู: ช่วยเลื่อนเข้าหากลางช่อง จะได้ไม่ค้างที่วงกบ */
+function slide(e,dx,dy,r){const ax=Math.abs(dx),ay=Math.abs(dy);
+ if(ax>ay&&blocked(e.x+dx,e.y,r)){const c=Math.floor(e.y)+.5;if(!blocked(e.x+dx,c,r))move(e,0,Math.sign(c-e.y)*Math.min(ax,Math.abs(c-e.y)),r)}
+ else if(ay>ax&&blocked(e.x,e.y+dy,r)){const c=Math.floor(e.x)+.5;if(!blocked(c,e.y+dy,r))move(e,Math.sign(c-e.x)*Math.min(ay,Math.abs(c-e.x)),0,r)}}
+/* ถ้าตัวคาอยู่ในของทึบ (เช่น ประตูปิดทับ) ย้ายไปจุดว่างที่ใกล้ที่สุด */
+function unstick(e,r){if(!blocked(e.x,e.y,r))return;for(let d=.05;d<1.6;d+=.05)for(let i=0;i<16;i++){const x=e.x+Math.cos(i*Math.PI/8)*d,y=e.y+Math.sin(i*Math.PI/8)*d;if(!blocked(x,y,r)&&reach0(e,x,y)){e.x=x;e.y=y;return}}}
+const reach0=(e,x,y)=>{const c=T(Math.floor((e.x+x)/2),Math.floor((e.y+y)/2));return c!=='#'&&c!=='X'};
+/* มีใครยืนคาช่องประตูอยู่ไหม */
+const inDoor=(x,y)=>[P,...Object.values(PEERS),...Z].some(q=>q&&!q.dead&&q.x!==undefined&&q.x+.27>x&&q.x-.27<x+1&&q.y+.27>y&&q.y-.27<y+1);
 const bldAt=(x,y)=>BLD.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
 
 /* ---------- สถานะ ---------- */
@@ -248,7 +270,7 @@ const nowMin=()=>W.day*1440+W.min;
 function rollLoot(c,extra=0){const cat=c.kind==='k'?'fridge':c.loot,cfg=(W&&W.cfg)||store.get('zed_cfg_live')||null,set=cfg&&cfg.mode==='set'&&cfg.items&&cfg.items[cat];
  const pool=set&&set.length?set:LOOT[cat],n=Math.max(1,Math.round((1+irnd(c.kind==='C'?2:3)+extra)*(cfg&&cfg.mult||1))),a=[];for(let i=0;i<n;i++){const k=pick(pool);a.push(k);if(k==='ammo')a.push('ammo','ammo','ammo');if(k==='shell')a.push('shell','shell');if(k==='nail')a.push('nail','nail','nail')}if(c.kind==='k'&&!set)a.push('water');return a}
 /* เมืองจากเซฟเก่ามีตู้น้อยกว่า: เติมของให้ตู้ใหม่ */
-function fixWorld(){W.rt=W.rt||{};W.corpses=W.corpses||[];W.ground=W.ground||[];W.cut=W.cut||{};W.built=W.built||{};W.thp=W.thp||{};W.shop=W.shop||{};W.gid=W.gid||0;applyMap();if(W.diff===undefined)W.diff=1;for(let i=W.loot.length;i<CONT.length;i++)W.loot.push(rollLoot(CONT[i]))}
+function fixWorld(){W.rt=W.rt||{};W.corpses=W.corpses||[];W.ground=W.ground||[];W.cut=W.cut||{};W.built=W.built||{};W.thp=W.thp||{};W.shop=W.shop||{};W.dead=W.dead||[];W.gid=W.gid||0;applyMap();if(W.diff===undefined)W.diff=1;for(let i=W.loot.length;i<CONT.length;i++)W.loot.push(rollLoot(CONT[i]))}
 /* ตู้ที่ถูกหยิบของไป เติมใหม่เมื่อครบเวลา (ไม่เติมต่อหน้าคน) */
 function restock(pl){let did=0;for(const i in W.rt){if(nowMin()<W.rt[i])continue;const c=CONT[i],l=W.loot[i];if(!c||!l){delete W.rt[i];continue}if(pl.some(p=>dist(p.x,p.y,c.x+.5,c.y+.5)<6))continue;
   for(const k of rollLoot(c,diff().extra))if(IT[k][2]!=='quest'&&l.length<8)l.push(k);delete W.rt[i];did=1}if(did)sendWorld()}
@@ -261,7 +283,7 @@ function newWorld(){
  must('หอพักสุขสบาย',['water','can','knife','band']);must('มินิมาร์ทสุขดี',['batt','water','noodle']);must('ร้านวัสดุก่อสร้าง',['radio','hammer','plank','plank','plank','plank','nail','nail','nail','nail','nail','nail','nail','nail']);
  must('คลินิกใจดี',['abx','band']);must('ป้อมตำรวจ',['bkey','pistol','ammo','ammo','ammo','ammo','ammo','ammo']);must('โกดังท่าเรือ',['fuel','axe']);
  return W0}
-const newChar=(g,name)=>({look:loadLook(g),g,name:name||(g==='m'?'ภัทร':'มิลิน'),x:6.5,y:7.5,dir:[1,1],hp:100,hun:80,thi:75,sta:100,slp:90,bleed:0,inf:0,sick:0,bag:[],wp:null,eq:{},sk:{first:g==='f'?40:0,carp:g==='m'?40:0},aff:{},gift:{},dur:{},cd:0,sneak:0,run:0,sleep:0,dead:0,mv:0,anim:0,kills:0,swing:0,seen:-1});
+const newChar=(g,name)=>({look:loadLook(g),g,name:name||(g==='m'?'ภัทร':'มิลิน'),x:6.5,y:7.5,dir:[1,1],hp:100,hun:80,thi:75,sta:100,slp:90,bleed:0,inf:0,sick:0,bag:[],wp:null,eq:{},wounds:[],sk:{first:g==='f'?40:0,carp:g==='m'?40:0},aff:{},gift:{},dur:{},cd:0,sneak:0,run:0,sleep:0,dead:0,mv:0,anim:0,kills:0,swing:0,seen:-1});
 function freeSpawn(){for(let i=0;i<300;i++){const x=1+Math.random()*(NW-2),y=1+Math.random()*49;if(blocked(x,y)||bldAt(x|0,y|0))continue;if([P,...Object.values(PEERS)].some(p=>p&&dist(x,y,p.x,p.y)<14))continue;if(dist(x,y,LUANG.x,LUANG.y)<12)continue;return {x,y}}return null}
 function spawnZombie(at){const s=at||freeSpawn();if(!s)return;Z.push({id:W.zid++,x:s.x,y:s.y,dir:[1,0],hp:60+irnd(40),st:0,tx:s.x,ty:s.y,cd:0,think:Math.random(),stun:0,col:irnd(5)})}
 
@@ -312,7 +334,7 @@ function applyAct(a,from){
   while(W.corpses.length>12){const i=W.corpses.findIndex(c=>!c.loot.some(k=>IT[k][2]==='quest'));W.corpses.splice(Math.max(0,i),1)}
   sendWorld();return}
  if(a.t==='door'){const d=doorOf(a.x,a.y);if(!d)return;const win=T(a.x,a.y)==='W';if(d.br&&!win)return;
-  if(a.op==='toggle'){if(d.pl||d.br)return;d.o=d.o?0:1;noise(a.x,a.y,3)}
+  if(a.op==='toggle'){if(d.pl||d.br)return;if(d.o&&!win&&inDoor(a.x,a.y))return;d.o=d.o?0:1;noise(a.x,a.y,3)}
   else if(a.op==='bar'&&d.pl<3){d.pl++;d.o=0;d.hp=Math.max(0,d.hp)+70;noise(a.x,a.y,9)}
   else if(a.op==='unbar'&&d.pl>0){d.pl--;d.hp=Math.max(1,d.hp-70);noise(a.x,a.y,7);reply(from,{t:'got',k:'plank'})}
   else if(a.op==='smash'&&win&&!d.br&&!d.pl){d.br=1;d.o=0;noise(a.x,a.y,14)}
@@ -332,7 +354,7 @@ function applyAct(a,from){
  else if(a.t==='unbuild'){const key=doorKey(a.x,a.y),q=W.built[key];if(!q)return;for(const k of q.loot||[])dropGround(k,a.x+.5,a.y+.5);delete W.built[key];applyMap();reply(from,{t:'got',k:q.k});sendWorld()}
  else if(a.t==='draw'){const q=W.built[doorKey(a.x,a.y)];if(!q||q.t!=='R'||nowMin()-q.at<360)return;q.at=nowMin();reply(from,{t:'got',k:'water'});sendWorld()}
  else if(a.t==='buy'){const s=stockOf(a.n);if(!s)return;const i=s.indexOf(a.k);if(i<0){reply(from,{t:'deal',n:a.n,k:null});return}s.splice(i,1);reply(from,{t:'deal',n:a.n,k:a.k});sendWorld()}
- else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg*(z.down>0?1.5:1);z.stun=Math.max(z.stun,num(a.st,.1,3));z.wind=0;z.cd=Math.max(z.cd,.6);if(a.kd){z.down=1;z.stun=Math.max(z.stun,2.4)}move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'});if(Math.random()<(W.cfg&&W.cfg.drop!==undefined?W.cfg.drop:.15)){dropGround(pick(ZDROP),z.x,z.y);sendWorld()}}}
+ else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg*(z.down>0?1.5:1);z.stun=Math.max(z.stun,num(a.st,.1,3));z.wind=0;z.cd=Math.max(z.cd,.6);if(a.kd){z.down=1;z.stun=Math.max(z.stun,2.4)}move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'});W.dead.push({x:+z.x.toFixed(2),y:+z.y.toFixed(2),col:z.col,at:nowMin()|0});if(W.dead.length>40)W.dead.shift();sendWorld(1);if(Math.random()<(W.cfg&&W.cfg.drop!==undefined?W.cfg.drop:.15)){dropGround(pick(ZDROP),z.x,z.y);sendWorld()}}}
  else if(a.t==='noise')noise(a.x,a.y,a.r);
  else if(a.t==='ate'){W.flags[a.w]=1;checkStage()}
  else if(a.t==='ev'){if(a.e==='radio'&&W.stage===1)setStage(2);else if(a.e==='luang'&&W.stage===2)setStage(3);else if(a.e==='abx'&&W.stage===3){setStage(4);reply(from,{t:'used',k:'abx'})}else if(a.e==='boat'&&W.stage===5){setStage(6);reply(from,{t:'used',k:'fuel'})}}}
@@ -351,7 +373,7 @@ function hostStep(dt){
  if(pl.length&&P.sleep&&Object.values(PEERS).every(p=>p.sleep))W.min=Math.min(1439,W.min+dt*20);
  if(W.stage===4&&W.flags.night&&W.day>=W.flags.night&&W.min>=6*60&&W.min<12*60)setStage(5);
  if(W.stage===6){if(pl.some(p=>dist(p.x,p.y,28.5,50.5)<5)){W.boat-=dt;if(W.boat<=0)setStage(7)}if(Math.random()<dt*.35&&Z.length<diff().night+14)spawnZombie(nearSpawn(28,42,8))}
- restock(pl);regrow(pl);
+ restock(pl);regrow(pl);if(W.dead.length&&nowMin()-W.dead[0].at>DEAD_LIFE){W.dead.shift();sendWorld(1)}
  const D=diff(),want=(isNight()?D.night:D.day)+pl.length*3;if(Z.length<want&&Math.random()<dt*(isNight()?.7:.25))spawnZombie();
  flowT-=dt;if(flowT<=0){flowT=.45;buildFlow(pl)}
  for(const z of Z){
@@ -399,21 +421,21 @@ function die(why){const gear=Object.values(P.eq||{});P.eq={};P.bag.push(...gear)
 function toTitle(){store.del('zed_look');store.del(SAVE+'_char');store.set('zed_died',{code:NET?NET.code:''});location.reload()}
 function selfStep(dt){
  if(P.dead)return;P.grace=Math.max(0,(P.grace||0)-dt);
- if(P.climb){const c=P.climb;c.t=Math.min(1,c.t+dt/c.dur);P.x=c.fx+(c.tx-c.fx)*c.t;P.y=c.fy+(c.ty-c.fy)*c.t;P.hop=Math.sin(c.t*Math.PI)*20;P.mv=1;if(c.t>=1){P.climb=null;P.hop=0;P.mv=0;if(c.cut){P.bleed=Math.min(100,P.bleed+30);say('โดนเศษกระจกบาด!');hurt(6,'เสียเลือดจากเศษกระจก')}}return}
+ if(P.climb){const c=P.climb;c.t=Math.min(1,c.t+dt/c.dur);P.x=c.fx+(c.tx-c.fx)*c.t;P.y=c.fy+(c.ty-c.fy)*c.t;P.hop=Math.sin(c.t*Math.PI)*20;P.mv=1;if(c.t>=1){P.climb=null;P.hop=0;P.mv=0;if(c.cut){P.bleed=Math.min(100,P.bleed+30);say('โดนเศษกระจกบาด!');addWound(pick(['legl','legr']),'glass',1);hurt(6,'เสียเลือดจากเศษกระจก')}}return}
  let ix=stick[0],iy=stick[1];
  if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  const gp=navigator.getGamepads&&[...navigator.getGamepads()].find(Boolean);if(gp){if(Math.abs(gp.axes[0])>.2)ix+=gp.axes[0];if(Math.abs(gp.axes[1])>.2)iy+=gp.axes[1];padButtons(gp)}
  const m=Math.min(1,Math.hypot(ix,iy));const fs2=1+gearSum('spd');P.mv=m>.1&&!paused?1:0;
  if(P.mv){P.sleep=0;closeCtx();if(search){search=null;say('หยุดค้น')}const wx=ix+iy,wy=iy-ix,l=Math.hypot(wx,wy);const running=(P.run||keys.ShiftLeft||keys.ShiftRight)&&P.sta>3&&!P.sneak;
   let sp=(P.sneak?1.4:running?3.9:2.5)*m;if(bagW()>bagMax())sp*=.5;sp*=fs2;if(P.sta<15||P.slp<10||P.hp<25)sp*=.75;
-  P.dir=[wx/l,wy/l];move(P,P.dir[0]*sp*dt,P.dir[1]*sp*dt,.27);P.anim+=dt*sp*3.2;
+  P.dir=[wx/l,wy/l];const mx=P.dir[0]*sp*dt,my=P.dir[1]*sp*dt;if(!move(P,mx,my,.27))slide(P,mx,my,.27);else slide(P,mx,my,.27);P.anim+=dt*sp*3.2;
   if(running){P.sta-=dt*9;P.noiseT=(P.noiseT||0)-dt;if(P.noiseT<=0){P.noiseT=.7;act({t:'noise',x:P.x,y:P.y,r:6})}}}
- if(P.mv)P.sit=0;
+ unstick(P,.25);if(P.mv)P.sit=0;
  if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=(P.sit?Math.min(100,P.sta+dt*9):P.sta);if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=Math.min(100,P.sta+dt*(P.hun>20&&P.thi>20?7:2.5));
  P.hun=Math.max(0,P.hun-dt*.115);P.thi=Math.max(0,P.thi-dt*.17);
  if(P.sleep){P.slp=Math.min(100,P.slp+dt*4);P.hp=Math.min(100,P.hp+dt*.8);if(Z.some(z=>dist(z.x,z.y,P.x,P.y)<4)){P.sleep=0;say('สะดุ้งตื่น! มีอะไรอยู่ใกล้ๆ')}else if(P.slp>=100){P.sleep=0;say('ตื่นนอนแล้ว สดชื่น')}}
  else P.slp=Math.max(0,P.slp-dt*.085);
- if(P.bleed>0){P.bleed=Math.max(0,P.bleed-dt*1.2);hurt(dt*.55,'เสียเลือดจนหมดแรง')}
+ if(P.bleed>0){P.bleed=Math.max(0,P.bleed-dt*1.2);hurt(dt*.55,'เสียเลือดจนหมดแรง')}healWounds(dt);
  if(P.inf>0){P.inf+=dt*.12;if(P.inf>=100){die('ติดเชื้อจนไม่เหลือสติ');return}}
  if(P.sick>0){P.sick-=dt;P.thi=Math.max(0,P.thi-dt*.4);hurt(dt*.12,'ท้องเสียจนหมดแรง')}
  if(P.hun<=0)hurt(dt*.4,'หิวตาย');if(P.thi<=0)hurt(dt*.7,'ขาดน้ำตาย');
@@ -464,7 +486,7 @@ function focus(){
  const ci=CONT.findIndex(q=>q.x===x&&q.y===y);return {k:'cont',c:ci,label:c==='C'?'ค้นรถ':c==='k'?'ค้นตู้เย็น':'ค้นตู้'}}
 function use(){
  if(!P||P.dead||paused||P.climb)return;const f=focus();if(!f)return;
- if(f.k==='door'){act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}
+ if(f.k==='door'){if(doorOf(f.x,f.y).o&&inDoor(f.x,f.y))return say('ยืนคาประตูอยู่ ถอยออกมาก่อนค่อยปิด');act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}
  else if(f.k==='cont'){if(search&&search.c===f.c)return;search={c:f.c,t:.9};say('กำลังค้น…')}
  else if(f.k==='win'){const d=doorOf(f.x,f.y);if(d.pl)say('ตอกไม้อยู่ กด "เลือก" เพื่องัดออก');else if(d.o||d.br)climb(f.x,f.y);else{act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}}
  else if(f.k==='fence')climb(f.x,f.y)
@@ -495,7 +517,7 @@ let ctx=null;
 function ctxList(){
  const f=focus(),L=[];const tools=()=>count('hammer')&&count('plank')&&count('nail')>=2;
  if(f&&(f.k==='door'||f.k==='win')){const {x,y}=f,d=doorOf(x,y),win=f.k==='win',send=(op,extra)=>()=>{act(Object.assign({t:'door',x,y,op},extra));beep(220,.08,'square',.06)};
-  if(!d.br&&!d.pl)L.push([d.o?'ปิด':'เปิด',send('toggle')]);
+  if(!d.br&&!d.pl)L.push([d.o?'ปิด':'เปิด',send('toggle'),!win&&d.o&&inDoor(x,y)]);
   if(win){if(!d.br&&!d.pl)L.push(['ทุบกระจก',send('smash')]);if(d.br&&!d.cl)L.push(['เก็บเศษกระจกออก',send('clear')]);if((d.o||d.br)&&!d.pl)L.push([d.br&&!d.cl?'ปีนข้าม (เสี่ยงโดนบาด)':'ปีนข้าม',()=>climb(x,y)])}
   if((!d.br||win)&&d.pl<3)L.push(['ตอกไม้กั้น',()=>barricade([x,y]),!tools()]);
   if(d.pl>0)L.push(['งัดไม้กั้นออก',send('unbar'),!count('hammer')]);
@@ -519,6 +541,7 @@ function useItem(k){
  if(type==='wear')return equip(k);
  if(type==='place')return place(k);
  if(!e)return;if(!lose(k))return;
+ if(k==='band')for(const w of P.wounds){w.bd=1;w.bl=0}
  const mul=type==='food'||type==='drink'?1+.06*lv('cook'):type==='med'?1+.15*lv('first'):1;if(type==='med')addXp('first',4);
  const add=(f,v)=>{if(v)P[f]=cl(P[f]+(v>0&&f!=='inf'?v*mul:v),0,100)};
  add('hun',e.hun);add('thi',e.thi);add('hp',e.hp);add('slp',e.slp);add('bleed',e.bleed);if(e.inf&&P.inf>0)P.inf=Math.max(0,P.inf+e.inf);if(e.sick&&Math.random()<.6){P.sick=45;say('น้ำไม่สะอาด… ท้องไส้ปั่นป่วน')}
@@ -562,8 +585,27 @@ function builtArt(x,y,c){const a=sx(x+.5,y+.5),b=sy(x+.5,y+.5),R=(dx,dy,w,h,col)
 const SKN={fight:['ต่อสู้','ตีแรงขึ้น'],shoot:['ยิงปืน','ยิงแรงขึ้น'],carp:['ช่างไม้','ตัดไม้เร็ว กำแพงทน ทุกคนได้ใช้'],cook:['ทำอาหาร','กินอิ่มกว่า ทำข้าวต้มแจกเพื่อนได้'],first:['ปฐมพยาบาล','ยาได้ผลดี พันแผลเพื่อนได้ดีขึ้น'],scav:['ค้นของ','ค้นเร็ว มีโอกาสเจอของเพิ่ม'],talk:['เจรจา','แลกของได้คุ้ม ชาวบ้านชอบเร็ว']};
 const lv=k=>Math.min(5,Math.floor(Math.sqrt(((P&&P.sk&&P.sk[k])||0)/10)));
 function addXp(k,n){if(!P)return;P.sk=P.sk||{};const a=lv(k);P.sk[k]=(P.sk[k]||0)+n;if(lv(k)>a)say(SKN[k][0]+' ขึ้นเป็นระดับ '+lv(k))}
-function skillHtml(){return '<details id="sk"><summary>สกิลของ'+esc(P.name)+'</summary>'+Object.entries(SKN).map(([k,[n,d]])=>{const l=lv(k),xp=(P.sk&&P.sk[k])||0,a=10*l*l,b=10*(l+1)*(l+1);return '<div class="row"><span>'+n+' • ระดับ '+l+'<small>'+d+'</small><div class="meter"><i style="width:'+(l>=5?100:cl((xp-a)/(b-a)*100,0,100))+'%"></i></div></span></div>'}).join('')+'</details>'}
-function onAid(m){const l=num(m.lv,0,5);P.bleed=0;P.hp=Math.min(100,P.hp+8+l*5);if(P.inf>0)P.inf=Math.max(0,P.inf-l*3);say('เพื่อนพันแผลให้แล้ว');beep(520,.1,'sine',.12)}
+function skillHtml(){return '<div id="sk">'+Object.entries(SKN).map(([k,[n,d]])=>{const l=lv(k),xp=(P.sk&&P.sk[k])||0,a=10*l*l,b=10*(l+1)*(l+1);return '<div class="row"><span>'+n+' • ระดับ '+l+'<small>'+d+'</small><div class="meter"><i style="width:'+(l>=5?100:cl((xp-a)/(b-a)*100,0,100))+'%"></i></div></span></div>'}).join('')+'</div>'}
+function onAid(m){const l=num(m.lv,0,5);for(const w of P.wounds){w.bd=1;w.bl=0}P.bleed=0;P.hp=Math.min(100,P.hp+8+l*5);if(P.inf>0)P.inf=Math.max(0,P.inf-l*3);say('เพื่อนพันแผลให้แล้ว');beep(520,.1,'sine',.12)}
+
+/* ---------- บาดแผลและการรักษา ---------- */
+const PARTS={head:'หัว',torso:'ลำตัว',arml:'แขนซ้าย',armr:'แขนขวา',legl:'ขาซ้าย',legr:'ขาขวา'};
+const COVER={head:['head'],torso:['body','armor','back'],arml:['body','hands'],armr:['body','hands'],legl:['legs','feet'],legr:['legs','feet']};
+const WOUNDN={scratch:'รอยข่วน',bite:'รอยกัด',glass:'แผลกระจกบาด'};
+const zoneDef=p=>Math.min(.6,COVER[p].reduce((s,k)=>s+(P.eq&&P.eq[k]?IT[P.eq[k]][3].def:0),0)*1.8);
+function addWound(p,k,bl){P.wounds=P.wounds||[];const w=P.wounds.find(q=>q.p===p);if(w){w.k=k==='scratch'?w.k:k;w.bl=w.bl||bl;if(bl)w.bd=0;w.t=0;return}P.wounds.push({p,k,bl,bd:0,cl:0,t:0})}
+/* เลือดหยุดเอง แผลที่พันหรือใส่ยาแล้วหายเร็วกว่า */
+function healWounds(dt){if(!P.wounds||!P.wounds.length)return;for(const w of P.wounds){if(P.bleed<=0)w.bl=0;if(!w.bl)w.t+=dt*(1+w.bd+w.cl)}P.wounds=P.wounds.filter(w=>w.t<120)}
+let medSel='torso',medBusy=null;
+function treat(k,part){if(medBusy||!count(k))return;const w=P.wounds.find(q=>q.p===part);
+ medBusy={k,part};openBag(false);
+ setTimeout(()=>{const m=medBusy;medBusy=null;if(!m||!P||P.dead||!lose(k))return;const l=lv('first');
+  if(k==='band'&&w){w.bd=1;w.bl=0;if(!P.wounds.some(q=>q.bl))P.bleed=0;say('พันแผลที่'+PARTS[part]+'แล้ว')}
+  else if(k==='anti'&&w){w.cl=1;P.inf=Math.max(0,P.inf-18*(1+.15*l));say('ล้างแผลใส่ยาที่'+PARTS[part]+'แล้ว')}
+  else if(k==='syringe'){P.inf=Math.max(0,P.inf-40*(1+.15*l));P.hp=Math.min(100,P.hp+8);say('ฉีดยาแล้ว')}
+  else if(k==='abx'){P.inf=Math.max(0,P.inf-60*(1+.15*l));say('กินยาปฏิชีวนะแล้ว')}
+  else if(k==='para'){P.hp=Math.min(100,P.hp+22*(1+.15*l));say('กินยาแก้ปวดแล้ว')}
+  addXp('first',5);beep(440,.08,'sine',.12);if(ovKind==='bag')openBag(false)},900)}
 
 /* ---------- ชาวบ้านและการแลกของ ---------- */
 const NPCS=[
@@ -571,11 +613,11 @@ const NPCS=[
   say:[['มองอะไร ข้าวไม่ได้ให้ฟรีนะ','เอาของมาแลกสิ ป้าไม่ใช่มูลนิธิ'],['กินอะไรมาหรือยังล่ะเรา','วันนี้มีข้าวเหนียวหมู เอาไหม'],['มานั่งก่อนลูก ป้าเก็บของดีไว้ให้','เห็นหน้าเราแล้วป้าค่อยใจชื้น']]},
  {id:'ek',name:'ช่างเอก',x:61.5,y:37.5,trait:'พูดน้อย หงุดหงิดง่าย รักเครื่องมือ',like:['coffee','tape','pipe'],hate:['banana','nurse'],stock:['nail','nail','nail','nail','plank','plank','tape','hammer','machete','helmet','mech','gloves'],look:{g:'m',hs:'short',skin:'#b97c50',hair:'#1a1410',top:'#3a5a8a',bot:'#2c3450',coat:'',acc:'cap',step:0,sg:1},
   say:[['มีอะไร ไม่ว่าง','อย่าจับของถ้าไม่แลก'],['อ้อ คนเดิม… มีกาแฟติดมือมาไหม','ตะปูพอใช้ไหม เอาไปตอกให้แน่นๆ'],['เอ็งใช้ของเป็น พี่ให้ราคาพิเศษ','ถ้าประตูพังก็มาบอก พี่สอนซ่อมให้']]},
- {id:'cham',name:'ยายแช่ม',x:71.5,y:37.5,trait:'ใจเย็น ขี้เป็นห่วง รู้เรื่องยา',like:['banana','soup','stew'],hate:['pistol','knife'],stock:['band','band','anti','para','banana','banana','cloth','cloth','cloth','raincoat'],look:{g:'f',hs:'bun',skin:'#d8a576',hair:'#ddd',top:'#7a5a9a',bot:'#4a3a5a',coat:'',skirt:1,acc:'glasses',step:0,sg:1},
+ {id:'cham',name:'ยายแช่ม',x:71.5,y:37.5,trait:'ใจเย็น ขี้เป็นห่วง รู้เรื่องยา',like:['banana','soup','stew'],hate:['pistol','knife'],stock:['band','band','anti','para','syringe','banana','banana','cloth','cloth','cloth','raincoat'],look:{g:'f',hs:'bun',skin:'#d8a576',hair:'#ddd',top:'#7a5a9a',bot:'#4a3a5a',coat:'',skirt:1,acc:'glasses',step:0,sg:1},
   say:[['ใครน่ะ… ยายตาไม่ค่อยดี','ข้างนอกน่ากลัว อย่าพามันมาที่นี่นะ'],['ผอมไปหรือเปล่าหลาน','มีแผลไหม ให้ยายดูหน่อย'],['หลานคนเก่งของยาย เอายาไปเยอะๆ','กลับมาหายายบ่อยๆ นะ ยายเหงา']]},
  {id:'som',name:'ครูสมใจ',x:97.5,y:22.5,trait:'ระเบียบจัด มีเหตุผล สะสมของใช้จำเป็น',like:['para','torch','batt'],hate:['soda','dirty'],stock:['batt','torch','water','water','satchel','backpack','jeans','sneaker','police','cardarm'],look:{g:'f',hs:'bob',skin:'#f5d5b0',hair:'#2b1d12',top:'#d8d4c4',bot:'#33384a',coat:'',acc:'glasses',step:0,sg:1},
   say:[['กรุณาบอกธุระให้ชัดเจนค่ะ','แลกเปลี่ยนต้องยุติธรรมนะคะ'],['วันนี้มาตรงเวลาดีค่ะ','ครูจดไว้ว่าเธอช่วยเหลือดี'],['ครูไว้ใจเธอ เป้ใบนี้เก็บไว้ให้เลย','ถ้ารอดไปได้ ครูอยากเปิดโรงเรียนอีกครั้ง']]}];
-const VAL={can:5,noodle:3,sticky:7,banana:3,soup:9,stew:14,water:5,soda:4,dirty:1,coffee:5,band:6,anti:10,abx:30,para:7,knife:10,pipe:9,axe:22,spear:14,pistol:40,ammo:3,shotgun:60,shell:5,bat:10,nailbat:16,machete:18,
+const VAL={can:5,noodle:3,sticky:7,banana:3,soup:9,stew:14,water:5,soda:4,dirty:1,coffee:5,band:6,anti:10,abx:30,syringe:22,para:7,knife:10,pipe:9,axe:22,spear:14,pistol:40,ammo:3,shotgun:60,shell:5,bat:10,nailbat:16,machete:18,
  plank:4,nail:1,cloth:2,tape:4,stick:2,log:5,hammer:12,torch:10,batt:5,cap:4,helmet:18,hardhat:12,tshirt:3,raincoat:9,jacket:16,police:12,nurse:6,mech:11,vest:40,cardarm:11,gloves:7,jeans:7,boots:12,sneaker:8,backpack:24,satchel:12,wall:16,fire:11,crate:20,barrel:18};
 const STORY=['radio','fuel','bkey'];
 function stockOf(id){const n=NPCS.find(q=>q.id===id);if(!n)return null;const s=W.shop[id];if(!s||s.d!==W.day)W.shop[id]={d:W.day,l:n.stock.slice()};return W.shop[id].l}
@@ -638,6 +680,7 @@ const ART={can:[['#9aa2a8',3,4,10,10],['#c0503a',3,7,10,4],['#dfe4e6',3,3,10,2],
  hammer:[['#8a5a2e',7,5,2,10],['#6a737a',3,2,10,4]],torch:[['#c0342a',4,8,5,7],['#dfe4e6',3,5,7,3],['#f0d85a',3,1,7,3]],radio:[['#7a4a2a',2,5,12,9],['#2b2118',4,7,5,5],['#f0d85a',10,7,3,2],['#dfe4e6',11,1,1,4]],batt:[['#2f78b0',5,4,6,11],['#dfe4e6',6,2,4,2],['#f0d85a',7,7,2,5]],
  fuel:[['#c0342a',3,4,10,11],['#8a221c',5,2,5,3],['#f0d85a',6,8,4,3]],bkey:[['#e0ac32',3,3,5,5],['#6a4a12',4,4,3,3],['#e0ac32',7,7,7,2],['#e0ac32',11,9,2,3]]};
 Object.assign(ART,{cap:[['#c0392b',4,5,7,5],['#e0605a',5,4,5,2],['#8a221c',9,9,6,2]],helmet:[['#2f6fb0',4,5,8,5],['#2f6fb0',5,3,6,3],['#1f3f60',3,10,10,2],['#8ac0f0',5,5,3,2]],hardhat:[['#f0c330',4,5,8,5],['#f0c330',5,3,6,3],['#a88010',3,10,10,2],['#fff0a0',7,3,2,6]],tshirt:[['#4a9a8a',4,4,8,11],['#4a9a8a',1,4,3,5],['#4a9a8a',12,4,3,5],['#2f6a5e',6,4,4,2]],raincoat:[['#e8c820',4,4,8,11],['#e8c820',1,4,3,5],['#e8c820',12,4,3,5],['#a88a10',6,4,4,2],['#a88a10',7,6,2,9]],jacket:[['#4a3020',4,4,8,11],['#4a3020',1,4,3,5],['#4a3020',12,4,3,5],['#c89b62',6,4,4,2],['#c89b62',7,6,1,9]],police:[['#6a5230',4,4,8,11],['#6a5230',1,4,3,5],['#6a5230',12,4,3,5],['#3a2a18',6,4,4,2],['#f0d85a',9,7,2,2]],nurse:[['#e8eef4',4,4,8,11],['#e8eef4',1,4,3,5],['#e8eef4',12,4,3,5],['#b8c4d0',6,4,4,2],['#c0342a',7,7,2,6],['#c0342a',5,9,6,2]],mech:[['#3a5a8a',4,4,8,11],['#3a5a8a',1,4,3,5],['#3a5a8a',12,4,3,5],['#22385a',6,4,4,2],['#dfe4e6',7,6,1,8]],vest:[['#2c3428',4,3,8,12],['#4a5a40',5,8,6,2],['#4a5a40',5,11,6,2],['#1a2018',6,3,4,3]],cardarm:[['#b8925a',3,3,10,12],['#8a6a3a',3,8,10,1],['#d8c090',6,5,4,2],['#b8b0a0',3,11,10,2]],gloves:[['#c8a060',2,6,5,8],['#c8a060',9,6,5,8],['#c8a060',3,3,3,4],['#c8a060',10,3,3,4],['#8a6a3a',2,12,5,2],['#8a6a3a',9,12,5,2]],jeans:[['#34507a',4,2,8,4],['#34507a',4,6,3,9],['#34507a',9,6,3,9],['#5a78a8',4,2,8,1]],boots:[['#5a3a1e',3,3,4,9],['#5a3a1e',3,11,6,3],['#5a3a1e',10,3,4,9],['#5a3a1e',10,11,5,3],['#2b1d12',3,14,6,1]],sneaker:[['#e8e4dc',3,8,9,5],['#e8e4dc',3,6,4,3],['#c0342a',6,10,5,1],['#5a5a5a',2,13,13,2]],backpack:[['#4a6a3a',3,4,10,11],['#6a8a52',5,9,6,5],['#2f4a28',5,2,6,3]],satchel:[['#2a3a6a',3,6,10,8],['#3f569a',3,6,10,3],['#f0d85a',7,8,2,2],['#1a2448',5,2,6,4]],bat:[['#c89b62',10,1,3,6],['#c89b62',8,5,3,4],['#a8763e',6,8,3,4],['#5a3a1e',4,11,3,4]],nailbat:[['#c89b62',9,1,4,7],['#a8763e',7,7,3,4],['#5a3a1e',5,10,3,5],['#dfe4e6',13,2,2,1],['#dfe4e6',7,4,2,1],['#dfe4e6',13,6,2,1]],machete:[['#cfd6da',7,1,4,10],['#eef2f4',10,1,1,9],['#5a3a1e',7,11,3,4],['#2b1d12',6,10,6,1]],shotgun:[['#22272b',1,5,14,3],['#6a737a',5,8,6,2],['#6a4326',11,8,3,6]],shell:[['#c0342a',3,4,4,8],['#c0342a',9,4,4,8],['#e0ac32',3,11,4,3],['#e0ac32',9,11,4,3]],log:[['#6b4526',2,6,11,6],['#c89b62',11,6,3,6],['#8a5a2e',12,8,1,2],['#85592f',3,7,6,1]],wall:[['#c89b62',2,3,3,12],['#a8763e',6,3,3,12],['#c89b62',10,3,3,12],['#5a3a1e',1,6,13,2]],fire:[['#5a3a1e',2,12,12,3],['#e8601c',5,6,6,6],['#f8a820',6,3,4,8],['#fff0a0',7,8,2,3]],crate:[['#d8ac70',2,4,12,11],['#8a5a2e',2,4,12,2],['#8a5a2e',7,6,2,9],['#dfe4e6',6,8,4,2]],barrel:[['#8a5230',3,4,10,11],['#5a3420',4,2,8,2],['#b8784a',5,5,2,9],['#6ab0d8',5,3,6,1]],stew:[['#f4f0e4',2,8,12,6],['#fbf6e4',3,6,10,3],['#c0703a',5,5,3,2],['#5a9a3a',9,6,3,2],['#ffffff',5,1,1,3],['#ffffff',10,1,1,3]]});
+ART.syringe=[['#dfe4e6',6,4,4,8],['#7cc4ea',6,7,4,4],['#6a737a',5,2,6,2],['#9aa2a8',7,12,2,3]];
 function icon(k){if(ICON[k])return ICON[k];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');for(const [col,px,py,w,h] of ART[k]||[['#888',4,4,8,8]]){x.fillStyle='#2b1d12';x.fillRect(px-1,py-1,w+2,h+2)}for(const [col,px,py,w,h] of ART[k]||[['#888',4,4,8,8]]){x.fillStyle=col;x.fillRect(px,py,w,h)}return ICON[k]=c.toDataURL()}
 const slot=(k,n,attr,on)=>'<button class="slot'+(on?' sel':'')+'" '+attr+' aria-label="'+iname(k)+' '+n+' ชิ้น"><img src="'+icon(k)+'" alt=""><b>'+n+'</b><span>'+iname(k)+'</span></button>';
 let bagSel='';
@@ -649,26 +692,39 @@ function openStove(title){let h='<h2>'+title+' <small>ทำอาหารแ�
  panel(h+closeBtn,'stove');$('#x').onclick=close;$('#tobag').onclick=()=>openBag(true);
  $('#box').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(craft(+b.dataset.c,true))openStove(title)})}
 const canMake=(r,stove)=>(!r.stove||stove)&&Object.entries(r.need).every(([k,n])=>count(k)>=n)&&(!r.tool||r.tool.some(k=>count(k)))&&(!r.sk||lv(r.sk[0])>=r.sk[1]);
+let bagTab='items';
+const TABS=[['items','ของ'],['body','ตัวเรา'],['craft','คราฟต์'],['med','รักษา'],['skill','สกิล']];
+const itemDesc=k=>{const t=IT[k][2],e=IT[k][3]||{};return t==='wear'?'สวม'+SLOTN[e.slot]+(e.def?' • กันกัด '+Math.round(e.def*100)+'%':'')+(e.bag?' • แบกเพิ่ม '+e.bag+' กก.':'')+(e.spd?' • เดินเร็วขึ้น':''):t==='place'?'วางหรือสร้างตรงหน้าได้':t==='weapon'?'อาวุธ • แรง '+e.dmg+(e.gun?' • กระสุน '+count(e.gun):' • ทน '+Math.ceil(P.dur[k]??e.dur)):t==='food'?'อาหาร':t==='drink'?'เครื่องดื่ม':t==='med'?'ยา':t==='quest'?'ของสำคัญ':'วัสดุ/เครื่องมือ'};
+/* ช่องของแบบตาราง และแถบรายละเอียดของชิ้นที่เลือก */
+function gridHtml(list,min){let h='<div class="grid">';for(const [k,n] of list)h+=slot(k,n,'data-s="'+k+'"',k===bagSel);
+ for(let i=list.length;i<Math.max(min,Math.ceil(list.length/4)*4);i++)h+='<div class="slot empty"></div>';return h+'</div>'}
+function detailHtml(){const k=bagSel,t=IT[k][2],use=t==='weapon'?(P.wp===k?'เก็บ':'ถือ'):t==='wear'?'สวม':t==='place'?'วาง':IT[k][3]?'ใช้':k==='radio'&&count('batt')?'ฟังวิทยุ':'';
+ return '<div class="detail"><img src="'+icon(k)+'" alt=""><span><b>'+iname(k)+(P.wp===k?' (ถืออยู่)':'')+'</b><small>'+itemDesc(k)+' • หนักชิ้นละ '+IT[k][1]+' กก.</small></span>'+(use?'<button class="main" data-u="'+k+'">'+use+'</button>':'')+'<button data-d="'+k+'">ทิ้ง</button>'+(nearBox()!==null?'<button data-p="'+k+'">เก็บใส่ตู้</button>':'')+'</div>'}
+function itemsTab(list){return (bagSel?detailHtml():'<p>กระเป๋าว่าง</p>')+gridHtml(list,16)}
+function bodyTab(list){const wear=list.filter(([k])=>IT[k][2]==='wear'||IT[k][2]==='weapon');
+ let h=dollHtml()+'<div class="zones">'+Object.entries(PARTS).map(([p,n])=>'<span>'+n+' <b>'+Math.round(zoneDef(p)*100)+'%</b></span>').join('')+'</div><p class="sub">เสื้อผ้าและอาวุธในกระเป๋า</p>';
+ if(!wear.some(([k])=>k===bagSel))bagSel=wear.length?wear[0][0]:'';return h+(bagSel?detailHtml():'')+gridHtml(wear,4)}
+function craftTab(stove){return RECIPES.map((r,i)=>'<div class="row"><img src="'+icon(r.out)+'" alt=""><span>'+(r.label||iname(r.out))+(r.n?' x'+r.n:'')+'<small>'+Object.entries(r.need).map(([k,n])=>iname(k)+' '+count(k)+'/'+n).join(' • ')+(r.stove?' • ต้องใช้เตา':'')+(r.tool?' • ต้องมี'+r.tool.map(iname).join('/'):'')+(r.sk?' • '+SKN[r.sk[0]][0]+' ระดับ '+r.sk[1]:'')+'</small></span><button data-c="'+i+'"'+(canMake(r,stove)?'':' disabled')+'>ทำ</button></div>').join('')}
+function medTab(){const W1=p=>P.wounds.find(q=>q.p===p),cls=p=>{const w=W1(p);return !w?'':w.bl?' hurt':w.bd?' band':' cut'},w=W1(medSel),busy=medBusy;
+ let h='<div class="vit"><span>ชีวิต <b>'+Math.ceil(P.hp)+'</b></span><span>เชื้อ <b>'+Math.ceil(P.inf)+'%</b></span><span>'+(P.bleed>0?'<b style="color:#c0442a">เลือดออก</b>':'เลือดไม่ออก')+'</span></div><div id="fig">'+Object.entries(PARTS).map(([p,n])=>'<button type="button" class="z-'+p+cls(p)+(p===medSel?' sel':'')+'" data-z="'+p+'">'+n+'</button>').join('')+'</div>';
+ h+='<p><b>'+PARTS[medSel]+'</b>: '+(w?WOUNDN[w.k]+(w.bl?' • เลือดออก':'')+(w.bd?' • พันแล้ว':'')+(w.cl?' • ใส่ยาแล้ว':''):'ปกติ')+'</p>';
+ if(busy)return h+'<div class="doing"><img src="'+icon(busy.k)+'" alt=""><span>กำลัง'+(busy.k==='syringe'?'ฉีดยา':busy.k==='band'?'พันแผล':busy.k==='anti'?'ใส่ยา':'กินยา')+'…<i></i></span></div>';
+ const btn=(k,t,ok)=>'<button type="button" data-med="'+k+'"'+(ok&&count(k)?'':' disabled')+'><img src="'+icon(k)+'" alt=""><span>'+t+'<small>มี '+count(k)+'</small></span></button>';
+ return h+'<div class="meds">'+btn('band','พันแผล',w&&!w.bd)+btn('anti','ล้างแผลใส่ยา',w&&!w.cl)+btn('syringe','ฉีดยาต้านเชื้อ',P.inf>0||P.hp<100)+btn('abx','กินยาปฏิชีวนะ',P.inf>0)+btn('para','กินยาแก้ปวด',P.hp<100)+'</div>'}
 function openBag(stove){
- const desc=k=>{const t=IT[k][2],e=IT[k][3]||{};return t==='wear'?'สวม'+SLOTN[e.slot]+(e.def?' • กันกัด '+Math.round(e.def*100)+'%':'')+(e.bag?' • แบกเพิ่ม '+e.bag+' กก.':'')+(e.spd?' • เดินเร็วขึ้น':''):t==='place'?'วางหรือสร้างตรงหน้าได้':t==='weapon'?'อาวุธ • แรง '+e.dmg+(e.gun?' • กระสุน '+count(e.gun):' • ทน '+(P.dur[k]??e.dur)):t==='food'?'อาหาร':t==='drink'?'เครื่องดื่ม':t==='med'?'ยา':t==='quest'?'ของสำคัญ':'วัสดุ/เครื่องมือ'};
  const list=grouped(P.bag),w=bagW();if(!list.some(([k])=>k===bagSel))bagSel=list.length?list[0][0]:'';
- let h='<h2>กระเป๋า <small>'+w.toFixed(1)+' / '+bagMax()+' กก.</small></h2>'+dollHtml()+'<div class="weight"><i style="width:'+cl(w/bagMax()*100,0,100)+'%;background:'+(w>bagMax()?'#c0442a':'#5a9a3a')+'"></i></div><div class="grid">';
- for(const [k,n] of list)h+=slot(k,n,'data-s="'+k+'"',k===bagSel);
- for(let i=list.length;i<Math.max(8,Math.ceil(list.length/4)*4);i++)h+='<div class="slot empty"></div>';
- h+='</div>';
- if(bagSel){const k=bagSel,t=IT[k][2],use=t==='weapon'?(P.wp===k?'เก็บ':'ถือ'):t==='wear'?'สวม':t==='place'?'วาง':IT[k][3]?'ใช้':k==='radio'&&count('batt')?'ฟังวิทยุ':'';
-  h+='<div class="detail"><img src="'+icon(k)+'" alt=""><span><b>'+iname(k)+(P.wp===k?' (ถืออยู่)':'')+'</b><small>'+desc(k)+' • หนักชิ้นละ '+IT[k][1]+' กก.</small></span>'+(use?'<button class="main" data-u="'+k+'">'+use+'</button>':'')+'<button data-d="'+k+'">ทิ้ง</button>'+(nearBox()!==null?'<button data-p="'+k+'">เก็บใส่ตู้</button>':'')+'</div>'}
- else h+='<p>กระเป๋าว่าง</p>';
- h+='<h2 style="margin-top:12px">ประดิษฐ์'+(stove?' (อยู่ที่เตา)':'')+'</h2>';
- RECIPES.forEach((r,i)=>{const ok=canMake(r,stove);h+='<div class="row"><img src="'+icon(r.out)+'" alt=""><span>'+(r.label||iname(r.out))+(r.n?' x'+r.n:'')+'<small>ใช้ '+Object.entries(r.need).map(([k,n])=>iname(k)+' '+n).join(', ')+(r.stove?' • ต้องใช้เตา':'')+(r.tool?' • ต้องมี'+r.tool.map(iname).join('/'):'')+(r.sk?' • '+SKN[r.sk[0]][0]+' ระดับ '+r.sk[1]:'')+'</small></span><button data-c="'+i+'"'+(ok?'':' disabled')+'>ทำ</button></div>'});
- h+=skillHtml();
+ let h='<h2>กระเป๋า <small>'+w.toFixed(1)+' / '+bagMax()+' กก.</small></h2><div class="weight"><i style="width:'+cl(w/bagMax()*100,0,100)+'%;background:'+(w>bagMax()?'#c0442a':'#5a9a3a')+'"></i></div><div class="tabs">'+TABS.map(([v,t])=>'<button type="button" data-tab="'+v+'"'+(v===bagTab?' class="on"':'')+'>'+t+'</button>').join('')+'</div>';
+ h+=bagTab==='body'?bodyTab(list):bagTab==='craft'?craftTab(stove):bagTab==='med'?medTab():bagTab==='skill'?skillHtml():itemsTab(list);
  const sc=ovKind==='bag'?$('#box').scrollTop:0;panel(h+closeBtn,'bag');$('#box').scrollTop=sc;$('#x').onclick=close;drawDoll();
- $('#box').querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{unequip(b.dataset.off);openBag(stove)});
- $('#box').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,c=nearBox();if(c!==null&&lose(k))act({t:'put',c,k});openBag(stove)});
- $('#box').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{bagSel=b.dataset.s;openBag(stove)});
- $('#box').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(k==='radio'){close();if(W.stage===1)act({t:'ev',e:'radio'});else talk(['วิทยุ: …ซ่าาา… อยู่ในที่ปลอดภัย… ปิดประตูให้สนิท…']);return}useItem(k);if(ovKind==='bag')openBag(stove)});
- $('#box').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;if(lose(k))act({t:'drop',k,x:+(P.x+(Math.random()-.5)*.5).toFixed(2),y:+(P.y+(Math.random()-.5)*.5).toFixed(2)});openBag(stove)});
- $('#box').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=craft(+b.dataset.c,stove);if(k){bagSel=k;openBag(stove)}})}
+ const q=(s,fn)=>$('#box').querySelectorAll(s).forEach(b=>b.onclick=()=>fn(b.dataset));
+ q('[data-tab]',d=>{bagTab=d.tab;openBag(stove);$('#box').scrollTop=0});
+ q('[data-off]',d=>{unequip(d.off);openBag(stove)});
+ q('[data-p]',d=>{const c=nearBox();if(c!==null&&lose(d.p))act({t:'put',c,k:d.p});openBag(stove)});
+ q('[data-s]',d=>{bagSel=d.s;openBag(stove)});
+ q('[data-u]',d=>{const k=d.u;if(k==='radio'){close();if(W.stage===1)act({t:'ev',e:'radio'});else talk(['วิทยุ: …ซ่าาา… อยู่ในที่ปลอดภัย… ปิดประตูให้สนิท…']);return}useItem(k);if(ovKind==='bag')openBag(stove)});
+ q('[data-d]',d=>{if(lose(d.d))act({t:'drop',k:d.d,x:+(P.x+(Math.random()-.5)*.5).toFixed(2),y:+(P.y+(Math.random()-.5)*.5).toFixed(2)});openBag(stove)});
+ q('[data-c]',d=>{const k=craft(+d.c,stove);if(k){bagSel=k;openBag(stove)}});
+ q('[data-z]',d=>{medSel=d.z;openBag(stove)});q('[data-med]',d=>treat(d.med,medSel))}
 function openCont(ci){
  const l=lootOf(ci);if(!l){close();return}const body=typeof ci==='string'&&W.corpses.find(c=>c.id===ci);let h='<h2>'+(body?'ศพของ '+esc(body.name):String(ci)[0]==='b'?'ในลังของเรา':CONT[ci].kind==='C'?'ในรถ':CONT[ci].kind==='k'?'ในตู้เย็น':'ในตู้')+' <small>แตะของเพื่อเก็บ</small></h2><div class="grid">';
  for(const [k,n] of grouped(l))h+=slot(k,n,'data-t="'+k+'"');
@@ -713,7 +769,7 @@ function onMsg(m){
  else if(m.t==='got'&&Object.hasOwn(IT,m.k)){gain(m.k);beep(520,.05,'sine',.12)}
  else if(m.t==='used')lose(m.k);
  else if(m.t==='killed'){P.kills++}
- else if(m.t==='bite'&&P&&!P.dead&&!(P.grace>0)){P.grace=1.1;const guard=1-defense(),d=Math.max(1,Math.round(num(m.dmg,0,30)*guard));beep(70,.22,'sawtooth',.2);if(Math.random()<.22*diff().bite*guard)P.bleed=Math.min(100,P.bleed+30);if(Math.random()<(P.inf?.03:.07)*diff().inf*guard){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
+ else if(m.t==='bite'&&P&&!P.dead&&!(P.grace>0)){P.grace=1.1;const guard=1-defense(),d=Math.max(1,Math.round(num(m.dmg,0,30)*guard));beep(70,.22,'sawtooth',.2);const zone=pick(['head','torso','torso','arml','arml','armr','armr','legl','legr']),zg=1-zoneDef(zone);if(Math.random()<.22*diff().bite*zg){P.bleed=Math.min(100,P.bleed+30);addWound(zone,'bite',1)}else if(Math.random()<.4*zg)addWound(zone,'scratch',0);if(Math.random()<(P.inf?.03:.07)*diff().inf*guard){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
  else if(m.t==='deal'&&f===HOSTID)onDeal(m)
  else if(m.t==='felled'&&f===HOSTID){addXp('carp',8);say('ต้นไม้ล้มแล้ว เก็บท่อนไม้ได้')}
  else if(m.t==='aid'&&P&&!P.dead)onAid(m)
@@ -954,6 +1010,15 @@ const defLook=g=>g==='f'?{hs:'long',skin:'#f5d5b0',hair:'#2b1d12',top:'#c85a80',
 function cleanLook(o,g){const r=defLook(g);if(!o||typeof o!=='object')return r;if(HSIDS.has(o.hs))r.hs=o.hs;for(const k of ['skin','hair','top','bot'])if(/^#[0-9a-f]{6}$/i.test(o[k]))r[k]=o[k];if(o.coat===''||/^#[0-9a-f]{6}$/i.test(o.coat))r.coat=o.coat;r.skirt=o.skirt?1:0;r.acc=o.acc==='glasses'||o.acc==='cap'?o.acc:'';return r}
 const ZSKIN=['#8fa578','#7f9886','#9ca582','#86987a','#93aa8e'];
 const ZKIND=[{top:'#d8d4c4',bot:'#33384a',hair:'#2c3026',hs:'short',tie:1},{top:'#7a665c',bot:'#4a4438',hair:'#3a3a30',hs:'short',bald:1,ribs:1},{top:'#5c6e78',bot:'#3a3a34',hair:'#4a3a28',hs:'curly',hunch:1,oneArm:1},{top:'#6c5268',bot:'#4a3548',hair:'#1f1f22',hs:'long',skirt:1,g:'f'},{top:'#52685a',bot:'#45453c',hair:'#5a5448',hs:'spiky',apron:1}];
+/* ศพซอมบี้: สด → เน่า (สีคล้ำ มีแมลงวัน) → เหลือกระดูก แล้วหายไป (นาทีในเกม) */
+const DEAD_ROT=240,DEAD_BONE=720,DEAD_LIFE=1440;
+function rotArt(a,b,q){const age=nowMin()-q.at,i=(q.col||0)%5,k=ZKIND[i];if(age>DEAD_LIFE)return;
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(a+x,b+y,w,h)};
+ g.fillStyle=age<DEAD_BONE?'#5a1a14aa':'#3a2a1a66';g.beginPath();g.ellipse(a,b+4,age<DEAD_ROT?20:26,age<DEAD_ROT?9:12,0,0,7);g.fill();
+ if(age>=DEAD_BONE){g.strokeStyle='#e8e0c8';g.lineWidth=2;for(const dx of [-6,0,6]){g.beginPath();g.moveTo(a+dx-4,b-6);g.lineTo(a+dx+3,b+5);g.stroke()}g.beginPath();g.moveTo(a-14,b-6);g.lineTo(a+18,b+9);g.stroke();R(-26,-14,11,10,'#e8e0c8');R(-23,-11,3,3,'#2a2018');R(-18,-9,2,3,'#2a2018');R(14,8,14,3,'#d8d0b8');return}
+ const rot=age>=DEAD_ROT,m=c=>rot?shade(c,.55):c;
+ poly([a-16,b-7,a+13,b+8,a+22,b+1,a-7,b-14],m(k.top));poly([a+13,b+8,a+26,b+15,a+33,b+10,a+22,b+1],m(k.bot));R(-27,-21,14,14,rot?'#5e6a44':ZSKIN[i]);R(-30,-23,k.bald?3:10,12,k.hair);R(-22,-16,3,2,'#2a1c14');R(-17,-14,3,2,'#2a1c14');
+ if(rot){R(-6,-6,5,4,'#6e1a15');R(6,2,4,3,'#c8c070');const t=performance.now()/140;for(let j=0;j<4;j++)R(Math.cos(t*(1+j*.2)+j*2)*18,-16+Math.sin(t*1.6+j)*10,2,2,'#111')}}
 /* ดาววนเหนือหัว = มึน */
 function stars(x,y){const t=performance.now()/160;g.fillStyle='#ffe45a';for(let i=0;i<3;i++){const a=t+i*2.1;g.fillRect(x+Math.cos(a)*12-2,y+Math.sin(a)*4-2,4,4)}}
 function person(e,kind){
@@ -964,18 +1029,29 @@ function person(e,kind){
  if(z&&e.down){g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+2,22,9,0,0,7);g.fill();const k=ZKIND[i];poly([a-16,b-7,a+13,b+8,a+22,b+1,a-7,b-14],k.top);poly([a+13,b+8,a+26,b+15,a+33,b+10,a+22,b+1],k.bot);g.fillStyle=ZSKIN[i];g.fillRect(a-27,b-21,14,14);g.fillStyle=k.hair;g.fillRect(a-30,b-23,k.bald?3:10,12);stars(a-18,b-30);return}
  if(z){const sway=Math.sin(performance.now()/(e.st===2?150:420)+(e.id||0))*(e.st===2?.13:.07);g.save();g.translate(a,b);g.rotate(sway);g.translate(-a,-b);
   chibi(a,b,Object.assign({zombie:1,torn:i%2===0,skin:ZSKIN[i],side,sg,back,step,mad:e.st===2},ZKIND[i]));g.restore();if(e.stun>0)stars(a,b-62);return}
- chibi(a,b-(e.hop||0),Object.assign(dress(lk,e.eq),{g:e.g,side,sg,back,step,sink:e.sit?11:e.sneak?7:0}));
- const oy=e.sneak?7:0;
- if(e.wp||e.swing>0){const w=e.wp,ang=e.swing>0?.9:-.5;g.save();g.translate(a+sg*13,b-18+oy);g.rotate(sg*ang);
-  if(w==='shotgun'){g.fillStyle='#6a4326';g.fillRect(sg*-6,-1,sg*10,6);g.fillStyle='#22272b';g.fillRect(sg*3,-4,sg*22,4)}
-  else if(w==='bat'||w==='nailbat'){g.fillStyle='#c89b62';g.fillRect(-3,-30,6,35);if(w==='nailbat'){g.fillStyle='#dfe4e6';for(let i=0;i<3;i++)g.fillRect(i%2?3:-7,-28+i*6,4,2)}}
-  else if(w==='machete'){g.fillStyle='#5a3a1e';g.fillRect(-2,-4,5,9);g.fillStyle='#cfd6da';g.fillRect(-2,-28,6,24)}
-  else if(w==='pistol'){g.fillStyle='#1b1f22';g.fillRect(0,-4,sg*15,6);g.fillRect(sg*1,0,sg*5,7)}
-  else if(w==='axe'){g.fillStyle='#8a5a2e';g.fillRect(-2,-28,5,33);g.fillStyle='#c0342a';g.fillRect(sg>0?-1:-12,-31,13,11);g.fillStyle='#dfe4e6';g.fillRect(sg*11-1,-31,3,11)}
-  else if(w==='knife'){g.fillStyle='#5a3a1e';g.fillRect(-2,-5,5,10);g.fillStyle='#e4e9ec';g.fillRect(-2,-21,5,16)}
-  else if(w){g.fillStyle=w==='spear'?'#a8763e':'#9aa2a8';g.fillRect(-2,w==='spear'?-40:-28,5,w==='spear'?47:33);if(w==='spear'){g.fillStyle='#e4e9ec';g.fillRect(-2,-47,5,8)}}
-  g.restore()}
- if(e.swing>0){g.strokeStyle='#fffc';g.lineWidth=3;const t2=Math.atan2(dy*16,dx*32);g.beginPath();g.ellipse(a,b-18,34,23,0,t2-.9,t2+.9);g.stroke()}}
+ const ang=Math.atan2(dy*16,dx*32),away=Math.sin(ang)<-.25,by=b-(e.hop||0),oy=e.sit?11*2.6*.6:e.sneak?7:0;
+ const body=()=>chibi(a,by,Object.assign(dress(lk,e.eq),{g:e.g,side,sg,back,step,sink:e.sit?11:e.sneak?7:0}));
+ if(!(e.wp&&IT[e.wp])&&!(e.swing>0)){body();return}
+ /* หันหลังให้กล้อง: อาวุธอยู่หลังตัว • หันเข้าหากล้องหรือหันข้าง: อยู่หน้าตัว */
+ const p=e.swing>0?cl(1-(e===P?e.swing:.11)/.22,0,1):-1;
+ if(away){holdArt(a,by+oy,ang,e.wp,p,lk);body()}else{body();holdArt(a,by+oy,ang,e.wp,p,lk)}
+ if(e.swing>0&&!(e.wp&&IT[e.wp][3].gun)){g.strokeStyle='#fffc';g.lineWidth=3;g.beginPath();g.ellipse(a,by-20,34,23,0,ang-.9,ang+.9);g.stroke()}}
+/* อาวุธวาดชี้ไปทางขวาจากด้ามที่ (0,0) แล้วหมุนตามทิศที่ตัวละครหัน */
+function weaponArt(w){const R=(x,y,wd,h,c)=>{g.fillStyle=c;g.fillRect(x,y,wd,h)};
+ if(w==='pistol'){R(0,-4,15,6,'#1b1f22');R(1,2,5,6,'#1b1f22');R(3,-3,10,1,'#6a737a')}
+ else if(w==='shotgun'){R(-9,-2,11,6,'#6a4326');R(2,-4,22,4,'#22272b');R(8,0,9,3,'#6a4326')}
+ else if(w==='axe'){R(-5,-2,31,4,'#8a5a2e');R(19,-11,9,12,'#c0342a');R(19,-13,9,3,'#dfe4e6')}
+ else if(w==='knife'){R(-4,-2,8,5,'#5a3a1e');R(4,-2,15,4,'#e4e9ec')}
+ else if(w==='machete'){R(-5,-2,9,5,'#5a3a1e');R(4,-4,22,6,'#cfd6da')}
+ else if(w==='bat'||w==='nailbat'){R(-5,-2,14,4,'#a8763e');R(9,-3,19,7,'#c89b62');if(w==='nailbat')for(let i=0;i<3;i++)R(13+i*5,i%2?4:-7,2,4,'#dfe4e6')}
+ else if(w==='spear'){R(-12,-2,46,4,'#a8763e');R(34,-3,9,6,'#e4e9ec')}
+ else{R(-6,-2,32,5,'#9aa2a8');R(22,-4,5,8,'#6a737a')}}
+function holdArt(a,b,ang,w,p,lk){const c=Math.cos(ang),s=Math.sin(ang),gun=w&&IT[w]&&IT[w][3].gun,left=c<-.05?-1:1;
+ /* มือ: ยื่นไปทางที่หัน และอยู่ข้างลำตัว */
+ const hx=a+c*(s<-.25?16:11)+(Math.abs(c)<.5?(s>0?-11:15):0),hy=b-19+s*7;
+ let t=ang;if(!gun&&w)t=p<0?ang-left*.9:ang-left*1.5+left*2.3*p;else if(gun&&p>=0)t=ang-left*.28*(1-p);
+ const thrust=w==='spear'&&p>=0?Math.sin(p*Math.PI)*14:0;if(w==='spear')t=ang-(p<0?left*.35:0);
+ g.save();g.translate(hx+c*thrust,hy+s*thrust);g.rotate(t);if(Math.cos(t)<0)g.scale(1,-1);if(w)weaponArt(w);g.fillStyle=(lk&&lk.skin)||'#e0ac7a';g.fillRect(-3,-3,6,6);g.restore()}
 function label(t,x,y,c){g.font='bold 12px Sarabun,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000b';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
 const dark=document.createElement('canvas');
 function draw(){
@@ -991,13 +1067,14 @@ function draw(){
   if(c==='r'&&(y===14||y===29)&&x%3===0){const a=sx(x,y+1),b=sy(x,y+1);poly([a-6,b-3,a+14,b+7,a+10,b+9,a-10,b-1],'#d8cf9a')}}
  const inB=bldAt(px,py);
  const ents=[];for(const z of Z)ents.push([z.x+z.y,z,'z']);ents.push([P.x+P.y,P,'p']);for(const q of Object.values(PEERS))if(q.x!==undefined)ents.push([q.x+q.y,q,'p']);
- for(const c of W.corpses||[])ents.push([c.x+c.y-.2,c,'body']);for(const q of W.ground||[])ents.push([q.x+q.y-.4,q,'item']);for(const n of NPCS)ents.push([n.x+n.y,n,'npc']);ents.push([LUANG.x+LUANG.y,LUANG,'l']);if(W.stage<7)ents.push([29+51.5,{x:28.5,y:51.5},'boat']);
+ for(const c of W.corpses||[])ents.push([c.x+c.y-.2,c,'body']);for(const q of W.ground||[])ents.push([q.x+q.y-.4,q,'item']);for(const n of NPCS)ents.push([n.x+n.y,n,'npc']);for(const q of W.dead||[])ents.push([q.x+q.y-.6,q,'rot']);ents.push([LUANG.x+LUANG.y,LUANG,'l']);if(W.stage<7)ents.push([29+51.5,{x:28.5,y:51.5},'boat']);
  ents.sort((a,b)=>a[0]-b[0]);let ei=0;
  const ent=e=>{const [,o,kind]=e,a=sx(o.x,o.y),b=sy(o.x,o.y);if(a<-60||a>w+60||b<-40||b>h+60)return;
   if(kind!=='p'&&kind!=='boat'){const ob=bldAt(o.x|0,o.y|0);if(ob&&ob!==inB)return}
   if(kind==='boat'){poly([a-34,b-6,a+6,b+18,a+34,b+4,a-6,b-20],'#7a4a2a');poly([a-24,b-6,a+6,b+11,a+23,b+3,a-7,b-14],'#a8713c');return}
   if(kind==='l'){chibi(a,b,{skin:'#d8a576',top:'#e08a26',bot:'#c97618',hair:'#777',bald:1,coat:'#b8651a',step:0,sg:1});label('หลวงตาบุญ',a,b-68,'#ffd98a');return}
   if(kind==='item'){const im=img(o.k);g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+3,10,5,0,0,7);g.fill();g.imageSmoothingEnabled=false;g.drawImage(im,a-11,b-17,22,22);return}
+  if(kind==='rot'){rotArt(a,b,o);return}
   if(kind==='npc'){chibi(a,b,o.look);label(o.name,a,b-68,'#ffe6a8');return}
   person(o,kind==='z'||kind==='body'?kind:'h');
   if(kind==='p'&&o!==P)label(o.name||'เพื่อน',a,b-70,'#8fd8ff');
