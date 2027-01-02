@@ -1,7 +1,7 @@
 // ห้องของเกม "คืนสุดท้ายที่บางสนธยา" (/zombie/): ส่งต่อข้อความระหว่างผู้เล่นเท่านั้น เจ้าของห้อง (เบราว์เซอร์คนแรก) เป็นผู้จำลองเมือง
 const MAX = 4;
-const HOST_ONLY = new Set(["world", "snap", "got", "used", "killed", "bite"]);
-const CLIENT = new Set(["me", "door", "take", "put", "corpse", "hit", "noise", "ate", "ev", ...HOST_ONLY]);
+const HOST_ONLY = new Set(["world", "snap", "got", "used", "killed", "bite", "deal", "felled"]);
+const CLIENT = new Set(["me", "door", "take", "put", "corpse", "hit", "noise", "ate", "ev", "drop", "pick", "chop", "build", "unbuild", "draw", "buy", "aid", ...HOST_ONLY]);
 
 export class ZedRoom {
   constructor(state, env) {
