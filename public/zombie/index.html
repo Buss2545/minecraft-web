@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>คืนสุดท้ายที่บางสนธยา</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap">
 <style>
@@ -128,6 +131,7 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
 .meds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.meds button{display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;line-height:1.2}.meds img,.doing img{width:28px;height:28px;image-rendering:pixelated}.meds small{display:block;font-weight:400;font-size:10px}
 .doing{display:flex;align-items:center;gap:10px;padding:10px}.doing img{animation:jab .45s ease-in-out infinite alternate}@keyframes jab{to{transform:translate(8px,6px) rotate(25deg)}}
 .doing span{flex:1}.doing i{display:block;height:8px;border-radius:5px;background:#5a9a3a;animation:fill .9s linear forwards}@keyframes fill{from{width:0}to{width:100%}}
+.ori{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.ori button{padding:6px 2px;font-size:12px;min-width:0}.ori button.on{background:linear-gradient(#8fc257,#5f9636);color:#fff}.scrnote{font-size:11px;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -149,6 +153,7 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
   <div class="two"><button id="gm">ภัทร (ชาย)<br><small>ช่างซ่อมมอเตอร์ไซค์</small></button><button id="gf">มิลิน (หญิง)<br><small>พยาบาลฝึกหัด</small></button></div>
   <div id="look"><div class="prev"><canvas id="pv" width="160" height="200"></canvas><div class="two"><button id="pvTurn" type="button">หมุนตัว</button><button id="pvRnd" type="button">สุ่ม</button></div></div><div id="opts"></div></div>
   <label for="nm">ชื่อ</label><input id="nm" maxlength="14">
+  <div id="scrT"></div>
   <button class="main" id="bCont">เล่นต่อจากเซฟ</button>
   <label>ระดับความยาก (ตอนเริ่มเมืองใหม่)</label>
   <div class="two" id="diff"><button type="button" data-lv="0">ง่าย</button><button type="button" data-lv="1">ปานกลาง</button><button type="button" data-lv="2">ยาก</button></div>
@@ -744,8 +749,8 @@ function openMap(){
  const a=STAGES[W.stage].at;g.strokeStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc((a[0]+.5)*s,(a[1]+.5)*s,11,0,7);g.stroke();
  g.strokeStyle='#ff4030';g.lineWidth=4;for(const c of W.corpses||[])if(c.loot.length){const a=c.x*s,q=c.y*s;g.beginPath();g.moveTo(a-7,q-7);g.lineTo(a+7,q+7);g.moveTo(a+7,q-7);g.lineTo(a-7,q+7);g.stroke()}
  const mw=$('#mw');mw.scrollLeft=P.x/NW*mw.scrollWidth-mw.clientWidth/2}
-function openMenu(){panel('<h2>เมนู</h2>'+(NET?'<p>รหัสห้อง <b>'+esc(NET.code)+'</b> • คนในห้อง '+(1+Object.keys(PEERS).length)+(isHost()?' • คุณเป็นเจ้าของห้อง':'')+'</p>':'<p>เล่นคนเดียว • บันทึกอัตโนมัติ</p>')+('<p>ระดับ: '+diff().n+'</p>')+'<button id="snd" style="width:100%">เสียง: '+(muted?'ปิด':'เปิด')+'</button><button id="quit" style="width:100%;margin-top:8px">กลับหน้าแรกของเกม</button>'+(ADMIN&&isHost()?'<button id="adm" style="width:100%;margin-top:8px">แอดมิน: ตั้งค่าของดรอป</button>':'')+closeBtn,'menu');
- if($('#adm'))$('#adm').onclick=openAdmin;
+function openMenu(){panel('<h2>เมนู</h2>'+(NET?'<p>รหัสห้อง <b>'+esc(NET.code)+'</b> • คนในห้อง '+(1+Object.keys(PEERS).length)+(isHost()?' • คุณเป็นเจ้าของห้อง':'')+'</p>':'<p>เล่นคนเดียว • บันทึกอัตโนมัติ</p>')+('<p>ระดับ: '+diff().n+'</p>')+'<div id="scrM"></div><button id="snd" style="width:100%;margin-top:8px">เสียง: '+(muted?'ปิด':'เปิด')+'</button><button id="quit" style="width:100%;margin-top:8px">กลับหน้าแรกของเกม</button>'+(ADMIN&&isHost()?'<button id="adm" style="width:100%;margin-top:8px">แอดมิน: ตั้งค่าของดรอป</button>':'')+closeBtn,'menu');
+ scrDraw();if($('#adm'))$('#adm').onclick=openAdmin;
  $('#x').onclick=close;$('#snd').onclick=()=>{muted=muted?0:1;openMenu()};$('#quit').onclick=()=>{if(isHost())saveGame();location.reload()}}
 function winScreen(){panel('<h2>รอดชีวิตจากบางสนธยา</h2><p>'+esc(P.name)+' ใช้เวลา '+W.day+' วัน กำจัดซอมบี้ '+P.kills+' ตัว</p><p>เล่นต่อในเมืองได้ หรือเริ่มใหม่เพื่อดูคำพูดของอีกตัวละคร</p><div class="two"><button id="stay">เล่นต่อ</button><button class="main" id="again">กลับหน้าแรก</button></div>','win');$('#stay').onclick=close;$('#again').onclick=()=>{store.del(SAVE);store.del(SAVE+'_char');location.reload()}}
 let msgs=[];function say(t){msgs=msgs.filter(m=>m.t!==t).slice(-1);msgs.push({t,ttl:3})}
@@ -832,6 +837,23 @@ function drawHud(){
 const cv=$('#cv');let g=cv.getContext('2d');let VW=0,VH=0,ZOOM=1,camX=0,camY=0;
 function resize(){const d=Math.min(1.6,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*d;cv.height=VH*d;g.setTransform(d,0,0,d,0,0);ZOOM=cl(Math.min(VW,VH)/520,.72,1.35)}
 addEventListener('resize',resize);resize();
+
+/* ---------- เต็มจอ และแนวจอ (อัตโนมัติ/แนวนอน/แนวตั้ง) ---------- */
+const FSEL=document.documentElement,fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const ORI=[['auto','หมุนตามเครื่อง'],['landscape','แนวนอน'],['portrait','แนวตั้ง']];
+const oriWant=()=>{const v=store.get('zed_ori');return v==='landscape'||v==='portrait'?v:'auto'};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let scrNote='';
+async function oriApply(){const so=screen.orientation,w=oriWant();if(!so)return;try{if(w==='auto'){if(so.unlock)so.unlock();scrNote='';return}await so.lock(w);scrNote=''}catch(e){scrNote=isIOS()?'iPhone/iPad ล็อกแนวจอจากเกมไม่ได้ ให้หมุนเครื่องเอง':'เครื่องนี้ล็อกแนวจอจากเกมไม่ได้ ให้หมุนเครื่องเอง'}scrDraw()}
+async function fsSet(on){try{if(!on){if(fsOn())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else if(!fsOn()){const r=FSEL.requestFullscreen||FSEL.webkitRequestFullscreen;if(!r)throw 0;await r.call(FSEL,{navigationUI:'hide'})}}
+ catch(e){scrNote=isIOS()?'iPhone ทำเต็มจอจากหน้าเว็บไม่ได้ ให้กดปุ่มแชร์ → "เพิ่มลงหน้าจอโฮม" แล้วเปิดจากไอคอน':'เบราว์เซอร์นี้ไม่รองรับเต็มจอ ลองเปิดใน Chrome หรือเพิ่มลงหน้าจอหลัก';scrDraw();return false}return true}
+const scrHtml=()=>'<button type="button" data-fs style="width:100%">'+(fsOn()?'ออกจากเต็มจอ':'เล่นเต็มจอ')+'</button><div class="ori">'+ORI.map(([v,t])=>'<button type="button" data-ori="'+v+'"'+(v===oriWant()?' class="on"':'')+'>'+t+'</button>').join('')+'</div>'+(scrNote?'<p class="scrnote">'+scrNote+'</p>':'');
+function scrDraw(){for(const el of [$('#scrT'),$('#scrM')]){if(!el)continue;el.innerHTML=scrHtml();
+ el.querySelector('[data-fs]').onclick=async()=>{scrNote='';if(await fsSet(!fsOn()))await oriApply();scrDraw()};
+ /* ล็อกแนวจอได้เฉพาะตอนเต็มจอ จึงเข้าเต็มจอให้ก่อน */
+ el.querySelectorAll('[data-ori]').forEach(b=>b.onclick=async()=>{scrNote='';store.set('zed_ori',b.dataset.ori);if(b.dataset.ori!=='auto')await fsSet(true);await oriApply();scrDraw()})}}
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{scrDraw();resize();if(fsOn())oriApply()});
+scrDraw();
 const sx=(x,y)=>(x-y)*32-camX,sy=(x,y)=>(x+y)*16-camY;
 function poly(pts,c){g.fillStyle=c;g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.fill()}
 function diamond(x,y,c,z=0){const a=sx(x,y),b=sy(x,y)-z;poly([a,b,a+32,b+16,a,b+32,a-32,b+16],c)}
