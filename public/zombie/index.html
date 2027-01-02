@@ -49,7 +49,7 @@ input{font:inherit;color:#fff;background:#18201b;border:1px solid #6d7c64;border
 #title button{width:100%;margin-top:8px}
 #title .two button{margin-top:0}
 @media (hover:hover) and (pointer:fine){#stick,#acts{display:none!important}#msg{bottom:64px}#prompt{bottom:24px}}
-#mc{max-width:58vh;display:block;margin:auto}
+#mw{overflow:auto;touch-action:pan-x pan-y;border-radius:8px}#mc{display:block;width:100%;min-width:760px;margin:auto}
 @media (max-height:480px){#msg{bottom:96px}#prompt{bottom:70px}#stick{width:100px;height:100px;bottom:10px}#knob{left:26px;top:26px}#acts{bottom:8px;grid-template-columns:repeat(3,62px)}#bAtk{grid-column:auto;height:52px!important}#goal{left:180px;top:8px;max-width:34vw}}
 
 /* หน้าตาแบบบ้านสวนสุขใจ: กรอบไม้ กระดาษสีครีม ตัวอักษร Mali */
@@ -132,6 +132,8 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
   <div id="look"><div class="prev"><canvas id="pv" width="160" height="200"></canvas><div class="two"><button id="pvTurn" type="button">หมุนตัว</button><button id="pvRnd" type="button">สุ่ม</button></div></div><div id="opts"></div></div>
   <label for="nm">ชื่อ</label><input id="nm" maxlength="14">
   <button class="main" id="bCont">เล่นต่อจากเซฟ</button>
+  <label>ระดับความยาก (ตอนเริ่มเมืองใหม่)</label>
+  <div class="two" id="diff"><button type="button" data-lv="0">ง่าย</button><button type="button" data-lv="1">ปานกลาง</button><button type="button" data-lv="2">ยาก</button></div>
   <button class="main" id="bNew">เริ่มเกมใหม่ (คนเดียว)</button>
   <label for="code">เล่นกับเพื่อน: ใส่รหัสห้องเดียวกัน</label>
   <input id="code" maxlength="8" placeholder="เช่น SONG99" autocapitalize="characters">
@@ -159,16 +161,16 @@ const iname=k=>IT[k][0],BAG_MAX=18;
 const RECIPES=[{out:'band',need:{cloth:2}},{out:'spear',need:{stick:1,knife:1,tape:1}},{out:'soup',need:{noodle:1,water:1},stove:1},{out:'water',need:{dirty:1},stove:1,label:'ต้มน้ำคลองให้สะอาด'}];
 
 /* ---------- เมือง ---------- */
-const N=56;
+const NW=104,NH=56;
 let MAP=[],BLD=[],CONT=[];
-const T=(x,y)=>(x<0||y<0||x>=N||y>=N)?'~':MAP[y][x];
+const T=(x,y)=>(x<0||y<0||x>=NW||y>=NH)?'~':MAP[y][x];
 const LOOT={home:['can','noodle','water','banana','cloth','cloth','knife','para','coffee','tape'],mart:['can','noodle','water','water','soda','coffee','banana','sticky','batt','tape'],clinic:['band','band','anti','anti','para','abx','cloth','water'],
  tools:['plank','plank','nail','nail','nail','tape','stick','pipe','hammer','torch'],food:['noodle','sticky','water','knife','can','dirty','soda'],police:['ammo','ammo','para','torch','pipe','band'],school:['water','banana','cloth','stick','tape','band'],ware:['plank','nail','stick','can','axe','cloth'],car:['water','can','cloth','coffee','tape','pipe','soda']};
 function buildMap(){
- MAP=[];BLD=[];CONT=[];for(let y=0;y<N;y++)MAP.push(Array(N).fill('.'));
+ MAP=[];BLD=[];CONT=[];for(let y=0;y<NH;y++)MAP.push(Array(NW).fill('.'));
  const fill=(x,y,w,h,c)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)MAP[j][i]=c};
- fill(0,13,N,4,'p');fill(0,14,N,2,'r');fill(0,28,N,4,'p');fill(0,29,N,2,'r');fill(30,0,4,50,'p');fill(31,0,2,50,'r');fill(31,14,2,2,'r');fill(31,29,2,2,'r');
- fill(0,52,N,4,'~');fill(26,49,5,6,'=');
+ fill(0,13,NW,4,'p');fill(0,14,NW,2,'r');fill(0,28,NW,4,'p');fill(0,29,NW,2,'r');fill(76,0,4,50,'p');fill(77,0,2,50,'r');fill(77,14,2,2,'r');fill(77,29,2,2,'r');fill(30,0,4,50,'p');fill(31,0,2,50,'r');fill(31,14,2,2,'r');fill(31,29,2,2,'r');
+ fill(0,52,NW,4,'~');fill(26,49,5,6,'=');
  const cont=(x,y,kind,loot)=>{MAP[y][x]=kind;CONT.push({x,y,kind,loot})};
  /* x,y,กว้าง,ลึก,ชื่อ,ชนิดของ,ประตู[],หน้าต่าง[],ของใช้[] (ตำแหน่งนับจากมุมตึก) */
  const B=(x,y,w,h,name,loot,roof,doors,wins,furn)=>{fill(x,y,w,h,'#');fill(x+1,y+1,w-2,h-2,'f');for(const [a,b] of doors)MAP[y+b][x+a]='D';for(const [a,b] of wins)MAP[y+b][x+a]='W';
@@ -184,7 +186,20 @@ function buildMap(){
  B(38,34,13,10,'ศาลาวัดบางสนธยา','school','#a8702c',[[6,0],[0,5]],[[3,0],[9,0],[12,4],[3,9],[9,9]],[[1,1,'B'],[2,1,'B'],[10,1,'c'],[11,1,'k'],[6,7,'S'],[11,8,'c']]);
  B(5,43,11,7,'โกดังท่าเรือ','ware','#55605a',[[5,0],[10,3]],[[2,0],[8,0]],[[1,5,'c'],[2,5,'c'],[3,5,'c'],[9,5,'c'],[9,1,'k']]);
  for(const [x,y] of [[10,15],[24,14],[45,15],[8,30],[27,29],[50,30],[31,21],[32,40]])cont(x,y,'C','car');
- for(let y=0;y<50;y++)for(let x=0;x<N;x++)if(MAP[y][x]==='.'&&((x*73+y*151)%23===0))MAP[y][x]='T';
+ /* ย่านตะวันออก (เพิ่มต่อท้าย ของในตู้เดิมจึงยังตรงตำแหน่ง) */
+ B(57,2,16,10,'โรงเรียนบางสนธยาวิทยา','school','#8a5a3a',[[7,9],[8,9],[15,5]],[[2,9],[3,9],[12,9],[13,9],[0,4]],[[1,1,'c'],[2,1,'c'],[13,1,'c'],[14,1,'k'],[3,4,'t'],[6,4,'t'],[9,4,'t'],[12,4,'t'],[3,6,'t'],[6,6,'t'],[9,6,'t']]);
+ B(85,3,14,9,'ตลาดสดเช้า','food','#3f7a6a',[[3,8],[10,8],[0,4]],[[6,8],[7,8],[13,4]],[[1,1,'k'],[2,1,'k'],[5,1,'c'],[8,1,'c'],[11,1,'k'],[12,1,'k'],[3,4,'t'],[5,4,'t'],[8,4,'t'],[10,4,'t']]);
+ B(60,19,10,7,'ปั๊มน้ำมันบางสน','mart','#a8443a',[[4,6],[9,3]],[[2,6],[7,6],[0,3]],[[1,1,'k'],[2,1,'k'],[5,1,'c'],[7,1,'c'],[8,1,'c']]);
+ B(83,19,9,7,'บ้านป้านวล','home','#7a5536',[[4,6]],[[2,6],[6,6],[0,3]],[[1,1,'B'],[3,1,'c'],[7,1,'k'],[6,3,'S']]);
+ B(94,19,8,7,'บ้านครูสมใจ','home','#6a4a6a',[[3,6]],[[1,6],[5,6],[7,3]],[[1,1,'B'],[3,1,'c'],[6,1,'k'],[1,3,'S']]);
+ B(58,34,8,7,'บ้านช่างเอก','home','#5a6a40',[[4,0]],[[2,0],[6,0],[0,3]],[[1,5,'B'],[3,5,'c'],[6,5,'k'],[6,2,'S']]);
+ B(68,34,8,7,'บ้านยายแช่ม','home','#80503a',[[3,0]],[[1,0],[5,0],[7,3]],[[1,5,'B'],[4,5,'c'],[6,5,'k'],[1,2,'S']]);
+ B(83,35,13,10,'โรงพยาบาลอำเภอ','clinic','#4a7a8a',[[6,0],[0,5]],[[3,0],[9,0],[12,4],[3,9],[9,9]],[[1,8,'B'],[3,8,'B'],[5,8,'B'],[9,8,'c'],[11,8,'c'],[11,1,'k'],[1,1,'c']]);
+ B(62,43,11,7,'ตลาดค้าส่งริมน้ำ','ware','#6a5a48',[[5,0],[0,3]],[[2,0],[8,0]],[[1,5,'c'],[2,5,'c'],[3,5,'c'],[7,5,'c'],[8,5,'c'],[9,1,'k']]);
+ for(const [x,y] of [[61,15],[73,14],[90,30],[66,27],[100,15],[82,46],[96,29],[55,30]])cont(x,y,'C','car');
+ /* ต้นไม้ไม่ขึ้นชิดประตูหน้าต่าง จะได้เข้าออกและปีนได้ */
+ const nearOpen=(x,y)=>{for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const c=T(x+i,y+j);if(c==='D'||c==='W')return true}return false};
+ for(let y=0;y<50;y++)for(let x=0;x<NW;x++)if(MAP[y][x]==='.'&&((x*73+y*151)%23===0)&&!nearOpen(x,y))MAP[y][x]='T';
  for(let x=36;x<54;x++){if(x<42||x>46)MAP[32][x]='F'}
 }
 const SOLID=new Set(['#','W','T','F','c','k','C','S','t','~','B']);
@@ -199,17 +214,30 @@ const bldAt=(x,y)=>BLD.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
 let W=null,P=null,Z=[],PEERS={},NET=null,MYID=1,HOSTID=1,running=false,paused=false,clockAcc=0;
 const isHost=()=>!NET||MYID===HOSTID;
 const LUANG={x:44.5,y:37.5,name:'หลวงตาบุญ'};
+/* ระดับความยาก: เจ้าของเมืองเป็นคนเลือก เพื่อนในห้องใช้ตามกัน */
+const DIFF=[{n:'ง่าย',day:16,night:24,init:16,spd:.85,bite:.6,inf:.5,refill:720,extra:1,wave:8},
+ {n:'ปานกลาง',day:26,night:38,init:24,spd:1,bite:1,inf:1,refill:1440,extra:0,wave:12},
+ {n:'ยาก',day:44,night:62,init:40,spd:1.15,bite:1.35,inf:1.6,refill:2880,extra:0,wave:18}];
+let diffSel=1;
+const diff=()=>DIFF[W&&W.diff!==undefined?W.diff:diffSel]||DIFF[1];
+const nowMin=()=>W.day*1440+W.min;
+function rollLoot(c,extra=0){const pool=LOOT[c.loot],n=1+irnd(c.kind==='C'?2:3)+extra,a=[];for(let i=0;i<n;i++){const k=pick(pool);a.push(k);if(k==='ammo')a.push('ammo','ammo','ammo');if(k==='nail')a.push('nail','nail','nail')}if(c.kind==='k')a.push('water');return a}
+/* เมืองจากเซฟเก่ามีตู้น้อยกว่า: เติมของให้ตู้ใหม่ */
+function fixWorld(){W.rt=W.rt||{};if(W.diff===undefined)W.diff=1;for(let i=W.loot.length;i<CONT.length;i++)W.loot.push(rollLoot(CONT[i]))}
+/* ตู้ที่ถูกหยิบของไป เติมใหม่เมื่อครบเวลา (ไม่เติมต่อหน้าคน) */
+function restock(pl){let did=0;for(const i in W.rt){if(nowMin()<W.rt[i])continue;const c=CONT[i],l=W.loot[i];if(!c||!l){delete W.rt[i];continue}if(pl.some(p=>dist(p.x,p.y,c.x+.5,c.y+.5)<6))continue;
+  for(const k of rollLoot(c,diff().extra))if(IT[k][2]!=='quest'&&l.length<8)l.push(k);delete W.rt[i];did=1}if(did)sendWorld()}
 function newWorld(){
- const W0={min:7*60,day:1,doors:{},loot:[],stage:0,flags:{ate:0,drank:0},boat:0,zid:1,won:0};
+ const W0={diff:diffSel,rt:{},min:7*60,day:1,doors:{},loot:[],stage:0,flags:{ate:0,drank:0},boat:0,zid:1,won:0};
  buildMap();
- W0.loot=CONT.map(c=>{const pool=LOOT[c.loot],n=1+irnd(c.kind==='C'?2:3),a=[];for(let i=0;i<n;i++){const k=pick(pool);a.push(k);if(k==='ammo')a.push('ammo','ammo','ammo');if(k==='nail')a.push('nail','nail','nail')}return a});
+ W0.loot=CONT.map(c=>rollLoot(c,DIFF[diffSel].extra));
  /* ของสำคัญต้องมีแน่ๆ */
  const must=(bname,items)=>{const b=BLD.find(q=>q.name===bname),ids=CONT.map((c,i)=>i).filter(i=>{const c=CONT[i];return c.x>=b.x&&c.x<b.x+b.w&&c.y>=b.y&&c.y<b.y+b.h});items.forEach((k,j)=>W0.loot[ids[j%ids.length]].push(k))};
  must('หอพักสุขสบาย',['water','can','knife','band']);must('มินิมาร์ทสุขดี',['batt','water','noodle']);must('ร้านวัสดุก่อสร้าง',['radio','hammer','plank','plank','plank','plank','nail','nail','nail','nail','nail','nail','nail','nail']);
  must('คลินิกใจดี',['abx','band']);must('ป้อมตำรวจ',['bkey','pistol','ammo','ammo','ammo','ammo','ammo','ammo']);must('โกดังท่าเรือ',['fuel','axe']);
  return W0}
 const newChar=(g,name)=>({look:loadLook(g),g,name:name||(g==='m'?'ภัทร':'มิลิน'),x:6.5,y:7.5,dir:[1,1],hp:100,hun:80,thi:75,sta:100,slp:90,bleed:0,inf:0,sick:0,bag:[],wp:null,dur:{},cd:0,sneak:0,run:0,sleep:0,dead:0,mv:0,anim:0,kills:0,swing:0,seen:-1});
-function freeSpawn(){for(let i=0;i<300;i++){const x=1+Math.random()*(N-2),y=1+Math.random()*49;if(blocked(x,y)||bldAt(x|0,y|0))continue;if([P,...Object.values(PEERS)].some(p=>p&&dist(x,y,p.x,p.y)<14))continue;if(dist(x,y,LUANG.x,LUANG.y)<12)continue;return {x,y}}return null}
+function freeSpawn(){for(let i=0;i<300;i++){const x=1+Math.random()*(NW-2),y=1+Math.random()*49;if(blocked(x,y)||bldAt(x|0,y|0))continue;if([P,...Object.values(PEERS)].some(p=>p&&dist(x,y,p.x,p.y)<14))continue;if(dist(x,y,LUANG.x,LUANG.y)<12)continue;return {x,y}}return null}
 function spawnZombie(at){const s=at||freeSpawn();if(!s)return;Z.push({id:W.zid++,x:s.x,y:s.y,dir:[1,0],hp:60+irnd(40),st:0,tx:s.x,ty:s.y,cd:0,think:Math.random(),stun:0,col:irnd(5)})}
 
 /* ---------- เนื้อเรื่อง ---------- */
@@ -239,7 +267,7 @@ const STAGES=[
  {goal:'รอดแล้ว!',at:[28,51],
   m:['(เรือแล่นออกจากท่า ฟ้าสางเหนือคุ้งน้ำ)','ฟ้าใส: พี่ภัทร! ช้าตลอดเลยนะ','ภัทร: ก็แวะซ่อมเรือนิดหน่อย… พี่มาแล้ว'],
   f:['(เรือแล่นออกจากท่า ฟ้าสางเหนือคุ้งน้ำ)','แม่: มิลิน… กินข้าวหรือยังลูก','มิลิน: ยังเลยค่ะแม่ กลับไปกินด้วยกันนะ']}];
-function setStage(n){if(n<=W.stage)return;W.stage=n;if(n===6){W.boat=60;for(let i=0;i<14;i++)spawnZombie(nearSpawn(28,45,7))}if(n===7)W.won=1;sendWorld();showStory()}
+function setStage(n){if(n<=W.stage)return;W.stage=n;if(n===6){W.boat=60;for(let i=0;i<diff().wave;i++)spawnZombie(nearSpawn(28,45,7))}if(n===7)W.won=1;sendWorld();showStory()}
 function nearSpawn(cx,cy,r){for(let i=0;i<80;i++){const x=cx+(Math.random()*2-1)*r,y=cy+(Math.random()*2-1)*r*.6;if(!blocked(x,y))return {x,y}}return null}
 let seenStage=-1,talkQ=[];
 function showStory(){if(!P||P.dead||seenStage===W.stage)return;seenStage=W.stage;talk(STAGES[W.stage][P.g].map(s=>s.replace(P.g==='m'?/^ภัทร:/:/^มิลิน:/,P.name+':')),W.stage===7?winScreen:null)}
@@ -261,7 +289,7 @@ function applyAct(a,from){
   else if(a.op==='bash'&&!win&&!d.o){d.hp-=num(a.dmg,1,60);noise(a.x,a.y,14);if(d.pl&&d.hp<d.pl*70)d.pl--;if(d.hp<=0){d.br=1;d.pl=0}}
   else return;
   sendWorld();checkStage()}
- else if(a.t==='take'){const l=W.loot[a.c];if(!l)return;const i=l.indexOf(a.k);if(i<0)return;l.splice(i,1);reply(from,{t:'got',k:a.k});sendWorld()}
+ else if(a.t==='take'){const l=W.loot[a.c];if(!l)return;const i=l.indexOf(a.k);if(i<0)return;l.splice(i,1);if(!W.rt[a.c])W.rt[a.c]=nowMin()+diff().refill;reply(from,{t:'got',k:a.k});sendWorld()}
  else if(a.t==='put'){const l=W.loot[a.c];if(l&&IT[a.k]){l.push(a.k);sendWorld()}}
  else if(a.t==='hit'){const z=Z.find(q=>q.id===a.id);if(!z)return;z.hp-=a.dmg;z.stun=.35;move(z,a.kx,a.ky,.25);z.st=1;if(z.hp<=0){Z.splice(Z.indexOf(z),1);reply(from,{t:'killed'})}}
  else if(a.t==='noise')noise(a.x,a.y,a.r);
@@ -275,14 +303,15 @@ function noise(x,y,r){for(const z of Z)if(dist(z.x,z.y,x,y)<r){z.st=1;z.tx=x+Mat
 /* ---------- จำลองโลก (เฉพาะเจ้าของห้อง) ---------- */
 const alivePlayers=()=>[P&&{id:MYID,x:P.x,y:P.y,sneak:P.sneak,dead:P.dead},...Object.values(PEERS)].filter(p=>p&&!p.dead&&p.x!==undefined);
 let flow={},flowT=0;
-function buildFlow(pl){flow={};for(const p of pl){const d=new Int16Array(N*N).fill(-1),q=[(p.y|0)*N+(p.x|0)];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%N,y=c/N|0;if(d[c]>=24)continue;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=x+a,j=y+b;if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;if(d[k]>=0)continue;const t=MAP[j][i];if(SOLID.has(t)&&t!=='W')continue;d[k]=d[c]+1;q.push(k)}}flow[p.id]=d}}
+function buildFlow(pl){flow={};for(const p of pl){const d=new Int16Array(NW*NH).fill(-1),q=[(p.y|0)*NW+(p.x|0)];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%NW,y=c/NW|0;if(d[c]>=24)continue;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=x+a,j=y+b;if(i<0||j<0||i>=NW||j>=NH)continue;const k=j*NW+i;if(d[k]>=0)continue;const t=MAP[j][i];if(SOLID.has(t)&&t!=='W')continue;d[k]=d[c]+1;q.push(k)}}flow[p.id]=d}}
 function hostStep(dt){
  const pl=alivePlayers();
  clockAcc+=dt;while(clockAcc>=.66){clockAcc-=.66;W.min++;if(W.min>=1440){W.min=0;W.day++}}
  if(pl.length&&P.sleep&&Object.values(PEERS).every(p=>p.sleep))W.min=Math.min(1439,W.min+dt*20);
  if(W.stage===4&&W.flags.night&&W.day>=W.flags.night&&W.min>=6*60&&W.min<12*60)setStage(5);
- if(W.stage===6){if(pl.some(p=>dist(p.x,p.y,28.5,50.5)<5)){W.boat-=dt;if(W.boat<=0)setStage(7)}if(Math.random()<dt*.5&&Z.length<80)spawnZombie(nearSpawn(28,42,8))}
- const want=(isNight()?55:38)+pl.length*6;if(Z.length<want&&Math.random()<dt*(isNight()?.7:.25))spawnZombie();
+ if(W.stage===6){if(pl.some(p=>dist(p.x,p.y,28.5,50.5)<5)){W.boat-=dt;if(W.boat<=0)setStage(7)}if(Math.random()<dt*.35&&Z.length<diff().night+14)spawnZombie(nearSpawn(28,42,8))}
+ restock(pl);
+ const D=diff(),want=(isNight()?D.night:D.day)+pl.length*3;if(Z.length<want&&Math.random()<dt*(isNight()?.7:.25))spawnZombie();
  flowT-=dt;if(flowT<=0){flowT=.45;buildFlow(pl)}
  for(const z of Z){
   z.cd-=dt;if(z.stun>0){z.stun-=dt;continue}
@@ -290,18 +319,18 @@ function hostStep(dt){
   let tgt=null,td=99;for(const p of pl){const d=dist(z.x,z.y,p.x,p.y);if(d<td){td=d;tgt=p}}
   if(z.think<=0){z.think=.3+Math.random()*.3;
    const sight=(isNight()?5.5:8)*(tgt&&tgt.sneak?.45:1);
-   if(tgt&&(td<1.6||(td<sight&&los(z.x,z.y,tgt.x,tgt.y)))){z.st=2;z.forget=5}
+   if(tgt&&(td<1.6||td<sight)&&los(z.x,z.y,tgt.x,tgt.y)){z.st=2;z.forget=5}
    else if(z.st===2){z.st=1;z.tx=tgt.x;z.ty=tgt.y}
    else if(z.st===0&&Math.random()<.2){z.tx=z.x+Math.random()*6-3;z.ty=z.y+Math.random()*6-3}}
   if(z.st){z.forget-=dt;if(z.forget<=0&&z.st===1)z.st=0}
   let gx=z.tx,gy=z.ty;
   if(z.st===2&&tgt){gx=tgt.x;gy=tgt.y}
-  if(z.st&&tgt&&flow[tgt.id]&&(z.st===2||td<14)){const f=flow[tgt.id],cx=z.x|0,cy=z.y|0;let best=f[cy*N+cx],bx=null;
-   if(best>1){for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=f[(cy+b)*N+cx+a];if(v>=0&&v<best){best=v;bx=[cx+a+.5,cy+b+.5]}}if(bx){gx=bx[0];gy=bx[1]}}}
+  if(z.st&&tgt&&flow[tgt.id]&&(z.st===2||td<14)){const f=flow[tgt.id],cx=z.x|0,cy=z.y|0;let best=f[cy*NW+cx],bx=null;
+   if(best>1){for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=f[(cy+b)*NW+cx+a];if(v>=0&&v<best){best=v;bx=[cx+a+.5,cy+b+.5]}}if(bx){gx=bx[0];gy=bx[1]}}}
   const dx=gx-z.x,dy=gy-z.y,l=Math.hypot(dx,dy);
-  if(z.st===2&&tgt&&td<.85){z.dir=[(tgt.x-z.x)/(td||1),(tgt.y-z.y)/(td||1)];if(z.cd<=0){z.cd=1.3;reply(tgt.id,{t:'bite',dmg:6+irnd(8)})}continue}
+  if(z.st===2&&tgt&&td<.85){z.dir=[(tgt.x-z.x)/(td||1),(tgt.y-z.y)/(td||1)];if(z.cd<=0){z.cd=1.3;reply(tgt.id,{t:'bite',dmg:Math.round((6+irnd(8))*D.bite)})}continue}
   if(l<.2){if(z.st===1)z.st=0;continue}
-  const sp=(z.st===2?(isNight()?2.15:1.65):z.st===1?1.25:.45)*dt;z.dir=[dx/l,dy/l];
+  const sp=(z.st===2?(isNight()?2.15:1.65):z.st===1?1.25:.45)*dt*D.spd;z.dir=[dx/l,dy/l];
   /* ติดประตู/หน้าต่าง → ทุบ */
   const ax=Math.floor(z.x+z.dir[0]*.55),ay=Math.floor(z.y+z.dir[1]*.55),c=T(ax,ay);
   if((c==='D'||c==='W')&&z.st){const d=doorOf(ax,ay);if(d.pl>0||(!d.br&&!d.o)){if(z.cd<=0){z.cd=1.1;d.hp-=7;if(d.pl&&d.hp<d.pl*70)d.pl--;if(d.hp<=0){d.br=1;d.pl=0}sendWorld(1)}continue}
@@ -309,7 +338,7 @@ function hostStep(dt){
   if(!move(z,z.dir[0]*sp,z.dir[1]*sp,.22)){if(z.st===0){z.tx=z.x;z.ty=z.y}else move(z,z.dir[1]*sp,-z.dir[0]*sp,.22)}
   for(const o of Z){if(o===z)continue;const ox=z.x-o.x,oy=z.y-o.y,od=ox*ox+oy*oy;if(od<.16&&od>1e-4)move(z,ox*dt,oy*dt,.22)}
  }}
-function los(x0,y0,x1,y1){const d=dist(x0,y0,x1,y1),n=Math.ceil(d*3);for(let i=1;i<n;i++){const x=Math.floor(x0+(x1-x0)*i/n),y=Math.floor(y0+(y1-y0)*i/n),c=T(x,y);if(c==='#'||c==='T'||(c==='D'&&!(W.doors[doorKey(x,y)]||{}).o))return false}return true}
+function los(x0,y0,x1,y1){const d=dist(x0,y0,x1,y1),n=Math.ceil(d*6);for(let i=1;i<n;i++){const x=Math.floor(x0+(x1-x0)*i/n),y=Math.floor(y0+(y1-y0)*i/n),c=T(x,y);if(c==='#'||c==='T')return false;if(c==='D'||c==='W'){const d=W.doors[doorKey(x,y)]||{};if(d.pl||!(d.o||d.br))return false}}return true}
 
 /* ---------- ตัวเรา ---------- */
 const keys={};let stick=[0,0],mouse=null,search=null;
@@ -473,18 +502,20 @@ function openCont(ci){
  for(const [k,n] of grouped(l))h+=slot(k,n,'data-t="'+k+'"');
  for(let i=grouped(l).length;i<4;i++)h+='<div class="slot empty"></div>';
  h+='</div>';
+ const left=W.rt&&W.rt[ci]?Math.max(1,Math.ceil((W.rt[ci]-nowMin())/60)):0;if(left)h+='<p style="font-size:12px;margin-top:6px">ของจะเติมใหม่ในอีกราว '+left+' ชม. (เวลาในเกม)</p>';
  if(!l.length)h+='<p>ว่างเปล่า</p>';else h+='<button class="main" id="all" style="width:100%;margin-top:10px">เก็บทั้งหมด</button>';
  panel(h+closeBtn,'cont');talkQ={ci};$('#x').onclick=close;
  const take=k=>{if(bagW()+IT[k][1]>BAG_MAX+4){say('กระเป๋าหนักเกินไป');return false}act({t:'take',c:ci,k});return true};
  $('#box').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{b.disabled=true;take(b.dataset.t)});
  const all=$('#all');if(all)all.onclick=()=>{let w=bagW();for(const k of [...l]){if(w+IT[k][1]>BAG_MAX+4)break;w+=IT[k][1];act({t:'take',c:ci,k})}close()}}
 function openMap(){
- panel('<h2>แผนที่บางสนธยา</h2><canvas id="mc" width="448" height="448" style="width:100%;border-radius:8px"></canvas><p style="font-size:12px;margin-top:6px">จุดขาว = เรา • ฟ้า = เพื่อน • วงเหลือง = เป้าหมาย</p>'+closeBtn,'map');$('#x').onclick=close;
- const g=$('#mc').getContext('2d'),s=8;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=MAP[y][x];g.fillStyle=c==='~'?'#2d5566':c==='r'?'#55585a':c==='p'?'#7c7a70':c==='#'?'#c9b78f':c==='D'?'#e0883c':c==='W'?'#9fc8d8':c==='T'?'#2f5a34':c==='f'||'ckSBt'.includes(c)?'#8a7354':c==='='?'#9c7a4a':c==='C'?'#b34b3a':'#48663f';g.fillRect(x*s,y*s,s,s)}
- g.font='bold 11px Sarabun,sans-serif';g.textAlign='center';for(const b of BLD){const tx=(b.x+b.w/2)*s,ty=(b.y+b.h/2)*s+4;g.strokeStyle='#000c';g.lineWidth=3;g.strokeText(b.name,tx,ty);g.fillStyle='#fff';g.fillText(b.name,tx,ty)}
+ panel('<h2>แผนที่บางสนธยา</h2><div id="mw"><canvas id="mc" width="832" height="448"></canvas></div><p style="font-size:12px;margin-top:6px">ปัดซ้ายขวาเพื่อดูทั้งเมือง • จุดขาว = เรา • ฟ้า = เพื่อน • วงเหลือง = เป้าหมาย</p>'+closeBtn,'map');$('#x').onclick=close;
+ const g=$('#mc').getContext('2d'),s=8;for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){const c=MAP[y][x];g.fillStyle=c==='~'?'#2d5566':c==='r'?'#55585a':c==='p'?'#7c7a70':c==='#'?'#c9b78f':c==='D'?'#e0883c':c==='W'?'#9fc8d8':c==='T'?'#2f5a34':c==='f'||'ckSBt'.includes(c)?'#8a7354':c==='='?'#9c7a4a':c==='C'?'#b34b3a':'#48663f';g.fillRect(x*s,y*s,s,s)}
+ g.font='bold 15px Sarabun,sans-serif';g.textAlign='center';for(const b of BLD){const tx=(b.x+b.w/2)*s,ty=(b.y+b.h/2)*s+4;g.strokeStyle='#000c';g.lineWidth=3;g.strokeText(b.name,tx,ty);g.fillStyle='#fff';g.fillText(b.name,tx,ty)}
  const dot=(x,y,c)=>{g.fillStyle=c;g.beginPath();g.arc(x*s,y*s,4,0,7);g.fill()};dot(P.x,P.y,'#fff');for(const q of Object.values(PEERS))if(q.x!==undefined)dot(q.x,q.y,'#6cf');
- const a=STAGES[W.stage].at;g.strokeStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc((a[0]+.5)*s,(a[1]+.5)*s,11,0,7);g.stroke()}
-function openMenu(){panel('<h2>เมนู</h2>'+(NET?'<p>รหัสห้อง <b>'+esc(NET.code)+'</b> • คนในห้อง '+(1+Object.keys(PEERS).length)+(isHost()?' • คุณเป็นเจ้าของห้อง':'')+'</p>':'<p>เล่นคนเดียว • บันทึกอัตโนมัติ</p>')+'<button id="snd" style="width:100%">เสียง: '+(muted?'ปิด':'เปิด')+'</button><button id="quit" style="width:100%;margin-top:8px">กลับหน้าแรกของเกม</button>'+closeBtn,'menu');
+ const a=STAGES[W.stage].at;g.strokeStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc((a[0]+.5)*s,(a[1]+.5)*s,11,0,7);g.stroke();
+ const mw=$('#mw');mw.scrollLeft=P.x/NW*mw.scrollWidth-mw.clientWidth/2}
+function openMenu(){panel('<h2>เมนู</h2>'+(NET?'<p>รหัสห้อง <b>'+esc(NET.code)+'</b> • คนในห้อง '+(1+Object.keys(PEERS).length)+(isHost()?' • คุณเป็นเจ้าของห้อง':'')+'</p>':'<p>เล่นคนเดียว • บันทึกอัตโนมัติ</p>')+('<p>ระดับ: '+diff().n+'</p>')+'<button id="snd" style="width:100%">เสียง: '+(muted?'ปิด':'เปิด')+'</button><button id="quit" style="width:100%;margin-top:8px">กลับหน้าแรกของเกม</button>'+closeBtn,'menu');
  $('#x').onclick=close;$('#snd').onclick=()=>{muted=muted?0:1;openMenu()};$('#quit').onclick=()=>{if(isHost())saveGame();location.reload()}}
 function winScreen(){panel('<h2>รอดชีวิตจากบางสนธยา</h2><p>'+esc(P.name)+' ใช้เวลา '+W.day+' วัน กำจัดซอมบี้ '+P.kills+' ตัว</p><p>เล่นต่อในเมืองได้ หรือเริ่มใหม่เพื่อดูคำพูดของอีกตัวละคร</p><div class="two"><button id="stay">เล่นต่อ</button><button class="main" id="again">กลับหน้าแรก</button></div>','win');$('#stay').onclick=close;$('#again').onclick=()=>{store.del(SAVE);store.del(SAVE+'_char');location.reload()}}
 let msgs=[];function say(t){msgs=msgs.filter(m=>m.t!==t).slice(-1);msgs.push({t,ttl:3})}
@@ -502,13 +533,13 @@ function onMsg(m){
  if(m.t==='join'){PEERS[f]=PEERS[f]||{id:f};say('มีเพื่อนเข้าห้อง');if(isHost()&&W){send({t:'world',w:W,to:f})}sendMe()}
  else if(m.t==='leave'){const q=PEERS[f];delete PEERS[f];if(q)say((q.name||'เพื่อน')+' ออกจากห้อง')}
  else if(m.t==='host'){HOSTID=m.id;if(isHost()){say('คุณเป็นเจ้าของห้องแล้ว');for(const z of Z){z.tx=z.x;z.ty=z.y;z.cd=1;z.think=0;z.stun=0;z.forget=0}W.zid=Math.max(W.zid,...Z.map(z=>z.id+1),1)}}
- else if(m.t==='me'){const q=PEERS[f]=PEERS[f]||{id:f};Object.assign(q,{x:num(m.x,0,N),y:num(m.y,0,N),dir:[num(m.dx,-1,1),num(m.dy,-1,1)],g:m.g==='f'?'f':'m',look:cleanLook(m.look,m.g==='f'?'f':'m'),name:String(m.name||'').slice(0,14),mv:!!m.mv,sneak:!!m.sneak,hop:num(m.hop,0,24),sit:!!m.sit,sleep:!!m.sleep,dead:!!m.dead,swing:!!m.swing,wp:IT[m.wp]?m.wp:null})}
- else if(m.t==='world'&&f===HOSTID&&!isHost()){W=m.w;refreshCont();if(!running)startNet();else if(!P.dead&&ovKind!=='talk')showStory()}
+ else if(m.t==='me'){const q=PEERS[f]=PEERS[f]||{id:f};Object.assign(q,{x:num(m.x,0,NW),y:num(m.y,0,NH),dir:[num(m.dx,-1,1),num(m.dy,-1,1)],g:m.g==='f'?'f':'m',look:cleanLook(m.look,m.g==='f'?'f':'m'),name:String(m.name||'').slice(0,14),mv:!!m.mv,sneak:!!m.sneak,hop:num(m.hop,0,24),sit:!!m.sit,sleep:!!m.sleep,dead:!!m.dead,swing:!!m.swing,wp:IT[m.wp]?m.wp:null})}
+ else if(m.t==='world'&&f===HOSTID&&!isHost()){W=m.w;fixWorld();refreshCont();if(!running)startNet();else if(!P.dead&&ovKind!=='talk')showStory()}
  else if(m.t==='snap'&&f===HOSTID&&!isHost()&&W){W.min=m.min;W.day=m.day;W.boat=m.boat;const old=new Map(Z.map(z=>[z.id,z]));Z=m.z.map(a=>{const z=old.get(a[0])||{id:a[0],x:a[1],y:a[2]};z.nx=a[1];z.ny=a[2];z.dir=[a[3],a[4]];z.st=a[5];z.col=a[6];z.hp=a[7];return z})}
  else if(m.t==='got'&&IT[m.k]){gain(m.k);beep(520,.05,'sine',.12)}
  else if(m.t==='used')lose(m.k);
  else if(m.t==='killed'){P.kills++}
- else if(m.t==='bite'&&P&&!P.dead){const d=num(m.dmg,0,30);beep(70,.22,'sawtooth',.2);if(Math.random()<.35)P.bleed=Math.min(100,P.bleed+45);if(Math.random()<(P.inf?.05:.12)){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
+ else if(m.t==='bite'&&P&&!P.dead){const d=num(m.dmg,0,30);beep(70,.22,'sawtooth',.2);if(Math.random()<.35*diff().bite)P.bleed=Math.min(100,P.bleed+45);if(Math.random()<(P.inf?.05:.12)*diff().inf){P.inf=Math.max(P.inf,4);say('โดนกัด! แผลเริ่มติดเชื้อ')}hurt(d,'ถูกฝูงซอมบี้รุม');if(ovKind==='cont'||ovKind==='bag')close()}
  else if(isHost()&&['door','take','put','hit','noise','ate','ev'].includes(m.t))applyAct(m,f)}
 function connect(code){
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/zed/'+code);NET={ws,code};$('#tmsg').textContent='กำลังเชื่อมต่อ…';
@@ -521,10 +552,10 @@ function startNet(){P=newChar(sel,$('#nm').value.trim());startLoop()}
 /* ---------- เริ่มเกม / บันทึก ---------- */
 let sel='m';
 function begin(world,char){
- buildMap();W=world||newWorld();if(W.won)W=newWorld();
+ buildMap();W=world||newWorld();if(W.won)W=newWorld();fixWorld();
  P=char&&!char.dead?Object.assign(newChar(char.g,char.name),char,{sleep:0,swing:0,mv:0}):newChar(sel,$('#nm').value.trim());
  Z=[];seenStage=char?W.stage:-1;W.zid=1;W.boat=W.stage===6?60:W.boat;
- for(let i=0;i<34;i++)spawnZombie();if(W.stage===0){spawnZombie({x:11.5,y:13.5});spawnZombie({x:3.5,y:15.5})}
+ for(let i=0;i<diff().init;i++)spawnZombie();if(W.stage===0){spawnZombie({x:11.5,y:13.5});spawnZombie({x:3.5,y:15.5})}
  startLoop()}
 function startLoop(){$('#title').style.display='none';$('#hud').style.display='block';close();running=true;showStory();if(isHost())saveGame();sendMe()}
 function saveGame(){if(!W||!P||!isHost()||!running)return;if(NET){store.set(SAVE+'_room_'+NET.code,{w:W});return}store.set(SAVE,{w:W});if(!P.dead)store.set(SAVE+'_char',P)}
@@ -602,6 +633,22 @@ function wallParts(x,y,low){
  if(c==='W'){box(x,y,low?6:13,'#cdbd96','#b7a681','#93845f');if(!low){if(d.br){if(!d.cl){const a=sx(x,y+1),q=sy(x,y+1)-13;poly([a+3,q+1,a+9,q-9,a+13,q+6],'#cfeaf2cc');poly([a+22,q+11,a+26,q-1,a+31,q+15],'#cfeaf2cc');poly([a+6,q-17,a+15,q-8,a+17,q-12],'#cfeaf2cc')}}else if(d.o){box(x,y,9,'#b9dbe4','#8fb9c8aa','#739fb0aa',.06,24);box(x,y,2,'#eee6cc','#d8c9a2','#b7a681',0,23)}else box(x,y,20,'#b9dbe4','#8fb9c8aa','#739fb0aa',.06,13);box(x,y,9,'#d8c9a2','#b7a681','#93845f',0,33)}}
  else{diamond(x,y,'#7d6a4c');if(d.br){box(x,y,3,'#6a4a2c','#5a3d22','#4a3019',.18)}else if(d.o){box(x,y,low?7:34,'#a5713f','#8a5a2e','#6d4522',.4)}else box(x,y,low?8:34,'#b07c46','#8a5a2e','#6d4522',.07)}
  if(d.pl){const a=sx(x,y+1),q=sy(x,y+1);for(let i=0;i<d.pl;i++){const o=(low?2:12)+i*(low?3:9);poly([a-1,q-o,a+33,q-o+17,a+33,q-o+12,a-1,q-o-5],'#d9a95e')}}}
+/* รถเก๋งจอดทิ้ง: ตัวถัง หลังคา กระจก ล้อสี่ล้อ ไฟหน้า หันตามแนวถนน */
+function car(x,y){
+ const alongY=(x>=30&&x<=33)||(x>=76&&x<=79),[col,dk,rf]=[['#c0483a','#8a2f26','#d8665a'],['#3f78a0','#2a5474','#5c94ba'],['#d0b040','#9a8028','#e4c862'],['#e8e4d8','#b4b0a4','#fbf8ee'],['#5a8a58','#3c6440','#74a670']][(x*3+y)%5];
+ const P2=(a,b,z)=>{const u=alongY?x+b:x+a,v=alongY?y+a:y+b;return[sx(u,v),sy(u,v)-z]};
+ /* กล่องในพิกัดรถ: a = ตามยาว, b = ตามกว้าง */
+ const bx=(a0,a1,b0,b1,z0,z1,top,side,end)=>{const q=(a,b,z)=>P2(a,b,z);
+  const sideF=[...q(a0,b1,z0),...q(a1,b1,z0),...q(a1,b1,z1),...q(a0,b1,z1)],endF=[...q(a1,b0,z0),...q(a1,b1,z0),...q(a1,b1,z1),...q(a1,b0,z1)];
+  poly(sideF,side);poly(endF,end);poly([...q(a0,b0,z1),...q(a1,b0,z1),...q(a1,b1,z1),...q(a0,b1,z1)],top)};
+ const wheel=a=>{const [px,py]=P2(a,.84,6);g.fillStyle='#17181a';g.beginPath();g.ellipse(px,py,6,7,0,0,7);g.fill();g.fillStyle='#9aa0a6';g.beginPath();g.arc(px,py,2.4,0,7);g.fill()};
+ poly([...P2(-.22,.12,0),...P2(1.22,.12,0),...P2(1.22,.92,0),...P2(-.22,.92,0)],'#0005');
+ bx(-.2,1.2,.18,.82,6,17,col,dk,dk);
+ bx(.16,.74,.22,.78,17,28,rf,'#a8cfdc','#c4e2ec');
+ bx(.18,.72,.2,.8,28,31,rf,col,dk);
+ for(const a of [.18,.45,.72]){g.strokeStyle=dk;g.lineWidth=2;g.beginPath();g.moveTo(...P2(a,.79,17));g.lineTo(...P2(a,.79,28));g.stroke()}
+ wheel(.06);wheel(.92);
+ for(const [b,c] of [[.28,'#fff3a8'],[.66,'#fff3a8']])poly([...P2(1.21,b,10),...P2(1.21,b+.12,10),...P2(1.21,b+.12,14),...P2(1.21,b,14)],c)}
 function furn(x,y,c){
  if(c==='T'){const a=sx(x+.5,y+.5),b=sy(x+.5,y+.5),v=(x*7+y*13)%5,R=(cx,cy,w,h,col)=>{g.fillStyle=col;g.fillRect(a+cx,b+cy,w,h)},blob=(cx,cy,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(a+cx,b+cy,r,0,7);g.fill()};
   g.fillStyle='#0004';g.beginPath();g.ellipse(a,b+2,20,9,0,0,7);g.fill();R(-5,-26,10,28,'#6b4526');R(-5,-26,3,28,'#85592f');R(-9,0,18,3,'#5a3a1f');
@@ -614,7 +661,7 @@ function furn(x,y,c){
  else if(c==='S'){box(x,y,18,'#454b4f','#34393d','#282c2f',.16);box(x,y,3,'#e0723a','#a84f26','#8a3f1d',.36,18)}
  else if(c==='t'){box(x,y,13,'#c89b62','#8f6a3e','#73542f',.16);const a=sx(x+.5,y+.5),b=sy(x+.5,y+.5)-15;g.fillStyle='#e9e3d2';g.fillRect(a-9,b-2,8,5);g.fillStyle='#c0503a';g.fillRect(a+4,b-6,5,7)}
  else if(c==='B'){box(x,y,9,'#c9554a','#8a6a48','#6e533a',.06);box(x,y,4,'#eeeadc','#d5d0bf','#bfb9a6',.3,9)}
- else if(c==='C'){const col=['#a8463a','#3f6f8a','#b8a34a','#5a7a4a'][(x+y)%4];box(x,y,13,col,'#333a','#2229',.04,4);box(x,y,12,'#b9d4dc',col,col,.22,17);box(x,y,5,'#222','#111','#000',.12)}}
+ else if(c==='C')car(x,y)}
 /* ตัวละครพิกเซลสไตล์บ้านสวนสุขใจ: ตาราง 12x20 ช่องละ 2px มีขอบเงา ผม คิ้ว ตา แก้ม เสื้อ แขน ขา รองเท้า */
 const shade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.min(255,Math.round(v*k));return'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'};
 function chibi(a,b,o){
@@ -743,7 +790,7 @@ function draw(){
  const w=VW/ZOOM,h=VH/ZOOM;g.save();g.scale(ZOOM,ZOOM);
  camX=(P.x-P.y)*32-w/2;camY=(P.x+P.y)*16-h/2;
  g.fillStyle='#16201a';g.fillRect(0,0,w,h);
- const R=Math.ceil(w/64+h/32)+3,px=P.x|0,py=P.y|0,x0=Math.max(0,px-R),x1=Math.min(N-1,px+R),y0=Math.max(0,py-R),y1=Math.min(N-1,py+R);
+ const R=Math.ceil(w/64+h/32)+3,px=P.x|0,py=P.y|0,x0=Math.max(0,px-R),x1=Math.min(NW-1,px+R),y0=Math.max(0,py-R),y1=Math.min(NH-1,py+R);
  const vis=(x,y)=>{const a=sx(x,y),b=sy(x,y);return a>-70&&a<w+70&&b>-60&&b<h+90};
  const time=performance.now();
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!vis(x,y))continue;const c=MAP[y][x],k=GROUND[c]||(bldAt(x,y)?GROUND.f:c==='C'?GROUND.r:GROUND['.']);diamond(x,y,k[(c==='~'?(x+y+(time/600|0)):x*7+y*3)&1]);
@@ -834,6 +881,8 @@ function drawOpts(){
 $('#pvTurn').onclick=()=>{pvDir=(pvDir+1)%4;drawPv()};
 $('#pvRnd').onclick=()=>{for(const k of Object.keys(PAL))LOOK[k]=pick(PAL[k]);LOOK.hs=pick(HSTY)[0];LOOK.skirt=irnd(2);LOOK.acc=pick(['','','glasses','cap']);saveLook();drawOpts()};
 $('#gm').onclick=()=>pickG('m');$('#gf').onclick=()=>pickG('f');pickG('m');
+function pickLv(v){diffSel=v;store.set('zed_diff',v);$('#diff').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===v))}
+$('#diff').querySelectorAll('button').forEach(b=>b.onclick=()=>pickLv(+b.dataset.lv));{const v=store.get('zed_diff');pickLv(v===0||v===2?v:1)}
 const sv=store.get(SAVE);$('#bCont').style.display=sv&&sv.w&&!sv.w.won?'block':'none';
 const died=store.get('zed_died');if(died){store.del('zed_died');$('#tmsg').textContent='ตัวละครเดิมตายแล้ว แต่งตัวละครใหม่ได้เลย';if(died.code)$('#code').value=died.code;$('#bCont').textContent='เข้าเมืองเดิมด้วยตัวละครใหม่'}
 $('#bCont').onclick=()=>{const s=store.get(SAVE);if(s)begin(s.w,store.get(SAVE+'_char'))};

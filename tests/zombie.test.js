@@ -12,7 +12,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  const w=(p,t=500)=>p.waitForTimeout(t),E=(p,s)=>p.evaluate(s);
  const skip=async p=>{for(let i=0;i<8;i++){if(!await E(p,"ovKind==='talk'"))break;await p.click('#next')}};
  const p=await open({viewport:{width:900,height:600}});
- await p.click('#bNew');await w(p);ok(await E(p,"running&&W.stage===0&&Z.length>30&&P.g==='m'"),'เริ่มเกมได้');
+ await p.click('#bNew');await w(p);ok(await E(p,"running&&W.stage===0&&Z.length>=20&&P.g==='m'"),'เริ่มเกมได้');
  ok(await E(p,"ovKind==='talk'&&talkQ.lines.join().includes('ฟ้าใส')&&!talkQ.lines.join().includes('แม่')"),'บทเปิดของฝั่งชาย');await skip(p);
  const unreach=await E(p,`(()=>{const seen=new Set(['6,7']),q=[[6,7]];while(q.length){const [x,y]=q.shift();for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=x+a,j=y+c,t=T(i,j),k=i+','+j;if(seen.has(k)||(SOLID.has(t)&&t!=='W'))continue;seen.add(k);q.push([i,j])}}
    const near=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,c])=>seen.has((x+a)+','+(y+c)));
