@@ -20,6 +20,10 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await p.click('#bUse');await choose('ปีนข้าม');await w(1200);ok(await E("P.y<11&&P.bleed===0"),'ปีนกลับเข้าบ้าน ไม่โดนบาด');
  await E("P.dir=[0,1];P.bag=['hammer','plank','nail','nail']");await p.click('#bUse');await choose('ตอกไม้กั้น');ok(await E("doorOf(6,11).pl===1"),'ตอกหน้าต่างแตกได้');
  await p.click('#bUse');ok(!await has('ปีนข้าม'),'กั้นแล้วปีนไม่ได้');await choose('งัดไม้กั้น');ok(await E("doorOf(6,11).pl===0&&count('plank')===1"),'งัดออกได้ไม้คืน');
+ /* ปุ่มทำ ต่างจากปุ่มเลือก: ทำทันทีไม่เปิดเมนู */
+ await E("P.x=12.5;P.y=10.5;P.dir=[0,1];P.bag=[];Z=[]");const wx=await E("(()=>{const f=focus();return f&&f.k==='win'&&[f.x,f.y]})()");ok(!!wx,'ยืนหน้าหน้าต่างบานที่สอง');
+ await w(300);ok(await E("$('#bAtk').textContent==='เปิด'"),'ปุ่มบอกว่าเปิด');await p.click('#bAtk');ok(await E(`!ctx&&doorOf(${wx}).o===1`),'กดทำ = เปิดทันที ไม่มีเมนู');
+ await w(300);ok(await E("$('#bAtk').textContent==='ปีน'"),'เปิดแล้วปุ่มเปลี่ยนเป็นปีน');await p.click('#bAtk');await w(1200);ok(await E("!ctx&&P.y>12"),'กดทำ = ปีนข้ามเลย');
  /* พังประตู */
  await E("P.x=9.5;P.y=10.5;P.dir=[0,1];P.bag=['axe'];P.wp='axe';doorOf(9,11).o=0");
  for(let i=0;i<4&&!await E("doorOf(9,11).br");i++){await p.click('#bUse');await choose('ฟันประตู')}ok(await E("doorOf(9,11).br===1"),'ฟันประตูจนพัง');
@@ -27,7 +31,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await E("P.x=6.5;P.y=7.5;P.dir=[1,0];Z=[]");await p.keyboard.press('KeyQ');ok(!await has('ผลัก')&&await has('นั่งพัก'),'เมนูตัวเอง ไม่มีผลักปนแล้ว');await choose('นั่งพัก');ok(await E("P.sit===1"),'นั่งพักได้');
  await p.keyboard.press('KeyQ');await p.keyboard.down('KeyD');await w(250);await p.keyboard.up('KeyD');ok(await E("!ctx&&!P.sit"),'เดินแล้วเมนูปิดและลุก');
  /* รั้ว */
- ok(await E("(()=>{for(let x=36;x<54;x++)if(T(x,32)==='F'&&!blocked(x+.5,31.5,.2)&&!blocked(x+.5,33.5,.2)){P.x=x+.5;P.y=31.5;P.dir=[0,1];return focus()&&focus().k==='fence'}return false})()"),'หน้ารั้วมีปุ่มปีน');await E("use()");await choose('ปีนรั้ว');await w(1200);ok(await E("P.y>33"),'ปีนรั้วได้');
+ ok(await E("(()=>{for(let x=36;x<54;x++)if(T(x,32)==='F'&&!blocked(x+.5,31.5,.2)&&!blocked(x+.5,33.5,.2)){P.x=x+.5;P.y=31.5;P.dir=[0,1];return focus()&&focus().k==='fence'}return false})()"),'หน้ารั้วมีปุ่มปีน');await E("use()");await w(1200);ok(await E("P.y>33"),'ปีนรั้วได้');
  /* ตายแล้วกลับหน้าแรกแต่งใหม่หมด */
  await E("LOOK.hair='#3b6fb6';saveLook();die('ทดสอบ')");await p.click('#again');await w(700);
  ok(await E("!running&&LOOK.hair==='#2b1d12'&&$('#nm').value===''"),'กลับหน้าแรก การแต่งตัวถูกล้าง');ok(await E("$('#bCont').style.display==='block'"),'เลือกเข้าเมืองเดิมได้');

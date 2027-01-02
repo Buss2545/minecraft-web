@@ -411,9 +411,9 @@ function focus(){
  let best=null,bd=1.55;
  for(let y=(P.y|0)-1;y<=(P.y|0)+1;y++)for(let x=(P.x|0)-1;x<=(P.x|0)+1;x++){const c=T(x,y);if(!'DWFckCBS'.includes(c)||!reach(x,y))continue;const d=dist(x+.5,y+.5,fx,fy)+(dist(x+.5,y+.5,P.x,P.y)>1.5?9:0);if(d<bd){bd=d;best={x,y,c}}}
  if(!best)return null;const {x,y,c}=best;
- if(c==='D'){const d=doorOf(x,y);if(d.br)return null;return {k:'door',x,y,label:d.pl?'ประตูถูกตอกปิดอยู่':d.o?'ปิดประตู':'เปิดประตู'}}
- if(c==='W')return {k:'win',x,y,label:'หน้าต่าง'};
- if(c==='F')return {k:'fence',x,y,label:'ปีนรั้ว'};
+ if(c==='D'){const d=doorOf(x,y);if(d.br)return null;return {k:'door',x,y,short:d.pl?'ประตู':d.o?'ปิด':'เปิด',label:d.pl?'ประตูถูกตอกปิดอยู่':d.o?'ปิดประตู':'เปิดประตู'}}
+ if(c==='W'){const d=doorOf(x,y),go=!d.pl&&(d.o||d.br);return {k:'win',x,y,short:d.pl?'หน้าต่าง':go?'ปีน':'เปิด',label:d.pl?'หน้าต่างถูกตอกปิดอยู่':go?'ปีนข้ามหน้าต่าง':'เปิดหน้าต่าง'}}
+ if(c==='F')return {k:'fence',x,y,short:'ปีน',label:'ปีนรั้ว'};
  if(c==='B')return {k:'bed',label:P.sleep?'ลุกจากเตียง':'นอนพัก'};
  if(c==='S')return {k:'stove',label:'ใช้เตา'};
  const ci=CONT.findIndex(q=>q.x===x&&q.y===y);return {k:'cont',c:ci,label:c==='C'?'ค้นรถ':c==='k'?'ค้นตู้เย็น':'ค้นตู้'}}
@@ -421,7 +421,8 @@ function use(){
  if(!P||P.dead||paused||P.climb)return;const f=focus();if(!f)return;
  if(f.k==='door'){act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}
  else if(f.k==='cont'){if(search&&search.c===f.c)return;search={c:f.c,t:.9};say('กำลังค้น…')}
- else if(f.k==='win'||f.k==='fence')openCtx()
+ else if(f.k==='win'){const d=doorOf(f.x,f.y);if(d.pl)say('ตอกไม้อยู่ กด "เลือก" เพื่องัดออก');else if(d.o||d.br)climb(f.x,f.y);else{act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}}
+ else if(f.k==='fence')climb(f.x,f.y)
  else if(f.k==='bed'){P.sleep=P.sleep?0:1;if(P.sleep)say(Object.keys(PEERS).length?'หลับอยู่ (เวลาเร่งเมื่อทุกคนหลับ)':'หลับอยู่…')}
  else if(f.k==='stove')openBag(true);
  else if(f.k==='boat'){if(W.stage!==5)return;if(!count('bkey'))return say('ยังไม่มีกุญแจเรือ (ป้อมตำรวจ)');if(!count('fuel'))return say('ยังไม่มีน้ำมันเรือ (โกดังท่าเรือ)');act({t:'ev',e:'boat'})}
@@ -454,7 +455,7 @@ function ctxList(){
  if(P.bleed>0)L.push(['พันแผล',()=>useItem('band'),!count('band')]);
  L.push([P.sit?'ลุกขึ้น':'นั่งพัก (ฟื้นแรง)',()=>{P.sit=P.sit?0:1}]);
  L.push(['ตะโกนล่อซอมบี้',()=>{act({t:'noise',x:P.x,y:P.y,r:16});say('เฮ้! ทางนี้!');beep(300,.25,'square',.2)}]);
- return {title:f?f.label:'ตัวเรา',L}}
+ return {title:!f?'ตัวเรา':f.k==='win'?'หน้าต่าง':f.k==='door'?'ประตู':f.label,L}}
 function openCtx(){if(!P||P.dead||paused||P.climb)return;const c=ctxList();ctx={L:c.L,at:0};const el=$('#ctx');
  el.innerHTML='<b>'+esc(c.title)+'</b>'+c.L.map(([t,,off],i)=>'<button type="button" data-a="'+i+'"'+(off?' disabled':'')+'>'+esc(t)+'</button>').join('')+'<button type="button" data-a="-1">ยกเลิก</button>';
  el.style.display='flex';el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickCtx(+b.dataset.a))}
@@ -601,7 +602,7 @@ function drawHud(){
  $('#goal').textContent=STAGES[W.stage].goal+(W.stage===6?' (เหลือ '+Math.max(0,Math.ceil(W.boat))+' วิ)':'')+(W.stage===4?' • กั้นแล้ว '+Math.min(3,templeBars())+'/3':'');
  $('#msg').innerHTML=msgs.map(m=>'<div>'+esc(m.t)+'</div>').join('<br>');
  const f=focus(),pr=$('#prompt');pr.style.display=f&&!paused&&!ctx?'block':'none';if(f)pr.textContent=(IN.touch?'':'E • ')+f.label;
- $('#bAtk').textContent=!foeNear()&&f?(f.k==='cont'?'ค้น':f.k==='door'?'ประตู':'ทำ'):'ตี';drawTools();
+ $('#bAtk').textContent=!foeNear()&&f?(f.k==='cont'?'ค้น':f.short||'ทำ'):'ตี';drawTools();
  $('#bSneak').classList.toggle('on',!!P.sneak);$('#bRun').classList.toggle('on',!!P.run)}
 
 /* ---------- วาดภาพมุมเฉียง ---------- */
