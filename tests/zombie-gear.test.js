@@ -43,6 +43,13 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  /* ซอมบี้ทุบกำแพง: ล้อมตัวไว้สี่ด้าน (ในบ้าน) มันเดินอ้อมไม่ได้จึงทุบ */
  await E2("Z=[];W.built={};for(const k of ['5,7','7,7','6,6','6,8'])W.built[k]={t:'X',hp:7};applyMap();P.x=6.5;P.y=7.5;DIFF[1].day=0;DIFF[1].night=0;spawnZombie({x:8.4,y:7.5});const z=Z[0];z.st=2;z.forget=9;z.think=99;z.cd=0");
  await E2("for(let i=0;i<60&&Object.keys(W.built).length===4;i++)window.hs(.1)");ok(await E2("Object.keys(W.built).length<4"),'ซอมบี้ทุบกำแพงพังได้');
+ /* เตา */
+ ok(await E2("(()=>{const c=CONT.length;for(let y=1;y<48;y++)for(let x=1;x<NW-1;x++)if(MAP[y][x]==='S')for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1]])if(T(x+i,y+j)==='f'){P.x=x+i+.5;P.y=y+j+.5;P.dir=[-i,-j];Z=[];W.ground=[];const f=focus();if(f&&f.k==='stove')return true}return false})()"),'ยืนหน้าเตา');
+ await E2("close();P.bag=['noodle','water','dirty']");await p2.click('#bAtk');
+ ok(await E2("ovKind==='stove'&&!$('#doll')&&$('#box').innerText.includes('ต้มน้ำคลอง')&&[...$('#box').querySelectorAll('[data-c]')].filter(b=>!b.disabled).length===2"),'กดทำที่เตา เปิดหน้าเตา ไม่ใช่กระเป๋า');
+ if(process.env.SHOT)await p2.screenshot({path:process.env.SHOT+'/stove.png'});
+ await p2.click('[data-c]:not([disabled])');ok(await E2("ovKind==='stove'&&count('soup')===1&&count('noodle')===0"),'ต้มบะหมี่ที่เตาได้');await E2("close()");
+
  /* ชาวบ้าน */
  ok(await E2("NPCS.every(n=>T(n.x|0,n.y|0)==='f'&&!blocked(n.x,n.y)&&n.stock.every(k=>IT[k]&&VAL[k])&&n.like.concat(n.hate).every(k=>IT[k]))"),'ชาวบ้านยืนบนพื้นบ้าน ของครบ');
  await E2("const n=NPCS[0];P.x=n.x-1;P.y=n.y;P.dir=[1,0];P.bag=['can','can','can','can','can']");ok(await E2("focus().k==='npc'"),'ยืนใกล้แล้วคุยได้');

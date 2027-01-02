@@ -469,7 +469,7 @@ function use(){
  else if(f.k==='win'){const d=doorOf(f.x,f.y);if(d.pl)say('ตอกไม้อยู่ กด "เลือก" เพื่องัดออก');else if(d.o||d.br)climb(f.x,f.y);else{act({t:'door',x:f.x,y:f.y,op:'toggle'});beep(220,.08,'square',.06)}}
  else if(f.k==='fence')climb(f.x,f.y)
  else if(f.k==='bed'){P.sleep=P.sleep?0:1;if(P.sleep)say(Object.keys(PEERS).length?'หลับอยู่ (เวลาเร่งเมื่อทุกคนหลับ)':'หลับอยู่…')}
- else if(f.k==='stove')openBag(true);
+ else if(f.k==='stove')openStove(f.built?'กองไฟ':'เตา');
  else if(f.k==='ground'){if(bagW()+IT[f.it][1]>bagMax()+4)return say('กระเป๋าหนักเกินไป');act({t:'pick',id:f.id})}
  else if(f.k==='npc')openNpc(f.n.id);
  else if(f.k==='tree')chop(f.x,f.y);
@@ -641,6 +641,13 @@ Object.assign(ART,{cap:[['#c0392b',4,5,7,5],['#e0605a',5,4,5,2],['#8a221c',9,9,6
 function icon(k){if(ICON[k])return ICON[k];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');for(const [col,px,py,w,h] of ART[k]||[['#888',4,4,8,8]]){x.fillStyle='#2b1d12';x.fillRect(px-1,py-1,w+2,h+2)}for(const [col,px,py,w,h] of ART[k]||[['#888',4,4,8,8]]){x.fillStyle=col;x.fillRect(px,py,w,h)}return ICON[k]=c.toDataURL()}
 const slot=(k,n,attr,on)=>'<button class="slot'+(on?' sel':'')+'" '+attr+' aria-label="'+iname(k)+' '+n+' ชิ้น"><img src="'+icon(k)+'" alt=""><b>'+n+'</b><span>'+iname(k)+'</span></button>';
 let bagSel='';
+function craft(i,stove){const r=RECIPES[i];if(!canMake(r,stove))return null;for(const [k,n] of Object.entries(r.need))for(let j=0;j<n;j++)lose(k);const n=(r.n||1)+(r.out==='plank'&&Math.random()<.15*lv('carp')?1:0);for(let j=0;j<n;j++)gain(r.out);addXp(r.stove?'cook':'carp',r.stove?6:4);say('ได้ '+iname(r.out)+(n>1?' '+n:''));return r.out}
+/* หน้าเตา: เห็นเฉพาะของที่ต้องใช้ไฟ พร้อมจำนวนที่มีอยู่ */
+function openStove(title){let h='<h2>'+title+' <small>ทำอาหารและต้มน้ำ</small></h2>';
+ RECIPES.forEach((r,i)=>{if(!r.stove)return;h+='<div class="row"><img src="'+icon(r.out)+'" alt=""><span>'+(r.label||iname(r.out))+'<small>'+Object.entries(r.need).map(([k,n])=>iname(k)+' '+count(k)+'/'+n).join(' • ')+(r.sk?' • '+SKN[r.sk[0]][0]+' ระดับ '+r.sk[1]:'')+'</small></span><button data-c="'+i+'"'+(canMake(r,true)?'':' disabled')+'>ทำ</button></div>'});
+ h+='<button id="tobag" style="width:100%;margin-top:10px">เปิดกระเป๋า</button>';
+ panel(h+closeBtn,'stove');$('#x').onclick=close;$('#tobag').onclick=()=>openBag(true);
+ $('#box').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(craft(+b.dataset.c,true))openStove(title)})}
 const canMake=(r,stove)=>(!r.stove||stove)&&Object.entries(r.need).every(([k,n])=>count(k)>=n)&&(!r.tool||r.tool.some(k=>count(k)))&&(!r.sk||lv(r.sk[0])>=r.sk[1]);
 function openBag(stove){
  const desc=k=>{const t=IT[k][2],e=IT[k][3]||{};return t==='wear'?'สวม'+SLOTN[e.slot]+(e.def?' • กันกัด '+Math.round(e.def*100)+'%':'')+(e.bag?' • แบกเพิ่ม '+e.bag+' กก.':'')+(e.spd?' • เดินเร็วขึ้น':''):t==='place'?'วางหรือสร้างตรงหน้าได้':t==='weapon'?'อาวุธ • แรง '+e.dmg+(e.gun?' • กระสุน '+count(e.gun):' • ทน '+(P.dur[k]??e.dur)):t==='food'?'อาหาร':t==='drink'?'เครื่องดื่ม':t==='med'?'ยา':t==='quest'?'ของสำคัญ':'วัสดุ/เครื่องมือ'};
@@ -661,7 +668,7 @@ function openBag(stove){
  $('#box').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{bagSel=b.dataset.s;openBag(stove)});
  $('#box').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(k==='radio'){close();if(W.stage===1)act({t:'ev',e:'radio'});else talk(['วิทยุ: …ซ่าาา… อยู่ในที่ปลอดภัย… ปิดประตูให้สนิท…']);return}useItem(k);if(ovKind==='bag')openBag(stove)});
  $('#box').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;if(lose(k))act({t:'drop',k,x:+(P.x+(Math.random()-.5)*.5).toFixed(2),y:+(P.y+(Math.random()-.5)*.5).toFixed(2)});openBag(stove)});
- $('#box').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=RECIPES[+b.dataset.c];if(!canMake(r,stove))return;for(const [k,n] of Object.entries(r.need))for(let i=0;i<n;i++)lose(k);const n=(r.n||1)+(r.out==='plank'&&Math.random()<.15*lv('carp')?1:0);for(let i=0;i<n;i++)gain(r.out);addXp(r.stove?'cook':'carp',r.stove?6:4);say('ได้ '+iname(r.out)+(n>1?' '+n:''));bagSel=r.out;openBag(stove)})}
+ $('#box').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=craft(+b.dataset.c,stove);if(k){bagSel=k;openBag(stove)}})}
 function openCont(ci){
  const l=lootOf(ci);if(!l){close();return}const body=typeof ci==='string'&&W.corpses.find(c=>c.id===ci);let h='<h2>'+(body?'ศพของ '+esc(body.name):String(ci)[0]==='b'?'ในลังของเรา':CONT[ci].kind==='C'?'ในรถ':CONT[ci].kind==='k'?'ในตู้เย็น':'ในตู้')+' <small>แตะของเพื่อเก็บ</small></h2><div class="grid">';
  for(const [k,n] of grouped(l))h+=slot(k,n,'data-t="'+k+'"');
@@ -1029,7 +1036,7 @@ addEventListener('keydown',e=>{if(typing(e)||!running)return;
  if(ctx&&!paused){if(/^Digit[1-9]$/.test(e.code)){pickCtx(+e.code[5]-1);return}if(e.code==='Escape'||e.code==='KeyQ'){closeCtx();return}}
  if(!paused&&running&&e.code==='KeyQ'){openCtx();return}
  if(!paused&&running&&/^Digit[1-8]$/.test(e.code)){useTool(+e.code[5]-1);return}
- if(paused){if((e.code==='KeyI'&&ovKind==='bag')||(e.code==='KeyM'&&ovKind==='map')||(e.code==='KeyE'&&ovKind==='cont'))close();return}
+ if(paused){if((e.code==='KeyI'&&ovKind==='bag')||(e.code==='KeyE'&&ovKind==='stove')||(e.code==='KeyM'&&ovKind==='map')||(e.code==='KeyE'&&ovKind==='cont'))close();return}
  keys[e.code]=1;if(e.repeat)return;
  if(e.code==='KeyE')use();else if(e.code==='KeyB')barricade();else if(e.code==='KeyF')shove();else if(e.code==='KeyI')openBag(false);else if(e.code==='KeyM')openMap();else if(e.code==='KeyC')P.sneak=P.sneak?0:1;
  if(e.code==='Space')e.preventDefault()});
