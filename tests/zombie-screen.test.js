@@ -19,6 +19,14 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
    for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++){const a=q[i][1],c=q[j][1];if(Math.min(a.right,c.right)-Math.max(a.left,c.left)>3&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>3)out.push(q[i][0]+' ทับ '+q[j][0])}return out.join(', ')})()`);
   ok(!bad,name+': ไม่มีปุ่มหลุดจอหรือทับกัน '+bad);
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'/s-game-'+tag+'.png'});
+  /* จอยตามนิ้ว */
+  const pt={x:Math.round(vp.width*.28),y:Math.round(vp.height*.58)};
+  const cdp=await c.newCDPSession(p),touch=(type,q)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:q?[q]:[]});
+  await touch('touchStart',pt);const r=await E("(()=>{const r=$('#stick').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  ok(Math.hypot(r[0]-pt.x,r[1]-pt.y)<14,name+': แตะฝั่งซ้าย จอยย้ายมาใต้นิ้ว');
+  await touch('touchMove',{x:pt.x+50,y:pt.y});ok(await E("stick[0]>.8"),name+': ลากแล้วเดินได้');await touch('touchEnd');
+  ok(await E("stick[0]===0&&$('#stick').style.left===''"),name+': ปล่อยแล้วหยุด จอยกลับที่เดิม');
+  if(tag!=='p')ok(await E("$('#bAtk').offsetWidth>=90&&[...document.querySelectorAll('#acts button')].every(b=>b.offsetWidth>=60)"),name+': ปุ่มแนวนอนใหญ่พอ');
   await p.click('#bMenu');await p.click('#scrM [data-fs]');await p.waitForTimeout(300);
   ok(await E("!!document.fullscreenElement&&$('#scrM [data-fs]').innerText==='ออกจากเต็มจอ'"),name+': กดเต็มจอจากเมนูได้');
   await p.click('#scrM [data-fs]');await p.waitForTimeout(300);ok(await E("!document.fullscreenElement"),name+': ออกจากเต็มจอได้');

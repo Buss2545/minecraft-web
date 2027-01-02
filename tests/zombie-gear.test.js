@@ -69,6 +69,10 @@ const HTML=fs.readFileSync(path.join(ROOT,'public/zombie/index.html'),'utf8');
  await E2("P.x=9.5;P.y=11.5;doorOf(9,11).o=0;unstick(P,.25)");ok(await E2("!blocked(P.x,P.y,.25)"),'ถ้าติดอยู่ในประตูจะถูกดันออกมา');await E2("W.doors={}");
  /* ศพซอมบี้ */
  await E2("W.dead=[];Z=[];P.x=12.5;P.y=15.5;spawnZombie({x:13.5,y:15.5});Z[0].hp=1;act({t:'hit',id:Z[0].id,dmg:50,st:1,kd:0,kx:0,ky:0})");ok(await E2("W.dead.length===1"),'ซอมบี้ตายแล้วมีศพ');
+ /* ค้นศพซอมบี้ */
+ await E2("W.dead[0].loot=['can','tape'];P.bag=[];W.doors={};const q=W.dead[0];P.x=q.x-.6;P.y=q.y");ok(await E2("focus().label==='ค้นศพซอมบี้'"),'ยืนใกล้ศพซอมบี้แล้วค้นได้');
+ await E2("use()");await w(1500);ok(await E2("ovKind==='cont'&&$('#box h2').innerText.includes('ศพซอมบี้')"),'เปิดดูของในศพ');await p2.click('#all');await w(100);
+ ok(await E2("count('can')===1&&count('tape')===1&&W.dead[0].loot.length===0&&!(focus()&&focus().label==='ค้นศพซอมบี้')"),'เก็บของจากศพ ศพที่ค้นแล้วว่างไม่กวนอีก');
  await E2("for(const [dx,age] of [[-1.5,300],[-3,800]])W.dead.push({x:13.5+dx,y:16.5,col:1,at:nowMin()-age});P.x=12;P.y=15");await w(300);
  if(process.env.SHOT)await p2.screenshot({path:process.env.SHOT+'/t-dead.png'});
  await E2("for(const q of W.dead)q.at=nowMin()-2000;for(let i=0;i<5;i++)window.hs(.1)");ok(await E2("W.dead.length===0"),'ครบเวลาแล้วศพหายไป');
