@@ -144,6 +144,7 @@ input{background:#fff8e4;color:#3a2410;border:2px solid #8a5a2a;border-radius:10
 .doing{display:flex;align-items:center;gap:10px;padding:10px}.doing img{animation:jab .45s ease-in-out infinite alternate}@keyframes jab{to{transform:translate(8px,6px) rotate(25deg)}}
 .doing span{flex:1}.doing i{display:block;height:8px;border-radius:5px;background:#5a9a3a;animation:fill .9s linear forwards}@keyframes fill{from{width:0}to{width:100%}}
 .ori{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.ori button{padding:6px 2px;font-size:12px;min-width:0}.ori button.on{background:linear-gradient(#8fc257,#5f9636);color:#fff}.scrnote{font-size:11px;margin:0 0 6px}
+#tools button em{font:700 10px Mali,sans-serif;font-style:normal;color:#7a4a1e}#tools{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}#top button{touch-action:none}
 </style>
 </head>
 <body>
@@ -270,6 +271,8 @@ function slide(e,dx,dy,r){const ax=Math.abs(dx),ay=Math.abs(dy);
 /* ถ้าตัวคาอยู่ในของทึบ (เช่น ประตูปิดทับ) ย้ายไปจุดว่างที่ใกล้ที่สุด */
 function unstick(e,r){if(!blocked(e.x,e.y,r))return;for(let d=.05;d<1.6;d+=.05)for(let i=0;i<16;i++){const x=e.x+Math.cos(i*Math.PI/8)*d,y=e.y+Math.sin(i*Math.PI/8)*d;if(!blocked(x,y,r)&&reach0(e,x,y)){e.x=x;e.y=y;return}}}
 const reach0=(e,x,y)=>{const c=T(Math.floor((e.x+x)/2),Math.floor((e.y+y)/2));return c!=='#'&&c!=='X'};
+/* ชาวบ้านและหลวงตายืนเป็นตัวตน เดินทับไม่ได้ */
+function keepOff(){for(const n of [...NPCS,LUANG]){const dx=P.x-n.x,dy=P.y-n.y,d=Math.hypot(dx,dy);if(d>=.55||!d)continue;const x=n.x+dx/d*.55,y=n.y+dy/d*.55;if(!blocked(x,y,.25)){P.x=x;P.y=y}}}
 /* มีใครยืนคาช่องประตูอยู่ไหม */
 const inDoor=(x,y)=>[P,...Object.values(PEERS),...Z].some(q=>q&&!q.dead&&q.x!==undefined&&q.x+.27>x&&q.x-.27<x+1&&q.y+.27>y&&q.y-.27<y+1);
 const bldAt=(x,y)=>BLD.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
@@ -448,7 +451,7 @@ function selfStep(dt){
   let sp=(P.sneak?1.4:running?3.9:2.5)*m;if(bagW()>bagMax())sp*=.5;sp*=fs2;if(P.sta<15||P.slp<10||P.hp<25)sp*=.75;
   P.dir=[wx/l,wy/l];const mx=P.dir[0]*sp*dt,my=P.dir[1]*sp*dt;if(!move(P,mx,my,.27))slide(P,mx,my,.27);else slide(P,mx,my,.27);P.anim+=dt*sp*3.2;
   if(running){P.sta-=dt*9;P.noiseT=(P.noiseT||0)-dt;if(P.noiseT<=0){P.noiseT=.7;act({t:'noise',x:P.x,y:P.y,r:6})}}}
- unstick(P,.25);if(P.mv)P.sit=0;
+ unstick(P,.25);keepOff();if(P.mv)P.sit=0;
  if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=(P.sit?Math.min(100,P.sta+dt*9):P.sta);if(!P.mv||!(P.run||keys.ShiftLeft))P.sta=Math.min(100,P.sta+dt*(P.hun>20&&P.thi>20?7:2.5));
  P.hun=Math.max(0,P.hun-dt*.115);P.thi=Math.max(0,P.thi-dt*.17);
  if(P.sleep){P.slp=Math.min(100,P.slp+dt*4);P.hp=Math.min(100,P.hp+dt*.8);if(Z.some(z=>dist(z.x,z.y,P.x,P.y)<4)){P.sleep=0;say('สะดุ้งตื่น! มีอะไรอยู่ใกล้ๆ')}else if(P.slp>=100){P.sleep=0;say('ตื่นนอนแล้ว สดชื่น')}}
@@ -488,7 +491,7 @@ function focus(){
  if(zb)return {k:'cont',c:zb.id,label:'ค้นศพซอมบี้'};const fx=P.x+P.dir[0]*.7,fy=P.y+P.dir[1]*.7;
  const drop=(W.ground||[]).filter(q=>dist(P.x,P.y,q.x,q.y)<.9&&reach(q.x|0,q.y|0)).sort((a,b)=>dist(P.x,P.y,a.x,a.y)-dist(P.x,P.y,b.x,b.y))[0];
  if(drop)return {k:'ground',id:drop.id,it:drop.k,short:'เก็บ',label:'เก็บ'+iname(drop.k)};
- const npc=NPCS.find(n=>dist(P.x,P.y,n.x,n.y)<1.5&&reach(n.x|0,n.y|0));if(npc)return {k:'npc',n:npc,short:'คุย',label:'คุยกับ'+npc.name};
+ const npc=NPCS.find(n=>{const d=dist(P.x,P.y,n.x,n.y);return d<1.5&&((n.x-P.x)*P.dir[0]+(n.y-P.y)*P.dir[1])/(d||1)>.55&&reach(n.x|0,n.y|0)});if(npc)return {k:'npc',n:npc,short:'คุย',label:'คุยกับ'+npc.name};
  if(dist(P.x,P.y,LUANG.x,LUANG.y)<1.5)return {k:'luang',label:'คุยกับหลวงตา'};
  if((W.stage===5||W.stage===6)&&dist(P.x,P.y,28.5,50.5)<2)return {k:'boat',label:W.stage===5?'สตาร์ทเรือ':'เครื่องกำลังอุ่น'};
  let best=null,bd=1.55;
@@ -722,7 +725,7 @@ const itemDesc=k=>{const t=IT[k][2],e=IT[k][3]||{};return t==='wear'?'สวม'
 function gridHtml(list,min){let h='<div class="grid">';for(const [k,n] of list)h+=slot(k,n,'data-s="'+k+'"',k===bagSel);
  for(let i=list.length;i<Math.max(min,Math.ceil(list.length/4)*4);i++)h+='<div class="slot empty"></div>';return h+'</div>'}
 function detailHtml(){const k=bagSel,t=IT[k][2],use=t==='weapon'?(P.wp===k?'เก็บ':'ถือ'):t==='wear'?'สวม':t==='place'?'วาง':IT[k][3]?'ใช้':k==='radio'&&count('batt')?'ฟังวิทยุ':'';
- return '<div class="detail"><img src="'+icon(k)+'" alt=""><span><b>'+iname(k)+(P.wp===k?' (ถืออยู่)':'')+'</b><small>'+itemDesc(k)+' • หนักชิ้นละ '+IT[k][1]+' กก.</small></span>'+(use?'<button class="main" data-u="'+k+'">'+use+'</button>':'')+'<button data-d="'+k+'">ทิ้ง</button>'+(nearBox()!==null?'<button data-p="'+k+'">เก็บใส่ตู้</button>':'')+'</div>'}
+ return '<div class="detail"><img src="'+icon(k)+'" alt=""><span><b>'+iname(k)+(P.wp===k?' (ถืออยู่)':'')+'</b><small>'+itemDesc(k)+' • หนักชิ้นละ '+IT[k][1]+' กก.</small></span>'+(use?'<button class="main" data-u="'+k+'">'+use+'</button>':'')+'<button data-d="'+k+'">ทิ้ง</button>'+(quickable(k)?'<button data-q="'+k+'">ปุ่มลัด</button>':'')+(nearBox()!==null?'<button data-p="'+k+'">เก็บใส่ตู้</button>':'')+'</div>'}
 function itemsTab(list){return (bagSel?detailHtml():'<p>กระเป๋าว่าง</p>')+gridHtml(list,16)}
 function bodyTab(list){const wear=list.filter(([k])=>IT[k][2]==='wear'||IT[k][2]==='weapon');
  let h=dollHtml()+'<div class="zones">'+Object.entries(PARTS).map(([p,n])=>'<span>'+n+' <b>'+Math.round(zoneDef(p)*100)+'%</b></span>').join('')+'</div><p class="sub">เสื้อผ้าและอาวุธในกระเป๋า</p>';
@@ -747,7 +750,7 @@ function openBag(stove){
  q('[data-u]',d=>{const k=d.u;if(k==='radio'){close();if(W.stage===1)act({t:'ev',e:'radio'});else talk(['วิทยุ: …ซ่าาา… อยู่ในที่ปลอดภัย… ปิดประตูให้สนิท…']);return}useItem(k);if(ovKind==='bag')openBag(stove)});
  q('[data-d]',d=>{if(lose(d.d))act({t:'drop',k:d.d,x:+(P.x+(Math.random()-.5)*.5).toFixed(2),y:+(P.y+(Math.random()-.5)*.5).toFixed(2)});openBag(stove)});
  q('[data-c]',d=>{const k=craft(+d.c,stove);if(k){bagSel=k;openBag(stove)}});
- q('[data-z]',d=>{medSel=d.z;openBag(stove)});q('[data-med]',d=>treat(d.med,medSel))}
+ q('[data-q]',d=>pin(d.q));q('[data-z]',d=>{medSel=d.z;openBag(stove)});q('[data-med]',d=>treat(d.med,medSel))}
 function openCont(ci){
  const l=lootOf(ci);if(!l){close();return}const body=typeof ci==='string'&&W.corpses.find(c=>c.id===ci);looked.add(ci);let h='<h2>'+(body?'ศพของ '+esc(body.name):String(ci)[0]==='d'?'ศพซอมบี้':String(ci)[0]==='b'?'ในลังของเรา':CONT[ci].kind==='C'?'ในรถ':CONT[ci].kind==='k'?'ในตู้เย็น':'ในตู้')+' <small>แตะของเพื่อเก็บ</small></h2><div class="grid">';
  for(const [k,n] of grouped(l))h+=slot(k,n,'data-t="'+k+'"');
@@ -834,12 +837,32 @@ setInterval(()=>{if(document.hidden&&NET&&isHost())for(let i=0;i<10;i++)step(.05
 
 const foeNear=()=>{const r=P.wp&&IT[P.wp][3]?IT[P.wp][3].rng+.4:1.6;return Z.some(z=>dist(z.x,z.y,P.x,P.y)<r)};
 /* แถบของด้านล่าง: อาวุธและของกินของใช้ แตะเพื่อถือ/ใช้ (คีย์ 1-8) */
-const toolList=()=>grouped(P.bag).filter(([k])=>['weapon','food','drink','med','place'].includes(IT[k][2])).sort((a,b)=>(IT[b[0]][2]==='weapon')-(IT[a[0]][2]==='weapon')).slice(0,8);
+/* 1 หมัด • 2 อาวุธตี • 3 ปืน • 4 ยา • 5 อาหาร/น้ำ • 6-8 ช่องว่างให้เลือกของเอง */
+const CATS=[['fist','หมัด'],['melee','อาวุธ'],['gun','ปืน'],['med','ยา'],['food','กิน'],['s6','ว่าง'],['s7','ว่าง'],['s8','ว่าง']];
+const catOf=k=>{const t=IT[k][2];return t==='weapon'?(IT[k][3].gun?'gun':'melee'):t==='med'?'med':t==='food'||t==='drink'?'food':null};
+const quickable=k=>['weapon','food','drink','med','place','wear'].includes(IT[k][2])||!!IT[k][3];
+const pool=c=>grouped(P.bag).filter(([k])=>c[0]==='s'?quickable(k):catOf(k)===c);
+function slotItem(i){const c=CATS[i][0];if(c==='fist')return null;P.quick=P.quick||{};const q=P.quick[c];if(q&&count(q))return q;if(c[0]==='s')return null;if(P.wp&&catOf(P.wp)===c&&count(P.wp))return P.wp;const l=pool(c);return l.length?l[0][0]:null}
 let toolSig='';
-function useTool(i){const t=toolList()[i];if(!t||paused||P.dead)return;useItem(t[0]);toolSig='';drawTools()}
-function drawTools(){const l=toolList(),_=0,sig=JSON.stringify(l)+P.wp;if(sig===toolSig)return;toolSig=sig;let h='';
- for(let i=0;i<8;i++){const t=l[i];h+='<button type="button" data-i="'+i+'" data-k="'+(i+1)+'"'+(t&&P.wp===t[0]?' class="sel"':'')+' aria-label="'+(t?iname(t[0]):'ช่องว่าง')+'">'+(t?'<img src="'+icon(t[0])+'" alt="">'+(t[1]>1?'<b>'+t[1]+'</b>':''):'')+'</button>'}
- $('#tools').innerHTML=h;$('#tools').querySelectorAll('button').forEach(b=>b.onclick=()=>useTool(+b.dataset.i))}
+function useTool(i){if(!P||P.dead||paused)return;const c=CATS[i][0],k=slotItem(i);
+ if(c==='fist'){P.wp=null;say('ใช้หมัด')}
+ else if(!k){if(c[0]==='s')return openSlot(i);say('ยังไม่มี'+({melee:'อาวุธ',gun:'ปืน',med:'ยา',food:'อาหารหรือน้ำ'})[c]+'ในกระเป๋า')}
+ else if(IT[k][2]==='weapon'){if(P.wp===k){if(c==='melee'||c==='gun')return openSlot(i);P.wp=null}else P.wp=k}
+ else useItem(k);
+ drawTools()}
+/* เลือกของใส่ช่อง (กดค้างที่ช่อง หรือแตะช่องอาวุธที่ถืออยู่ซ้ำ) */
+function openSlot(i){const [c,n]=CATS[i];if(c==='fist'||!P||P.dead)return;const l=pool(c),cur=slotItem(i);
+ let h='<h2>ช่อง '+(i+1)+' <small>'+(c[0]==='s'?'เลือกของอะไรก็ได้':'หมวด'+n)+'</small></h2><div class="grid">';for(const [k,m] of l)h+=slot(k,m,'data-q="'+k+'"',k===cur);
+ for(let j=l.length;j<4;j++)h+='<div class="slot empty"></div>';h+='</div>'+(l.length?'':'<p>ยังไม่มีของหมวดนี้ในกระเป๋า</p>')+(c[0]==='s'&&cur?'<button id="unq" style="width:100%;margin-top:8px">เอาออกจากช่อง</button>':'');
+ panel(h+closeBtn,'quick');$('#x').onclick=close;
+ /* กันนิ้วที่เพิ่งแตะช่องไปโดนปุ่มในหน้าต่างทันที */
+ $('#ov').style.pointerEvents='none';setTimeout(()=>{$('#ov').style.pointerEvents=''},350);
+ $('#box').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;P.quick[c]=k;if(IT[k][2]==='weapon')P.wp=k;close();drawTools()});
+ if($('#unq'))$('#unq').onclick=()=>{delete P.quick[c];close();drawTools()}}
+/* ใส่ของลงช่องว่างจากกระเป๋า เต็มแล้วแทนช่อง 8 */
+function pin(k){P.quick=P.quick||{};let c=['s6','s7','s8'].find(c=>P.quick[c]===k)||['s6','s7','s8'].find(c=>!P.quick[c]||!count(P.quick[c]))||'s8';P.quick[c]=k;say(iname(k)+' อยู่ช่อง '+c[1]);toolSig='';drawTools()}
+function drawTools(){const l=CATS.map(([c],i)=>{const k=slotItem(i);return [k,k?count(k):0,c==='fist'?!P.wp:!!k&&P.wp===k]}),sig=JSON.stringify(l);if(sig===toolSig)return;toolSig=sig;
+ $('#tools').innerHTML=l.map(([k,n,on],i)=>{const [c,t]=CATS[i];return '<button type="button" data-i="'+i+'" data-k="'+(i+1)+'"'+(on?' class="sel"':'')+' aria-label="'+t+(k?' '+iname(k):'')+'">'+(k?'<img src="'+icon(k)+'" alt="">'+(n>1?'<b>'+n+'</b>':''):'<em>'+(c[0]==='s'?'+':t)+'</em>')+'</button>'}).join('')}
 function drawHud(){
  const bar=(n,v,c)=>'<div class="bar"><span>'+n+'</span><i><b style="width:'+cl(v,0,100)+'%;background:'+c+'"></b></i></div>';
  $('#clock').textContent='วันที่ '+W.day+' • '+String(W.min/60|0).padStart(2,'0')+':'+String((W.min|0)%60).padStart(2,'0')+(isNight()?' กลางคืน':'');
@@ -1176,7 +1199,14 @@ const padEnd=e=>{if(e.pointerId!==sid)return;stickEnd(e);st.style.left=st.style.
 const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(running)fn()});
 let atkHold=null;tap('#bAtk',()=>{clearInterval(atkHold);if(!foeNear()&&focus()){use();return}attack();atkHold=setInterval(attack,120)});for(const ev of ['pointerup','pointercancel','pointerleave'])$('#bAtk').addEventListener(ev,()=>clearInterval(atkHold));
 tap('#bUse',()=>ctx?closeCtx():openCtx());tap('#bBar',barricade);tap('#bShove',shove);tap('#bSneak',()=>{P.sneak=P.sneak?0:1;P.run=0});tap('#bRun',()=>{P.run=P.run?0:1;P.sneak=0});
-$('#bBag').onclick=()=>openBag(false);$('#bMap').onclick=openMap;$('#bMenu').onclick=openMenu;
+/* นิ้วที่สองไม่เกิดเหตุการณ์ click ระหว่างอีกนิ้วกดจอยอยู่ จึงฟัง pointerup เอง */
+const guard=()=>{$('#ov').style.pointerEvents='none';setTimeout(()=>{$('#ov').style.pointerEvents=''},350)};
+for(const [id,fn] of [['#bBag',()=>openBag(false)],['#bMap',openMap],['#bMenu',openMenu]])$(id).addEventListener('pointerup',e=>{e.preventDefault();guard();fn()});
+const holds=new Map(),drop=e=>{const h=holds.get(e.pointerId);if(h){clearTimeout(h.t);holds.delete(e.pointerId)}return h};
+$('#tools').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!running)return;e.preventDefault();const i=+b.dataset.i;holds.set(e.pointerId,{i,t:setTimeout(()=>{holds.delete(e.pointerId);openSlot(i)},500)})});
+$('#tools').addEventListener('pointerup',e=>{const h=drop(e);if(h&&running)useTool(h.i)});$('#tools').addEventListener('pointercancel',drop);
+$('#tools').addEventListener('contextmenu',e=>e.preventDefault());
+pad.addEventListener('lostpointercapture',padEnd);st.addEventListener('lostpointercapture',stickEnd);
 let padPrev=[];function padButtons(gp){const b=gp.buttons.map(q=>q.pressed),hit=i=>b[i]&&!padPrev[i];if(ctx){const n=ctx.L.length;if(hit(12))ctx.at=(ctx.at+n-1)%n;if(hit(13))ctx.at=(ctx.at+1)%n;$('#ctx').querySelectorAll('button').forEach((q,i)=>q.classList.toggle('pad',i===ctx.at));if(hit(0))pickCtx(ctx.at);if(hit(1)||hit(4))closeCtx();padPrev=b;return}if(hit(4))openCtx();if(hit(5))shove();if(hit(0))use();if(b[2]||b[7])attack();if(hit(1))P.sneak=P.sneak?0:1;if(hit(3))openBag(false);if(hit(5))barricade();if(hit(9))openMenu();P.run=b[6]?1:P.padRun?0:P.run;P.padRun=b[6]?1:0;padPrev=b}
 
 /* ---------- หน้าแรก ---------- */
